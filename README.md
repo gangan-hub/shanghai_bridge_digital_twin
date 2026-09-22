@@ -121,7 +121,7 @@ npm run dev          # 按 .env 的 PORT 监听（默认配置为 http://localho
 2. 执行修复脚本补种：`npm run db:repair`
 3. 前端 token 过期返回 401 时重新登录即可
 
-## 五、安装 Python 环境（AI 推演用）
+## 五、安装 Python 环境（算法推演用）
 
 在项目根目录执行：
 
@@ -165,7 +165,7 @@ npm run dev           # 启动后访问 http://localhost:5173
 
 前端开发服务器已配置代理：`/api` 与 `/models` 均转发到 `http://localhost:3001`，请保证后端端口一致。
 
-## 七、AI 推演说明
+## 七、算法推演说明
 
 - **流量预测训练**：`python ai_models_flow/main.py`（结果写入 `ai_models_flow/results/`）
 - **GNN 推演**：无需单独启动服务，在前端「算法推演」面板操作即可，后端自动调用推理脚本

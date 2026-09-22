@@ -9,7 +9,7 @@
 - **前端**：Vue 3 + Vite + Pinia + CesiumJS + Element Plus + ECharts
 - **后端**：Node.js (Express) + JWT 鉴权
 - **数据库**：PostgreSQL (+ PostGIS 可选)
-- **AI 推演**：Python + PyTorch（V-STGRN 时空图网络）
+- **算法推演**：Python + PyTorch（V-STGRN 时空图网络）
 - **部署**：Nginx + PM2 + 单机 PostgreSQL
 
 ## 目录结构
@@ -168,7 +168,7 @@ npm run dev           # 启动后访问 http://localhost:5173
 ## 七、AI 推演说明
 
 - **流量预测训练**：`python ai_models_flow/main.py`（结果写入 `ai_models_flow/results/`）
-- **GNN 推演**：无需单独启动服务，在前端「AI 推演」面板操作即可，后端自动调用推理脚本
+- **GNN 推演**：无需单独启动服务，在前端「算法推演」面板操作即可，后端自动调用推理脚本
 - **拥堵蔓延模型**：同样由后端接口自动运行 `ai_models_jam/spread_core_shanghai.py`，无需手动启动
 
 ## 八、快速启动清单（TL;DR）

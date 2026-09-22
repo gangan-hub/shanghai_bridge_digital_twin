@@ -32,7 +32,7 @@
 | 软件 | 版本要求 | 下载地址 | 用途 |
 |---|---|---|---|
 | **Node.js** | ≥ 18 | https://nodejs.org/ | 前后端运行环境 |
-| **Python** | 3.10 ~ 3.12 | https://www.python.org/downloads/ | AI 推演、数据导入 |
+| **Python** | 3.10 ~ 3.12 | https://www.python.org/downloads/ | 算法推演、数据导入 |
 | **PostgreSQL** | ≥ 14 | https://www.postgresql.org/download/ | 业务数据库 |
 | **Git** | 任意 | https://git-scm.com/ | 拉取代码 |
 

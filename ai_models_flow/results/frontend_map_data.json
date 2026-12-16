@@ -8176,7 +8176,7 @@
           "node_id": "Node_168",
           "lng": 121.31223254246643,
           "lat": 31.309448514205922,
-          "flow_pred": 1086.7,
+          "flow_pred": 1086.8,
           "congestion_level": "YELLOW"
         },
         {
@@ -16411,7 +16411,7 @@
           "node_id": "Node_13",
           "lng": 121.36370173320348,
           "lat": 31.284755029415663,
-          "flow_pred": 1084.5,
+          "flow_pred": 1084.4,
           "congestion_level": "YELLOW"
         },
         {
@@ -17594,7 +17594,7 @@
           "node_id": "Node_182",
           "lng": 121.57740808548357,
           "lat": 31.11356560103186,
-          "flow_pred": 1126.7,
+          "flow_pred": 1126.8,
           "congestion_level": "YELLOW"
         },
         {
@@ -25647,7 +25647,7 @@
           "node_id": "Node_1",
           "lng": 121.58521429192297,
           "lat": 31.134821792152074,
-          "flow_pred": 1456.0,
+          "flow_pred": 1455.9,
           "congestion_level": "RED"
         },
         {
@@ -27810,7 +27810,7 @@
           "node_id": "Node_310",
           "lng": 121.43169142621169,
           "lat": 31.163434402098964,
-          "flow_pred": 5226.0,
+          "flow_pred": 5225.9,
           "congestion_level": "RED"
         },
         {

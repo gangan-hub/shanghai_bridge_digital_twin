@@ -1,5 +1,8 @@
 <template>
-  <div ref="mapRef" class="map"></div>
+  <div class="map-wrap">
+    <div ref="mapRef" class="map"></div>
+    <div ref="labelLayerRef" class="node-label-layer"></div>
+  </div>
 </template>
 
 <script setup>
@@ -21,11 +24,13 @@ const props = defineProps({
 const emit = defineEmits(["bridge-click-with-index"]);
 
 const mapRef = ref(null);
+const labelLayerRef = ref(null);
 let viewer;
 let tileset;
 let markerEntity;
 let bridgeEntities = [];
 let topoEntities = [];   // 拓扑结构连线实体（NPY邻接矩阵的边）
+let particleEntities = []; // 连线上的动态粒子实体（独立开关控制）
 let linkEntities = [];   // link_matrix 路网连线实体（CSV权重矩阵的边）
 let gnnEdgeEntities = []; // GNN 可视化流量连线实体
 let handler;
@@ -33,6 +38,7 @@ let handler;
    避免外部某一模块的开关去改 props 后反向影响其他模块的开关状态 */
 const topologyVisible = ref(props.showTopology);
 const linkMatrixVisible = ref(props.showLinkMatrix);
+const particlesVisible = ref(true); // 连线粒子默认开启并持续来回游动
 /* 记录：每个 bridge entity → { bridge, arrayIndex, node0Base } ，点击时能取到正确的 0 基 node 号 */
 const entityMeta = new WeakMap();
 
@@ -41,7 +47,7 @@ const COLOR_GREEN = Cesium.Color.fromCssColorString("#10B981");   // 畅通 GREE
 const COLOR_YELLOW = Cesium.Color.fromCssColorString("#FACC15");  // 缓行 YELLOW
 const COLOR_ORANGE = Cesium.Color.fromCssColorString("#F59E0B");  // 拥堵 ORANGE
 const COLOR_RED = Cesium.Color.fromCssColorString("#EF4444");     // 拥堵 RED
-const COLOR_CYAN = Cesium.Color.fromCssColorString("#00FFAA");    // 默认静态节点: 薄荷绿 (HTML COLOR_NODE = '#00FFAA')
+const COLOR_CYAN = Cesium.Color.fromCssColorString("#38BDF8");    // 默认静态节点: 天蓝
 const COLOR_LINK_DEFAULT = Cesium.Color.fromCssColorString("#38BDF8"); // 星空蓝 (HTML COLOR_EDGE)
 const COLOR_LINK_GLOW = Cesium.Color.fromCssColorString("#0088FF"); // 折线图 PastData 色
 const COLOR_LABEL_BG = Cesium.Color.fromCssColorString("rgba(255, 255, 255, 0.85)"); // 节点名称浅色玻璃背景（对齐图2）
@@ -50,15 +56,14 @@ const COLOR_LABEL_TEXT = Cesium.Color.fromCssColorString("#1A237E"); // 浅色�
 const GLASS_BG = Cesium.Color.fromCssColorString("rgba(255, 255, 255, 0.15)");   // 白玻璃底（同 HTML glass-label-wrapper）
 const GLASS_OUTLINE = Cesium.Color.fromCssColorString("rgba(255, 255, 255, 0.92)"); // 泡泡白描边
 const GLASS_TEXT = Cesium.Color.fromCssColorString("#0284C7");   // 序号天蓝色（同 HTML bridge-node 色）
+const LABEL_TEXT = Cesium.Color.fromCssColorString("#0B1220"); // 标签黑色文字（浅色玻璃底上）
 
-/* 标签锚点偏移：Cesium 默认按标签中心对齐，行数不同（序号/名称/流量任意组合）
-   标签总高度就不同，中心对齐会导致底边离节点的距离忽近忽远。
-   改为按行数动态计算：保证「标签最底行文字到节点中心的距离」恒定不变。
-   公式：offset = -(底边距 + 行数 × 行高 / 2) */
-const LABEL_LINE_HEIGHT = 17;   // 与 13px 字体单行高度一致
-const LABEL_BOTTOM_GAP = 8;     // 标签底边距节点中心的固定像素距离
+/* 标签锚点：改为节点右侧的小胶囊（左中锚点），行数不同由 verticalOrigin CENTER 自动居中，
+   无需再按行数计算纵向偏移 */
+const LABEL_LINE_HEIGHT = 17;
+const LABEL_BOTTOM_GAP = 8;
 function labelPixelOffset(lineCount) {
-  return new Cesium.Cartesian2(0, -(LABEL_BOTTOM_GAP + (lineCount * LABEL_LINE_HEIGHT) / 2));
+  return new Cesium.Cartesian2(11, 0);
 }
 
 /* ============ 建立 node_0base → bridge 索引 ============
@@ -108,11 +113,13 @@ function getBridgeIndexPosition(idx) {
   return { lon, lat, bridge: b, index: i, node0Base: i };
 }
 
-/* ============ 绘制桥梁节点（完全对齐 link_shanghai HTML：薄荷绿+白外框） ============ */
+/* ============ 绘制桥梁节点（天蓝节点+白外框） ============ */
 function renderBridges() {
   if (!viewer) return;
   bridgeEntities.forEach((e) => viewer.entities.remove(e));
   bridgeEntities = [];
+  labelEls.forEach((rec) => rec.el.remove());
+  labelEls.clear();
   entityMeta; /* <- 避免未使用 lint 警告 */
   (props.bridges || []).forEach((bridge, arrayIndex) => {
     let lon = Number(bridge.wgs_lon || bridge.lon);
@@ -130,7 +137,7 @@ function renderBridges() {
       name: bridge.name,
       position: Cesium.Cartesian3.fromDegrees(lon, lat, 20),
       point: {
-        pixelSize: 12,
+        pixelSize: 9,
         color: COLOR_CYAN,
         outlineColor: Cesium.Color.WHITE,  // 对齐 HTML CircleMarker 白边
         outlineWidth: 0,                 // 对齐 HTML: weight=1.0
@@ -140,18 +147,19 @@ function renderBridges() {
       },
       label: {
         text: "",
-        font: "600 13px 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif",
-        fillColor: GLASS_TEXT,
-        outlineColor: Cesium.Color.WHITE,
-        outlineWidth: 4,
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        showBackground: false,
-        backgroundColor: GLASS_BG,
-        backgroundPadding: new Cesium.Cartesian2(9, 5),
+        font: "500 11px 'JetBrains Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace",
+        fillColor: LABEL_TEXT,
+        outlineWidth: 0,
+        style: Cesium.LabelStyle.FILL,
+        showBackground: true,
+        backgroundColor: Cesium.Color.fromCssColorString("rgba(248, 250, 252, 0.88)"),
+        backgroundPadding: new Cesium.Cartesian2(7, 4),
+        horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
+        verticalOrigin: Cesium.VerticalOrigin.CENTER,
         pixelOffset: labelPixelOffset(1),
         heightReference: Cesium.HeightReference.NONE,
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
-        show: true,
+        show: false, // 由 HTML 覆盖层渲染标签
       },
     });
     bridgeEntities.push(entity);
@@ -168,14 +176,16 @@ function renderTopology(topologyData) {
   if (!viewer) return;
   topoEntities.forEach((e) => viewer.entities.remove(e));
   topoEntities = [];
+  particleEntities.forEach((e) => viewer.entities.remove(e));
+  particleEntities = [];
   if (!topologyData || !Array.isArray(topologyData.links)) return;
   lastTopology.value = topologyData;
   const { links } = topologyData;
-  let rendered = 0, skipped = 0;
+  let rendered = 0, skipped = 0, particleCount = 0;
   console.log(
     `[Cesium] 绘制拓扑连线：共 ${links.length} 条 （对齐 HTML 科技蓝 #0066FF，weight>0）`
   );
-  links.forEach((link) => {
+  links.forEach((link, li) => {
     const s = getBridgeIndexPosition(link.source);
     const t = getBridgeIndexPosition(link.target);
     if (!s || !t) { skipped++; return; }
@@ -198,6 +208,32 @@ function renderTopology(topologyData) {
       },
     });
     topoEntities.push(ent);
+
+    /* 动态粒子：所有连线均挂粒子，沿连线来回游动（模板效果） */
+    if (particleCount < 1200) {
+      particleCount++;
+      const sCart = Cesium.Cartesian3.fromDegrees(s.lon, s.lat, 20);
+      const tCart = Cesium.Cartesian3.fromDegrees(t.lon, t.lat, 20);
+      const phase = Math.random() * Math.PI * 2;
+      const speed = 0.5 + Math.random() * 0.7;
+      const scratch = new Cesium.Cartesian3();
+      const particle = viewer.entities.add({
+        position: new Cesium.CallbackProperty((time) => {
+          /* sin 往返：0 → 1 → 0 周期游动 */
+          const k = (Math.sin(time.secondsOfDay * speed + phase) + 1) / 2;
+          return Cesium.Cartesian3.lerp(sCart, tCart, k, scratch);
+        }, false),
+        point: {
+          pixelSize: 4,
+          color: Cesium.Color.fromCssColorString("rgba(148,222,255,0.95)"),
+          outlineColor: Cesium.Color.fromCssColorString("rgba(56,189,248,0.35)"),
+          outlineWidth: 2,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          show: particlesVisible.value,
+        },
+      });
+      particleEntities.push(particle);
+    }
   });
   console.log(`[Cesium]   成功绘制：${rendered} 条，跳过（没匹配到桥）：${skipped} 条`);
 }
@@ -205,6 +241,136 @@ function renderTopology(topologyData) {
 const lastTopology = ref(null);
 /* 标签各部分独立显隐：序号 / 名称 / 流量徽标 由各自开关单独控制 */
 const labelCfg = ref({ showNodeIdx: props.showNodeIdx, showNodeName: props.showAllLabels, showFlowBadge: true });
+
+/* ===== HTML 标签覆盖层 =====
+   Cesium 原生 label 背景只能是矩形，无法做出参考图的圆角玻璃胶囊，
+   因此标签改用 DOM 元素渲染，每帧按投影坐标定位。 */
+const labelEls = new Map(); // entity.id -> { el, entity, w, h }
+let labelRaf = null;
+
+/* 精致小胶囊：深色玻璃底 + 白字，密集时也不糊成一片 */
+const LABEL_BASE_STYLE = [
+  "position:absolute",
+  "top:0",
+  "left:0",
+  "padding:1px 5px",
+  "background:rgba(10,18,34,0.62)",
+  "border:1px solid rgba(255,255,255,0.16)",
+  "border-radius:3px",
+  "color:#FFFFFF",
+  "font-family:'Microsoft YaHei UI','Microsoft YaHei','PingFang SC',sans-serif",
+  "font-size:11px",
+  "font-weight:600",
+  "line-height:1.35",
+  "white-space:pre",
+  "text-align:center",
+  "text-shadow:0 1px 2px rgba(0,0,0,0.55)",
+  "will-change:transform",
+  "pointer-events:none",
+].join(";");
+
+const LABEL_ACTIVE_STYLE =
+  "background:rgba(6,20,40,0.88);border-color:#38BDF8;box-shadow:0 0 0 1px rgba(56,189,248,0.45)";
+
+function setOverlayLabel(entity, text, active) {
+  const layer = labelLayerRef.value;
+  if (!layer) return;
+  let rec = labelEls.get(entity.id);
+  if (!rec) {
+    const el = document.createElement("div");
+    el.className = "node-label";
+    el.style.cssText = LABEL_BASE_STYLE;
+    layer.appendChild(el);
+    rec = { el, entity, w: 0, h: 0 };
+    labelEls.set(entity.id, rec);
+  }
+  if (!text) {
+    rec.el.style.display = "none";
+    return;
+  }
+  rec.el.style.display = "";
+  if (rec.el.textContent !== text) rec.el.textContent = text;
+  rec.el.style.cssText = active ? LABEL_BASE_STYLE + ";" + LABEL_ACTIVE_STYLE : LABEL_BASE_STYLE;
+  rec.w = rec.el.offsetWidth;
+  rec.h = rec.el.offsetHeight;
+}
+
+/* 标签太多会互相压盖，这里做简单的矩形避让：
+   每若干帧按顺序贪心放置，遇到重叠就暂时隐藏，缩放后自动恢复 */
+let labelFrame = 0;
+const labelVisible = new Set();
+
+function updateLabelPositions() {
+  if (!viewer || !labelLayerRef.value) return;
+  const scene = viewer.scene;
+  const toWindow =
+    Cesium.SceneTransforms.worldToWindowCoordinates ||
+    Cesium.SceneTransforms.wgs84ToWindowCoordinates;
+  const now = viewer.clock.currentTime;
+  const pts = [];
+
+  labelEls.forEach((rec, id) => {
+    const el = rec.el;
+    if (!el || el.style.display === "none") return;
+    const pos = rec.entity.position && rec.entity.position.getValue(now);
+    if (!pos) return;
+    const p = toWindow.call(Cesium.SceneTransforms, scene, pos);
+    if (!p) {
+      el.style.visibility = "hidden";
+      return;
+    }
+    pts.push({ rec, id, x: p.x, y: p.y });
+  });
+
+  labelFrame++;
+  if (labelFrame % 6 === 1) {
+    labelVisible.clear();
+    const placed = [];
+    for (const it of pts) {
+      const w = it.rec.w || 44;
+      const h = it.rec.h || 15;
+      const x1 = it.x + 9;
+      const y1 = it.y - h / 2;
+      const x2 = x1 + w;
+      const y2 = y1 + h;
+      let hit = false;
+      for (let k = 0; k < placed.length; k++) {
+        const r = placed[k];
+        if (x1 < r.x2 && x2 > r.x1 && y1 < r.y2 && y2 > r.y1) { hit = true; break; }
+      }
+      if (!hit) {
+        labelVisible.add(it.id);
+        placed.push({ x1, y1, x2, y2 });
+      }
+    }
+  }
+
+  for (const it of pts) {
+    const el = it.rec.el;
+    if (!labelVisible.has(it.id)) {
+      el.style.visibility = "hidden";
+      continue;
+    }
+    if (el.style.visibility === "hidden") el.style.visibility = "";
+    el.style.transform = `translate3d(${Math.round(it.x + 9)}px, ${Math.round(it.y - (it.rec.h || 0) / 2)}px, 0)`;
+  }
+}
+
+/* rAF 驱动定位，避免依赖 Cesium 渲染事件名差异 */
+function startLabelLoop() {
+  const step = () => {
+    try {
+      updateLabelPositions();
+    } catch (_e) {}
+    labelRaf = requestAnimationFrame(step);
+  };
+  if (!labelRaf) labelRaf = requestAnimationFrame(step);
+}
+
+function stopLabelLoop() {
+  if (labelRaf) cancelAnimationFrame(labelRaf);
+  labelRaf = null;
+}
 
 /* ============ 核心：独立的节点与标签显隐同步机制 ============
    文字标签内容完全由开关状态独立拼接：
@@ -252,13 +418,15 @@ function syncNodeState() {
       if (parts.length > 0) {
         /* 竖排显示：序号 / 名称 / 流量 各占一行 */
         entity.label.text = parts.join("\n");
-        /* 字体颜色跟随节点状态色（推演后红/黄/绿），无推演时用默认天蓝 */
-        entity.label.fillColor = meta.labelColor || GLASS_TEXT;
-        /* 按实际行数动态计算偏移：任意开关组合下，标签底边到节点的距离恒定 */
-        entity.label.pixelOffset = labelPixelOffset(parts.length);
-        entity.label.show = true;
+        entity.label.show = false;
+        setOverlayLabel(
+          entity,
+          parts.join("\n"),
+          props.currentBridge && props.currentBridge.id === meta.bridge.id
+        );
       } else {
         entity.label.show = false;
+        setOverlayLabel(entity, "", false);
       }
     }
   });
@@ -273,6 +441,7 @@ watch(() => props.showAllLabels, (v) => {
   syncNodeState();
 });
 watch(() => props.showAllPoints, () => syncNodeState());
+watch(() => props.currentBridge, () => syncNodeState());
 
 function setLabelLayer(cfg) {
   if (cfg) {
@@ -287,6 +456,14 @@ function setTopologyVisible(visible) {
   topologyVisible.value = visible;
   topoEntities.forEach((e) => {
     if (e.polyline) e.polyline.show = visible;
+  });
+}
+
+/* 连线粒子显隐开关（独立于连线） */
+function setParticlesVisible(visible) {
+  particlesVisible.value = visible;
+  particleEntities.forEach((e) => {
+    if (e.point) e.point.show = visible;
   });
 }
 
@@ -403,7 +580,7 @@ function updateInferenceVisualization({ stepData, nodeIds, stepIndex, totalSteps
     const nodeObj = nodeMap.get(arrayIdx);
     if (!nodeObj) {
       entity.point.color = COLOR_CYAN;
-      entity.point.pixelSize = 12;
+      entity.point.pixelSize = 9;
       if (meta) meta.flowText = "";
       return;
     }
@@ -414,8 +591,8 @@ function updateInferenceVisualization({ stepData, nodeIds, stepIndex, totalSteps
     if (lvl === "RED") { color = COLOR_RED; redN++; }
     else if (lvl === "YELLOW") { color = COLOR_YELLOW; orangeN++; }  // 用 HTML 的亮琥珀黄
     else { color = COLOR_GREEN; greenN++; }
-    entity.point.color = color.withAlpha(1.0);
-    entity.point.pixelSize = 12;
+    entity.point.color = color.withAlpha(0.82);
+    entity.point.pixelSize = 9;
     entity.point.outlineColor = Cesium.Color.WHITE;
     entity.point.outlineWidth = 0;
     /* 字体颜色跟随节点拥堵状态：红/黄/绿 */
@@ -454,7 +631,7 @@ function resetVisualization() {
       meta.labelColor = null; // 字体颜色恢复默认天蓝
     }
     entity.point.color = COLOR_CYAN;
-    entity.point.pixelSize = 12;
+    entity.point.pixelSize = 9;
   });
 
   /* 界面刷新统一交给同步机制 */
@@ -473,7 +650,7 @@ function highlightSpreadNode(nodeId) {
     if (node0 === targetNode0) {
       if (entity.point) {
         entity.point.color = COLOR_RED;
-        entity.point.pixelSize = 12;
+        entity.point.pixelSize = 9;
       }
       break;
     }
@@ -485,7 +662,7 @@ function resetSpreadVisualization() {
   bridgeEntities.forEach((entity) => {
     if (entity.point) {
       entity.point.color = COLOR_CYAN;
-      entity.point.pixelSize = 12;
+      entity.point.pixelSize = 9;
     }
   });
 }
@@ -494,6 +671,12 @@ function updateMapMode(mode) {
   if (!viewer) return;
   const layers = viewer.imageryLayers;
   layers.removeAll();
+  const isDark = mode === "dark";
+  /* 模板风格：极夜黑模式不加载任何瓦片（避免水印），纯暗球体 + CSS 网格叠层 */
+  viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString(isDark ? "#060b14" : "#1a2637");
+  viewer.scene.backgroundColor = Cesium.Color.fromCssColorString("#060b14");
+  viewer.scene.skyAtmosphere.show = !isDark;
+  viewer.scene.globe.showGroundAtmosphere = !isDark;
   switch (mode) {
     case "satellite":
       layers.addImageryProvider(
@@ -511,20 +694,12 @@ function updateMapMode(mode) {
       );
       break;
     case "dark":
-      layers.addImageryProvider(
-        new Cesium.UrlTemplateImageryProvider({
-          url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-          subdomains: ["a", "b", "c", "d"],
-          credit: new Cesium.Credit("CartoDB"),
-        })
-      );
       break;
     case "light":
       layers.addImageryProvider(
         new Cesium.UrlTemplateImageryProvider({
-          url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-          subdomains: ["a", "b", "c", "d"],
-          credit: new Cesium.Credit("CartoDB"),
+          url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+          credit: new Cesium.Credit("Esri"),
         })
       );
       break;
@@ -532,9 +707,8 @@ function updateMapMode(mode) {
     case "voyager":
       layers.addImageryProvider(
         new Cesium.UrlTemplateImageryProvider({
-          url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-          subdomains: ["a", "b", "c", "d"],
-          credit: new Cesium.Credit("CartoDB"),
+          url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+          credit: new Cesium.Credit("Esri"),
         })
       );
       break;
@@ -566,6 +740,9 @@ onMounted(() => {
   });
   // 新增这一行,按设备像素比渲染
   viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, 2);
+  /* 关键：让 Cesium 时钟持续前进，CallbackProperty 粒子才能不停来回游动 */
+  viewer.clock.shouldAnimate = true;
+  viewer.clock.multiplier = 1;
   updateMapMode(props.mapMode);
   viewer.camera.setView({
     destination: Cesium.Cartesian3.fromDegrees(121.4737, 31.2304, 25000),
@@ -587,6 +764,8 @@ onMounted(() => {
       if (ent && typeof ent === "object" && ent.id && String(ent.id).startsWith("bridge-")) {
         const meta = entityMeta.get(ent);
         if (meta) {
+          const ll = nodeLonLat(meta.bridge);
+          if (ll) { spawnClickRipple(ll.lon, ll.lat); setSelectionHalo(ll.lon, ll.lat); }
           emit("bridge-click-with-index", {
             bridge: meta.bridge,
             arrayIndex: meta.arrayIndex,
@@ -600,6 +779,8 @@ onMounted(() => {
         const bid = parseInt(parts[1], 10);
         const bridge = props.bridges.find((b) => String(b.id) === String(bid));
         if (bridge) {
+          const ll = nodeLonLat(bridge);
+          if (ll) { spawnClickRipple(ll.lon, ll.lat); setSelectionHalo(ll.lon, ll.lat); }
           const idx = props.bridges.findIndex((b) => b.id === bridge.id);
           emit("bridge-click-with-index", {
             bridge,
@@ -613,15 +794,88 @@ onMounted(() => {
     }
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
+  /* 标签覆盖层：每帧同步屏幕坐标 */
+  /* 标签覆盖层：rAF 循环同步屏幕坐标 */
+  startLabelLoop();
+
   renderBridges();
 });
 
 onBeforeUnmount(() => {
   try {
+    stopLabelLoop();
+    labelEls.forEach((rec) => rec.el.remove());
+    labelEls.clear();
     if (handler) handler.destroy();
     if (viewer && !viewer.isDestroyed()) viewer.destroy();
   } catch (_e) {}
 });
+
+/* ============ 节点点击动效：扩散涟漪 + 选中持续脉冲光环（对齐 Spatial Obsidian 设计稿） ============ */
+let selectionHalo = null;
+
+function nodeLonLat(bridge) {
+  let lon = Number(bridge.wgs_lon || bridge.lon);
+  let lat = Number(bridge.wgs_lat || bridge.lat);
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  if (Math.abs(lon) <= 90 && Math.abs(lat) > 90 && Math.abs(lat) <= 180) {
+    [lon, lat] = [lat, lon];
+  }
+  return { lon, lat };
+}
+
+/* 点击瞬间：3 圈由小到大、渐隐消失的青色涟漪 */
+function spawnClickRipple(lon, lat) {
+  if (!viewer || viewer.isDestroyed()) return;
+  const center = Cesium.Cartesian3.fromDegrees(lon, lat, 14);
+  for (let i = 0; i < 3; i++) {
+    const delay = i * 0.18;
+    const t0 = Cesium.JulianDate.clone(viewer.clock.currentTime);
+    const ent = viewer.entities.add({
+      position: center,
+      point: {
+        pixelSize: new Cesium.CallbackProperty(() => {
+          const t = Cesium.JulianDate.secondsDifference(t0, viewer.clock.currentTime) - delay;
+          return Math.max(10, 12 + t * 95);
+        }, false),
+        color: new Cesium.CallbackProperty(() => {
+          const t = Cesium.JulianDate.secondsDifference(t0, viewer.clock.currentTime) - delay;
+          return Cesium.Color.fromCssColorString("#7DD3FC").withAlpha(Math.max(0, 0.8 - t * 0.68));
+        }, false),
+        outlineWidth: 0,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      },
+    });
+    setTimeout(() => {
+      if (viewer && !viewer.isDestroyed()) viewer.entities.remove(ent);
+    }, (1.25 + delay) * 1000);
+  }
+}
+
+/* 选中节点：持续呼吸的脉冲光环（sin 周期 ~1.5s） */
+function setSelectionHalo(lon, lat) {
+  if (!viewer || viewer.isDestroyed()) return;
+  const pos = Cesium.Cartesian3.fromDegrees(lon, lat, 13);
+  if (!selectionHalo) {
+    selectionHalo = viewer.entities.add({
+      position: pos,
+      point: {
+        pixelSize: new Cesium.CallbackProperty(() => {
+          const p = (Math.sin(viewer.clock.currentTime.secondsOfDay * 4.2) + 1) / 2;
+          return 20 + 16 * p;
+        }, false),
+        color: new Cesium.CallbackProperty(() => {
+          const p = (Math.sin(viewer.clock.currentTime.secondsOfDay * 4.2) + 1) / 2;
+          return Cesium.Color.fromCssColorString("#38BDF8").withAlpha(0.4 * (1 - p) + 0.06);
+        }, false),
+        outlineWidth: 0,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      },
+    });
+  } else {
+    selectionHalo.position = pos;
+  }
+}
 
 function flyToBridge(bridge, height = 1200) {
   if (!viewer || !bridge) return;
@@ -675,7 +929,7 @@ function updateGnnVisualization(stepDataRawOrWrapperObj) {
     else if (bridge && nodesObj[bridge.id] !== undefined) load = parseFloat(nodesObj[bridge.id]);
     if (load === null || !Number.isFinite(load)) {
       entity.point.color = COLOR_CYAN;
-      entity.point.pixelSize = 12;
+      entity.point.pixelSize = 9;
       if (meta) {
         meta.flowText = "";
         meta.labelColor = null;
@@ -686,8 +940,8 @@ function updateGnnVisualization(stepDataRawOrWrapperObj) {
     if (load >= 60) { color = COLOR_RED; redN++; }
     else if (load >= 30) { color = COLOR_ORANGE; orangeN++; }
     else { color = COLOR_GREEN; greenN++; }
-    entity.point.color = color.withAlpha(1.0);
-    entity.point.pixelSize = 12;
+    entity.point.color = color.withAlpha(0.82);
+    entity.point.pixelSize = 9;
     /* 只存流量数据，界面由 syncNodeState 统一刷新 */
     if (meta) {
       meta.flowText = `${load.toFixed(1)} %`;
@@ -700,14 +954,44 @@ function updateGnnVisualization(stepDataRawOrWrapperObj) {
 
 
 
+/* 悬浮缩放工具栏调用 */
+function zoomIn() {
+  if (!viewer) return;
+  viewer.camera.zoomIn(viewer.camera.positionCartographic.height * 0.3);
+}
+function zoomOut() {
+  if (!viewer) return;
+  viewer.camera.zoomOut(viewer.camera.positionCartographic.height * 0.3);
+}
+function resetView() {
+  if (!viewer) return;
+  viewer.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(121.4737, 31.2304, 25000),
+    orientation: {
+      heading: Cesium.Math.toRadians(0),
+      pitch: Cesium.Math.toRadians(-70),
+      roll: 0.0,
+    },
+    duration: 1.2,
+  });
+}
+
 defineExpose({
   highlightSpreadNode,
+  setSelectionHalo: (bridge) => {
+    const ll = bridge ? nodeLonLat(bridge) : null;
+    if (ll) setSelectionHalo(ll.lon, ll.lat);
+  },
   resetSpreadVisualization,
   flyToBridge,
+  zoomIn,
+  zoomOut,
+  resetView,
   updateGnnVisualization,
   updateInferenceVisualization,
   renderTopology,
   setTopologyVisible,
+  setParticlesVisible,
   renderLinkMatrix,
   setLinkMatrixVisible,
   resetVisualization,
@@ -746,8 +1030,23 @@ watch(
 </script>
 
 <style scoped>
+.map-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
 .map {
   width: 100%;
   height: 100%;
 }
+
+/* ===== 节点标签覆盖层容器（标签本体样式在 JS 中内联设置） ===== */
+.node-label-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
 </style>
+

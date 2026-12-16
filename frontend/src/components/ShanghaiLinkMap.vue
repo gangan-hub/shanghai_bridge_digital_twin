@@ -36,7 +36,7 @@ onMounted(() => {
 <style scoped>
 .link-map-page {
   width: 100%;
-  height: calc(100vh - 56px);
+  height: 100%;
   display: flex;
   flex-direction: column;
   background: #070b14;

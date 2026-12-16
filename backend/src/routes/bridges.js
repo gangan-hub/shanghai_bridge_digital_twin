@@ -37,6 +37,21 @@ const LINK_MATRIX_CSV = path.join(
 
 const router = express.Router();
 
+// 统一解析 Python 解释器：优先项目 venv，其次系统安装路径
+function resolvePythonBin() {
+  const candidates = [
+    path.join(PROJECT_ROOT, "venv", "Scripts", "python.exe"),
+    path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe"),
+    "C:\\Program Files\\Python312\\python.exe",
+    "C:\\Users\\Administrator\\anaconda3\\python.exe",
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return "python";
+}
+const PY_BIN = resolvePythonBin();
+
 function normalizeLonLat(row) {
   // 优先使用人工校准的 WGS84 坐标
   const wgsLon = row.wgs_lon ?? row.wgsLon;
@@ -291,7 +306,7 @@ router.get("/reload_from_xlsx", authRequired, async (req, res) => {
     }
 
     // 用系统 Python 读 xlsx（转 JSON stdout，Node 不用装 pandas/openpyxl）
-    const pyBin = "C:\\Program Files\\Python312\\python.exe";
+    const pyBin = PY_BIN;
     const pySrc = `
 import sys, json, pandas as pd, math, os
 x_pi = 3.14159265358979324 * 3000.0 / 180.0
@@ -552,7 +567,7 @@ print(json.dumps(result, ensure_ascii=False, allow_nan=False))
 
     const edgesData = await new Promise((resolve, reject) => {
       execFile(
-        "C:\\Program Files\\Python312\\python.exe",
+        PY_BIN,
         ["-c", pySrc],
         { maxBuffer: 1024 * 1024 * 10, timeout: 60000 },
         (err, stdout, stderr) => {
@@ -681,7 +696,7 @@ except Exception as e:
 
     const edgesData = await new Promise((resolve, reject) => {
       execFile(
-        "C:\\Program Files\\Python312\\python.exe",
+        PY_BIN,
         ["-c", pySrc],
         { maxBuffer: 1024 * 1024 * 20, timeout: 120000 },
         (err, stdout, stderr) => {
@@ -753,7 +768,7 @@ router.post("/load_all_data", authRequired, async (req, res) => {
 
     const pyResult = await new Promise((resolve, reject) => {
       const proc = execFile(
-        "C:\\Program Files\\Python312\\python.exe",
+        PY_BIN,
         [scriptPath, "--mode", mode, "--xlsx", xlsxPath, "--csv", csvPath],
         { maxBuffer: 100 * 1024 * 1024, timeout: 120_000 },
         (err, stdout, stderr) => {

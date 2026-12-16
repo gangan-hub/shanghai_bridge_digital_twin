@@ -26,19 +26,21 @@ const LINK_CSV = path.join(
  * =============================== */
 function resolvePythonBin() {
   const candidates = [
-    // 1. 用户系统 Python312 (已确认安装 torch)
-    "C:\\Program Files\\Python312\\python.exe",
-    // 2. 项目 .venv (torch 可能在此)
+    // 1. 项目 venv（requirements.txt 安装位置）
+    path.join(PROJECT_ROOT, "venv", "Scripts", "python.exe"),
+    // 2. 项目 .venv
     path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe"),
-    // 3. 常见 conda base
+    // 3. 用户系统 Python312
+    "C:\\Program Files\\Python312\\python.exe",
+    // 4. 常见 conda base
     "C:\\Users\\Administrator\\anaconda3\\python.exe",
     "C:\\ProgramData\\anaconda3\\python.exe",
-    // 4. 系统默认
-    "python",
-    "python3",
-    "py -3",
   ];
-  return candidates[0];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  // 5. 系统默认
+  return "python";
 }
 const PYTHON_BIN = resolvePythonBin();
 

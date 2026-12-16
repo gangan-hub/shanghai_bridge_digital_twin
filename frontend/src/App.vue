@@ -1,13 +1,13 @@
 <template>
-  <div class="page">
+  <div class="page" :style="{ '--dock-w': dockW + 'px', '--hud-w': hudW + 'px' }">
     <!-- 登录遮罩层 -->
     <div v-if="!auth.token" class="login-overlay">
       <div class="login-card">
         <div class="login-header">
-          <div class="logo">SH</div>
-          <div class="titles">
-            <div class="title">上海市桥隧群数字孪生平台</div>
-            <div class="subtitle">请登录后继续操作</div>
+          <div class="brand-logo">SH</div>
+          <div class="brand-text">
+            <div class="brand-title">上海市桥隧群数字孪生平台</div>
+            <div class="brand-sub">请登录后继续操作</div>
           </div>
         </div>
         <div class="login-body">
@@ -25,7 +25,7 @@
                 @keyup.enter="handleLogin"
               />
             </el-form-item>
-            <el-button type="primary" class="login-btn" @click="handleLogin">进入平台</el-button>
+            <el-button type="primary" class="login-btn shimmer-btn" @click="handleLogin">进入平台</el-button>
           </el-form>
         </div>
       </div>
@@ -33,59 +33,115 @@
 
     <!-- 主界面内容 -->
     <template v-else>
-      <header class="topbar">
-        <div class="brand">
-          <div class="logo">SH</div>
-          <div class="titles">
-            <div class="title">上海市桥隧群数字孪生平台</div>
-            <div class="subtitle">群桥展示 · 查询 · 管理</div>
+      <!-- 全屏地图舞台 -->
+      <div
+        id="bridge-detail-section"
+        class="map-stage"
+        :class="{ 'stage-inset': viewMode === 'linkmap' }"
+      >
+        <CesiumMap
+          v-if="viewMode === 'map'"
+          ref="cesiumRef"
+          :current-bridge="currentBridge"
+          :bridges="bridges"
+          :show-all-points="showAllPoints"
+          :show-all-labels="showAllLabels"
+          :show-node-idx="showNodeIdx"
+          :map-mode="mapMode"
+          :model-url="modelUrl"
+          @bridge-click-with-index="handleBridgeClickWithIndex"
+        />
+        <ShanghaiLinkMap v-else-if="viewMode === 'linkmap'" @back="viewMode = 'map'" />
+        <!-- 模板风格网格叠层（仅暗色底图时显示） -->
+        <div
+          v-if="viewMode === 'map' && mapMode === 'dark'"
+          class="map-grid-overlay"
+        ></div>
+      </div>
+
+      <!-- 顶部岛状导航栏 -->
+      <header class="top-hud glass-panel">
+        <div class="brand-group">
+          <div class="brand-logo">SH</div>
+          <div class="brand-text">
+            <div class="brand-title">上海市桥隧群数字孪生平台</div>
+            <div class="brand-sub">群桥展示 · 查询 · 管理</div>
           </div>
         </div>
-        <div class="top-actions">
-          <el-radio-group v-model="viewMode" size="small" class="view-switch" style="margin-right: 18px;">
-            <el-radio-button value="map">
-              <el-icon><Location /></el-icon>
-              <span>地图视图</span>
-            </el-radio-button>
-            <el-radio-button value="linkmap">
-              <el-icon><Connection /></el-icon>
-              <span>拓扑地图</span>
-            </el-radio-button>
-           
-          </el-radio-group>
-          <el-tag type="success" effect="dark">已登录：{{ auth.user?.username }}</el-tag>
-          <el-button link class="logout-link" @click="auth.logout()">退出登录</el-button>
+
+        <!-- 中央视图分段切换器 -->
+        <div class="view-switcher" :data-mode="viewMode">
+          <div class="switcher-indicator"></div>
+          <button class="switcher-btn" :class="{ active: viewMode === 'map' }" @click="viewMode = 'map'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            地图视图
+          </button>
+          <button class="switcher-btn" :class="{ active: viewMode === 'linkmap' }" @click="viewMode = 'linkmap'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            拓扑地图
+          </button>
+        </div>
+
+        <!-- 右侧用户区 -->
+        <div class="hud-right">
+          <div class="admin-pill">
+            <span class="admin-dot"></span>
+            <span>{{ auth.user?.username || '管理员' }}</span>
+          </div>
+          <button class="logout-btn" title="退出登录" @click="auth.logout()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            退出登录
+          </button>
         </div>
       </header>
 
- 
-      <ShanghaiLinkMap
-        v-if="viewMode === 'linkmap'"
-        @back="viewMode = 'map'"
-      />
+      <template v-if="viewMode === 'map'">
+        <!-- 左侧控制面板折叠手柄 -->
+        <button
+          class="sidebar-toggle-btn"
+          :class="{ collapsed: sidebarCollapsed }"
+          title="收起/展开控制面板"
+          @click="sidebarCollapsed = !sidebarCollapsed"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
 
-      <el-container v-else class="layout">
-        <el-aside :width="sidebarWidth + 'px'" class="panel">
-          <div class="sidebar-wrap">
+        <!-- 左侧悬浮控制面板 -->
+        <aside class="left-sidebar-wrap" :class="{ collapsed: sidebarCollapsed }">
+          <div
+            v-if="!sidebarCollapsed"
+            class="dock-resize-handle"
+            title="拖拽调整宽度"
+            @mousedown="startPanelDrag($event, 'dock')"
+          ></div>
+          <div class="left-sidebar">
 
-            <!-- =========================================================
-                 一级菜单 1:  桥梁选择列表（可折叠）
-                 ========================================================= -->
-            <div class="glass-panel collapsible-panel">
-              <div class="collapsible-header" @click="togglePanel('bridgeList')">
-                <span class="menu-chevron" :class="{ open: collapse.bridgeList }"></span>
-                <span class="menu-title">桥梁选择列表</span>
-                <span class="menu-badge">{{ bridges.length }}</span>
+            <!-- 卡片 1：桥梁选择列表 -->
+            <section class="glass-panel card">
+              <div class="card-header clickable" @click="togglePanel('bridgeList')">
+                <div class="card-title-group">
+                  <span class="card-icon">
+                    <el-icon><MapLocation /></el-icon>
+                  </span>
+                  桥梁选择列表
+                </div>
+                <div class="card-header-right">
+                  <span class="micro-badge tabular-nums">{{ bridges.length }}</span>
+                  <span class="chevron-wrap">
+                    <svg class="chevron-icon" :class="{ open: collapse.bridgeList }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
               </div>
-              <div class="collapsible-body" v-show="collapse.bridgeList">
-                <div class="bridge-picker-row">
+              <div class="card-body" v-show="collapse.bridgeList">
+                <!-- 桥梁下拉选择 + 同步按钮 -->
+                <div class="search-row">
                   <el-select
                     v-model="bridgePickerId"
                     filterable
                     remote
                     clearable
                     reserve-keyword
-                    placeholder="搜索桥名/编码 → 点击展开全部桥梁"
+                    placeholder="搜索桥名 / 编码 → 展开全部"
                     :remote-method="bridgeRemoteSearch"
                     :loading="bridgePickerLoading"
                     size="default"
@@ -106,224 +162,284 @@
                       </div>
                     </el-option>
                   </el-select>
-                  <el-tooltip content="从 shanghaidata_x.xlsx 重新导入数据库" placement="top">
-                    <el-button
-                      class="sync-btn"
-                      type="warning"
-                      plain
-                      @click="syncFromExcel"
-                      :loading="isSyncing"
-                    >
-                      {{ isSyncing ? '同步中' : '同步' }}
-                    </el-button>
-                  </el-tooltip>
+                  <button class="outline-mini-btn sync-btn" title="从 shanghaidata_x.xlsx 重新导入数据库" @click="syncFromExcel" :disabled="isSyncing">
+                    <svg class="sync-icon" :class="{ spin: isSyncing }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    {{ isSyncing ? '同步中' : '同步' }}
+                  </button>
                 </div>
 
-                <!-- 搜索框 + 查询按钮 -->
-                <el-space wrap style="margin-top: 10px;">
-                  <el-input
-                    v-model="searchKeyword"
-                    placeholder="搜索序号/桥名"
-                    style="width: 190px;"
-                    clearable
-                    @keyup.enter="handleSearch"
-                  />
-                  <el-button type="primary" size="small" @click="handleSearch" :loading="flyingToBridge">
+                <!-- 关键字搜索 -->
+                <div class="search-row">
+                  <div class="search-input-wrap">
+                    <svg class="search-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input
+                      type="text"
+                      class="glass-input with-icon"
+                      v-model="searchKeyword"
+                      placeholder="搜索桥名 / 序号..."
+                      autocomplete="off"
+                      @keyup.enter="handleSearch"
+                    />
+                  </div>
+                  <button class="shimmer-btn" @click="handleSearch" :disabled="flyingToBridge">
                     {{ flyingToBridge ? '跳转中...' : '查询' }}
-                  </el-button>
-                </el-space>
+                  </button>
+                </div>
 
-                  <!-- 搜索结果面板（多结果时展示，保持不变） -->
-                  <transition name="slide-down">
-                    <div v-if="searchResults.length > 0" class="search-results-panel">
-                      <div class="search-results-header">
-                        <span>找到 {{ searchResults.length }} 座匹配桥梁</span>
-                        <el-button link type="primary" size="small" @click="searchResults = []">收起</el-button>
-                      </div> 
-                      <div
-                        v-for="r in searchResults"
-                        :key="r.id"
-                        class="search-results-item"
-                        :class="{ active: currentBridge?.id === r.id }"
-                        @click="onSearchResultClick(r)"
-                      >
-                        <span class="b-code">#{{ r._displayIdx }}</span>
-                        <span class="b-name">{{ r.name }}</span>
-                        <span class="b-dist">{{ r.district }}</span>
-                      </div>
+                <!-- 搜索结果面板（多结果时展示） -->
+                <transition name="slide-down">
+                  <div v-if="searchResults.length > 0" class="search-results-panel">
+                    <div class="search-results-header">
+                      <span>找到 {{ searchResults.length }} 座匹配桥梁</span>
+                      <button class="link-btn" @click="searchResults = []">收起</button>
                     </div>
-                  </transition>
+                    <div
+                      v-for="r in searchResults"
+                      :key="r.id"
+                      class="search-results-item"
+                      :class="{ active: currentBridge?.id === r.id }"
+                      @click="onSearchResultClick(r)"
+                    >
+                      <span class="b-code">#{{ r._displayIdx }}</span>
+                      <span class="b-name">{{ r.name }}</span>
+                      <span class="b-dist">{{ r.district }}</span>
+                    </div>
+                  </div>
+                </transition>
 
-                <!-- 点显示 + 名显示 + 节点序号（三个 switch 同一行显示） -->
-                <div class="switch-row">
-                  <div class="switch-item">
-                    <el-switch
-                      v-model="showAllPoints"
-                      inline-prompt
-                      active-text="节点显示"
-                      inactive-text="节点隐藏"
-                    />
+                <!-- 显示控制 micro-chip 开关网格 -->
+                <div class="toggle-grid">
+                  <div class="toggle-cell" :class="{ active: showAllPoints }" @click="showAllPoints = !showAllPoints">
+                    <i class="chip-led"></i>
+                    <span class="toggle-label">节点显示</span>
                   </div>
-                  <div class="switch-item">
-                    <el-switch
-                      v-model="showNodeIdx"
-                      inline-prompt
-                      active-text="序号显示"
-                      inactive-text="序号隐藏"
-                    />
+                  <div class="toggle-cell" :class="{ active: showNodeIdx }" @click="showNodeIdx = !showNodeIdx">
+                    <i class="chip-led"></i>
+                    <span class="toggle-label">序号显示</span>
                   </div>
-                  <div class="switch-item">
-                    <el-switch
-                      v-model="showAllLabels"
-                      inline-prompt
-                      active-text="名称显示"
-                      inactive-text="名称隐藏"
-                    />
+                  <div class="toggle-cell" :class="{ active: showAllLabels }" @click="showAllLabels = !showAllLabels">
+                    <i class="chip-led"></i>
+                    <span class="toggle-label">名称显示</span>
+                  </div>
+                  <div class="toggle-cell" :class="{ active: showParticles }" @click="showParticles = !showParticles">
+                    <i class="chip-led"></i>
+                    <span class="toggle-label">粒子流动</span>
                   </div>
                 </div>
 
-                <!-- 单独唤起折线图弹窗（列表选择默认仅定位） -->
-                <el-button
-                  type="success"
-                  size="small"
-                  plain
-                  :disabled="!currentBridge"
-                  @click="viewBridgeChart"
-                  style="width: 100%; margin-top: 8px;"
-                >
-                  查看折线图
-                </el-button>
+                <button class="shimmer-btn btn-full" :disabled="!currentBridge" @click="viewBridgeChart">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                  查看流量折线图
+                </button>
               </div>
-            </div>
-            <!-- =========================================================
-                 一级菜单 2: 上海桥隧蔓延预测（Node版）
-                 ========================================================= -->
-            <div class="glass-panel collapsible-panel">
-              <div class="collapsible-header" @click="togglePanel('gnnOld')">
-                <span class="menu-chevron" :class="{ open: collapse.gnnOld }"></span>
-                <span class="menu-title">上海桥隧蔓延预测</span>
-                <span class="menu-tag" style="background: linear-gradient(90deg, #3B82F6, #60A5FA);">Node.js</span>
-              </div>
-              <div class="collapsible-body" v-show="collapse.gnnOld">
-                <div style="padding: 2px;">
-                  
-                  <!-- 1. 严格并列的两列参数输入控件 -->
-                  <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-                    <!-- 起始节点输入框（1 起始） -->
-                    <div style="flex: 1; min-width: 0;">
-                      <div style="font-size: 12px; color: #94A3B8; margin-bottom: 5px;">起始节点 (node)</div>
-                      <el-input-number 
-                        v-model="spreadParams.node" 
-                        :min="1" 
-                        :max="Math.max(bridges.length, 1)" 
-                        controls-position="right"
-                        size="small" 
-                        class="dark-input-number"
-                        style="width: 100%;"
-                        placeholder="1 ~ N"
-                      />
-                    </div>
-                    <!-- 事件类型选择器 (1, 2, 3) -->
-                    <div style="flex: 1; min-width: 0;">
-                      <div style="font-size: 12px; color: #94A3B8; margin-bottom: 5px;">事件类型 (typ)</div>
-                      <el-select 
-                        v-model="spreadParams.typ" 
-                        size="small" 
-                        class="dark-select"
-                        style="width: 100%;">
-                        <el-option label="类型 1" :value="1" />
-                        <el-option label="类型 2" :value="2" />
-                        <el-option label="类型 3" :value="3" />
-                      </el-select>
-                    </div>
-                  </div>
+            </section>
 
-                <!-- 2. 按钮组：启动预测 & 恢复初始 -->
-                  <div style="display: flex; gap: 10px;">
-                    <el-button 
-                      type="primary"
-                      @click="runShanghaiSpread" 
-                      :loading="isSpreadLoading"
-                      style="flex: 2; height: 36px;">
-                      {{ isSpreadLoading ? '推演中...' : '启动传播预测' }}
-                    </el-button>
-                    
-                    <el-button 
-                      plain
-                      @click="resetSpread" 
-                      style="flex: 1; height: 36px; background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.4); color: #E2E8F0;">
-                      恢复初始
-                    </el-button>
-                  </div>
-                  <!-- 3. 推演完成提示框 -->
-                  <div v-if="spreadResult" style="margin-top: 12px; font-size: 12px; color: #10B981; background: rgba(16, 185, 129, 0.1); padding: 8px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.3); text-align: center;">
-                    推演完成！已成功获取节点 JSON 数据
-                  </div>
-
+            <!-- 卡片 2：上海桥隧蔓延预测 -->
+            <section class="glass-panel card">
+              <div class="card-header clickable" @click="togglePanel('gnnOld')">
+                <div class="card-title-group">
+                  <span class="card-icon">
+                    <el-icon><Share /></el-icon>
+                  </span>
+                  上海桥隧蔓延预测
+                </div>
+                <div class="card-header-right">
+                  <span class="micro-badge">时空引擎 · Node.js</span>
+                  <span class="chevron-wrap">
+                    <svg class="chevron-icon" :class="{ open: collapse.gnnOld }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
                 </div>
               </div>
-            </div>
+              <div class="card-body" v-show="collapse.gnnOld">
+                <div class="form-grid-2">
+                  <div>
+                    <label class="field-label">起始节点 (node)</label>
+                    <el-input-number
+                      v-model="spreadParams.node"
+                      :min="1"
+                      :max="Math.max(bridges.length, 1)"
+                      controls-position="right"
+                      size="small"
+                      class="dark-input-number"
+                      style="width: 100%;"
+                      placeholder="1 ~ N"
+                    />
+                  </div>
+                  <div>
+                    <label class="field-label">事件类型 (typ)</label>
+                    <el-select v-model="spreadParams.typ" size="small" class="dark-select" style="width: 100%;">
+                      <el-option label="类型 1 · 检测" :value="1" />
+                      <el-option label="类型 2 · 维修" :value="2" />
+                      <el-option label="类型 3 · 突发事件管控" :value="3" />
+                    </el-select>
+                  </div>
+                </div>
 
-            <!-- =========================================================
-                 一级菜单 3: V-STGRN 流量预测（新版）（可折叠）
-                 ========================================================= -->
-            <div class="glass-panel collapsible-panel">
-              <div class="collapsible-header" @click="togglePanel('gnnNew')">
-                <span class="menu-chevron" :class="{ open: collapse.gnnNew }"></span>
-                <span class="menu-title">V-STGRN 流量预测</span>
-                <span class="menu-tag pred-tag">V-STGRN</span>
+                <div class="btn-row-2">
+                  <button class="shimmer-btn" @click="runShanghaiSpread" :disabled="isSpreadLoading">
+                    <svg v-if="!isSpreadLoading" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    {{ isSpreadLoading ? '推演中...' : '启动传播预测' }}
+                  </button>
+                  <button class="outline-mini-btn" @click="resetSpread">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    恢复初始
+                  </button>
+                </div>
+
+                <!-- 实时蔓延统计反馈 -->
+                <div class="spread-metrics" :class="{ visible: spreadStats.total > 0 }">
+                  <div class="spread-metrics-grid">
+                    <div>
+                      <div class="metric-val tabular-nums">{{ spreadStats.step }}</div>
+                      <div class="metric-label">当前步数</div>
+                    </div>
+                    <div>
+                      <div class="metric-val tabular-nums">{{ spreadStats.affected }}</div>
+                      <div class="metric-label">波及桥隧</div>
+                    </div>
+                    <div>
+                      <div class="metric-val tabular-nums">{{ spreadStats.total }}</div>
+                      <div class="metric-label">蔓延总步</div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="collapsible-body" v-show="collapse.gnnNew">
+            </section>
+
+            <!-- 卡片 3：V-STGRN 流量预测 -->
+            <section class="glass-panel card">
+              <div class="card-header clickable" @click="togglePanel('gnnNew')">
+                <div class="card-title-group">
+                  <span class="card-icon">
+                    <el-icon><TrendCharts /></el-icon>
+                  </span>
+                  V-STGRN 流量预测
+                </div>
+                <div class="card-header-right">
+                  <span class="micro-badge">V-STGRN</span>
+                  <span class="chevron-wrap">
+                    <svg class="chevron-icon" :class="{ open: collapse.gnnNew }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="card-body" v-show="collapse.gnnNew">
                 <TrafficInference
                   ref="trafficInfRef"
                   :map-ref="cesiumRef"
                   @open-deduction-page="viewMode = 'deduction'"
                 />
               </div>
-            </div>
+            </section>
 
           </div>
-          <div class="sidebar-resizer" @mousedown="startResize"></div>
-        </el-aside>
+        </aside>
 
-        <el-main class="map-main">
-          <div id="bridge-detail-section" class="map-wrap">
-            <CesiumMap
-              ref="cesiumRef"
-              :current-bridge="currentBridge"
-              :bridges="bridges"
-              :show-all-points="showAllPoints"
-              :show-all-labels="showAllLabels"
-              :show-node-idx="showNodeIdx"
-              :map-mode="mapMode"
-              :model-url="modelUrl"
-              @bridge-click-with-index="handleBridgeClickWithIndex"
-            />
+        <!-- 右侧遥测 HUD 面板（可手动隐藏） -->
+        <aside class="glass-panel right-panel" :class="{ hidden: rightPanelHidden }">
+          <div
+            class="hud-resize-handle"
+            title="拖拽调整宽度"
+            @mousedown="startPanelDrag($event, 'hud')"
+          ></div>
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-icon">
+                <el-icon><Connection /></el-icon>
+              </span>
+              地图视图
+            </div>
+            <div class="card-header-right">
+              <span class="micro-badge tabular-nums">{{ bridges.length }} 节点</span>
+              <button class="panel-hide-btn" title="隐藏面板" @click="rightPanelHidden = true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+          </div>
 
-            <div class="hud">
-            <div class="hud-title">地图视图</div>
-            <div class="hud-line">
-              <span class="k">地图模式</span>
-              <el-select v-model="mapMode" size="small" style="width: 120px;">
-                <el-option label="幻彩地图" value="voyager" />
-                <el-option label="浅色底图" value="light" />
-                <el-option label="极夜黑" value="dark" />
-                <el-option label="标准街道" value="street" />
-                <el-option label="卫星影像" value="satellite" />
-              </el-select>
+          <div class="panel-field">
+            <label class="field-label">地图模式</label>
+            <div class="basemap-capsule">
+              <button class="basemap-btn" :class="{ active: mapMode === 'satellite' }" @click="mapMode = 'satellite'">卫星</button>
+              <button class="basemap-btn" :class="{ active: mapMode === 'dark' }" @click="mapMode = 'dark'">矢量</button>
+              <button class="basemap-btn" :class="{ active: mapMode === 'light' }" @click="mapMode = 'light'">蓝图</button>
+              <button class="basemap-btn" :class="{ active: mapMode === 'street' }" @click="mapMode = 'street'">街景</button>
             </div>
-            <div class="hud-line">
-              <span class="k">当前桥梁</span>
-              <span class="v">{{ currentBridge?.name || "未选择" }}</span>
-            </div>
-              <div class="hud-line">
-                <span class="k">模型</span>
-                <span class="v">{{ modelUrl ? "已绑定（如存在将加载）" : "未绑定" }}</span>
+          </div>
+
+          <!-- 选中节点详情区 -->
+          <div class="bridge-detail-box">
+            <div v-if="!currentBridge" class="bridge-detail-empty">点击地图中任意桥隧节点或在左侧选择桥梁查看详情</div>
+            <div v-else>
+              <div class="bridge-detail-head">
+                <span class="bridge-detail-name">#{{ currentBridge._displayIdx }} {{ currentBridge.name }}</span>
+                <span class="bridge-type-tag">{{ currentBridge.district || '桥隧设施' }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-key">设施编码</span>
+                <span class="info-val code-val tabular-nums">{{ currentBridge.code || '-' }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-key">拓扑节点号</span>
+                <span class="info-val tabular-nums">node_{{ currentBridge.node_0base ?? '-' }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-key">经纬度坐标</span>
+                <span class="info-val tabular-nums">{{ Number(currentBridge.wgs_lon || currentBridge.lon || 0).toFixed(4) }}, {{ Number(currentBridge.wgs_lat || currentBridge.lat || 0).toFixed(4) }}</span>
               </div>
             </div>
           </div>
-        </el-main>
-      </el-container>
+
+          <div class="info-row" style="margin-top: 8px;">
+            <span class="info-key">3D 模型状态</span>
+            <span class="info-val model-status" :class="{ on: !!modelUrl }">
+              <span class="pulse-dot" :style="modelUrl ? {} : { background:'#475569', boxShadow:'none', animation:'none' }"></span>
+              {{ modelUrl ? '已绑定 · 3D Tiles 就绪' : '未绑定模型' }}
+            </span>
+          </div>
+
+          <div class="panel-actions">
+            <button class="shimmer-btn" :disabled="!currentBridge" @click="focusCurrentBridge">聚焦节点</button>
+            <button class="outline-mini-btn" :disabled="!currentBridge" @click="viewBridgeChart">24h 曲线</button>
+          </div>
+        </aside>
+
+        <!-- 右侧面板隐藏后的恢复按钮 -->
+        <button
+          v-if="rightPanelHidden"
+          class="right-panel-reopen glass-panel"
+          title="显示地图视图面板"
+          @click="rightPanelHidden = false"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <svg class="reopen-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+
+        <!-- 右下角：图例胶囊 + 工具胶囊 + 水印 -->
+        <div class="bottom-right-controls">
+          <div class="brc-row">
+            <div class="legend-pill">
+              <span class="legend-item" style="color:#34D399"><span class="legend-dot" style="background:#10b981; box-shadow:0 0 6px #10b981;"></span>畅通 &lt;600</span>
+              <span class="legend-item" style="color:#FBBF24"><span class="legend-dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></span>缓行 ≥600</span>
+              <span class="legend-item" style="color:#FB7185"><span class="legend-dot" style="background:#f43f5e; box-shadow:0 0 6px #f43f5e;"></span>拥堵 ≥1200</span>
+              <span class="legend-item" style="color:#38BDF8"><span class="legend-dot legend-dot-ring"></span>选中焦点</span>
+            </div>
+
+            <div class="tool-capsule">
+              <button class="icon-btn" title="放大" @click="cesiumRef?.zoomIn?.()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <button class="icon-btn" title="缩小" @click="cesiumRef?.zoomOut?.()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <button class="icon-btn" title="复位视角" @click="cesiumRef?.resetView?.()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="watermark">CesiumJS Digital Twin Engine · Shanghai</div>
+        </div>
+      </template>
     </template>
   </div>
 </template>
@@ -331,13 +447,13 @@
 <script setup>
 import { nextTick, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
+import { MapLocation, Share, TrendCharts, Connection } from "@element-plus/icons-vue";
 import client from "./api/client";
 import { useAuthStore } from "./stores/auth";
 import CesiumMap from "./components/CesiumMap.vue";
 import TrafficInference from "./components/TrafficInference.vue";
 import ShanghaiLinkMap from "./components/ShanghaiLinkMap.vue";
-import { Location, Connection } from "@element-plus/icons-vue";
-import axios from "axios";
+
 const auth = useAuthStore();
 const viewMode = ref('map');
 const loginForm = reactive({ username: "admin", password: "admin123" });
@@ -351,26 +467,33 @@ const trafficInfRef = ref(null);
 const showAllPoints = ref(true);
 const showAllLabels = ref(false);
 const showNodeIdx = ref(false);   // 节点序号显示（CesiumMap 标签中的序号部分，默认关闭）
-const sidebarWidth = ref(380);
-const isResizingSidebar = ref(false);
+const showParticles = ref(true);  // 连线粒子来回游动开关
+watch(showParticles, (v) => cesiumRef.value?.setParticlesVisible?.(v));
+const sidebarCollapsed = ref(false);
+const rightPanelHidden = ref(false);
+const mapMode = ref("dark");      // 默认暗色底图，匹配悬浮玻璃 HUD 设计
 
-function startResize(e) {
-  isResizingSidebar.value = true;
+/* --- 左右面板拖拽调宽 --- */
+const dockW = ref(340);  // 左侧 dock 宽度
+const hudW = ref(264);   // 右侧 HUD 宽度
+function startPanelDrag(e, which) {
+  e.preventDefault();
   const startX = e.clientX;
-  const startWidth = sidebarWidth.value;
-  const onMove = (ev) => {
-    const delta = ev.clientX - startX;
-    sidebarWidth.value = Math.min(620, Math.max(280, startWidth + delta));
+  const startW = which === "dock" ? dockW.value : hudW.value;
+  const move = (ev) => {
+    const dx = ev.clientX - startX;
+    if (which === "dock") dockW.value = Math.min(520, Math.max(280, startW + dx));
+    else hudW.value = Math.min(420, Math.max(220, startW - dx));
   };
-  const onUp = () => {
-    isResizingSidebar.value = false;
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onUp);
+  const up = () => {
+    window.removeEventListener("mousemove", move);
+    window.removeEventListener("mouseup", up);
+    document.body.style.userSelect = "";
   };
-  document.addEventListener("mousemove", onMove);
-  document.addEventListener("mouseup", onUp);
+  document.body.style.userSelect = "none";
+  window.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", up);
 }
-const mapMode = ref("voyager");
 
 const selectedBridge = ref(null);   // 当前选中桥梁（同步 Cesium 高亮）
 const flyingToBridge = ref(false);  // 跳转加载状态
@@ -400,6 +523,7 @@ async function syncFromExcel() {
 /* --- 上海交通蔓延预测参数与运行逻辑 --- */
 const isSpreadLoading = ref(false);
 const spreadResult = ref(null);
+const spreadStats = reactive({ step: 0, affected: 0, total: 0 });
 let spreadTimer = null;
 // 1. 定义两个参数的默认值（UI 界面从 1 开始展示）
 const spreadParams = reactive({
@@ -407,17 +531,21 @@ const spreadParams = reactive({
   typ: 2
 });
 
-// 2. 当在地图或列表选桥时：取底层的 0 编号并 +1 同步到输入框
+// 2. 当在地图或列表选桥时：取底层的 0 编号并 +1 同步到输入框 + 更新选中光环
 watch(currentBridge, (bridge) => {
   if (bridge) {
     const raw0 = bridge.node_0base != null ? Number(bridge.node_0base) : 0;
     spreadParams.node = raw0 + 1; // 转换为 1 起始显示
   }
+  cesiumRef.value?.setSelectionHalo?.(bridge);
 });
 
 async function runShanghaiSpread() {
   isSpreadLoading.value = true;
   spreadResult.value = null;
+  spreadStats.step = 0;
+  spreadStats.affected = 0;
+  spreadStats.total = 0;
 
   if (spreadTimer) clearInterval(spreadTimer);
   cesiumRef.value?.resetSpreadVisualization?.();
@@ -452,6 +580,10 @@ async function runShanghaiSpread() {
       return;
     }
 
+    // 更新右侧态势指标
+    spreadStats.total = sequenceList.length;
+    spreadStats.affected = new Set(sequenceList.map((it) => it?.node)).size;
+
     let currentIndex = 0;
     const playSpeed = 60;
 
@@ -459,6 +591,7 @@ async function runShanghaiSpread() {
       // 循环播放核心逻辑
       if (currentIndex >= sequenceList.length) {
         currentIndex = 0; // 重置索引
+        spreadStats.step = 0;
         cesiumRef.value?.resetSpreadVisualization?.(); // 清理地图上的高亮红点
         return; // 直接 return，制造一帧的视觉停顿，然后进入下一次循环
       }
@@ -470,6 +603,7 @@ async function runShanghaiSpread() {
       }
 
       currentIndex++;
+      spreadStats.step = currentIndex;
     }, playSpeed);
 
   } catch (error) {
@@ -489,24 +623,25 @@ function resetSpread() {
   }
   // 2. 清理界面状态
   isSpreadLoading.value = false;
-  spreadResult.value = null; // 隐藏底部的“推演完成”绿色提示框
-  // 3. 调用 CesiumMap 组件的重置方法，将节点恢复为默认的薄荷绿
+  spreadResult.value = null;
+  spreadStats.step = 0;
+  spreadStats.affected = 0;
+  spreadStats.total = 0;
+  // 3. 调用 CesiumMap 组件的重置方法，将节点恢复为默认的天蓝色
   cesiumRef.value?.resetSpreadVisualization?.();
-  
+
   ElMessage.info("已停止播放并恢复初始状态");
 }
 
 /* --- 左侧所有一级菜单的折叠状态（true = 展开） --- */
 const collapse = reactive({
   bridgeList: true,   // 📋 桥梁选择列表
-  gnnOld: true,      // ⚡ 单点 GNN（旧版，默认收起）
-  gnnNew: true,       // 🚦 V-STGRN（新版，默认展开）
+  gnnOld: true,       // ⚡ 蔓延预测（Node版）
+  gnnNew: true,       // 🚦 V-STGRN（新版）
 });
 function togglePanel(key) {
   collapse[key] = !collapse[key];
 }
-
-/* --- 预测面板 --- */
 
 /* --- 桥梁选择下拉（可搜索+remote）→ 必须放在 watch(currentBridge) 之前（immediate: true 会立刻引用） --- */
 const bridgePickerId = ref(null);
@@ -646,12 +781,16 @@ async function selectBridge(row) {
   flyingToBridge.value = true;
   await new Promise((resolve) => setTimeout(resolve, 1800)); // Cesium flyTo 约 1500ms
   flyingToBridge.value = false;
+}
 
-  // 平滑滚动到桥梁详情区域
-  const detailEl = document.getElementById("bridge-detail-section");
-  if (detailEl) {
-    detailEl.scrollIntoView({ behavior: "smooth", block: "center" });
+/* 右侧 HUD：聚焦当前选中节点 */
+function focusCurrentBridge() {
+  const row = currentBridge.value;
+  if (!row) {
+    ElMessage.warning("请先在列表中选择一座桥梁");
+    return;
   }
+  cesiumRef.value?.flyToBridge?.(row);
 }
 
 /* 单独按钮：查看当前选中桥梁的折线图弹窗（不触发定位/模型加载） */
@@ -677,10 +816,8 @@ function viewBridgeChart() {
 
 /* 从 CesiumMap 点击节点 → 独立执行：飞到节点 + 加载模型 + 打开图表（不影响侧栏/下拉/搜索） */
 async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
-  // 不再设置 currentBridge，地图点击与列表/搜索完全独立
-  try {
-    cesiumRef.value?.flyToBridge?.(bridge, 1200);
-  } catch (_e) { /* ignore */ }
+  // 同步右侧详情面板
+  currentBridge.value = bridge;
   try {
     const { data } = await client.get(`/models/${bridge.code}/tileset`);
     modelUrl.value = data.tilesetUrl;
@@ -695,59 +832,1186 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
     console.warn("[openBridgeChart] 调用失败:", e.message);
   }
 }
-
-function handleGnnUpdate(stepData) {
-  cesiumRef.value?.updateGnnVisualization(stepData);
-}
 </script>
 
 <style scoped>
+/* ==========================================================================
+   空间曜石 · 液态玻璃 —— 设计 Tokens
+   ========================================================================== */
 .page {
-  height: 100vh;
-  background: radial-gradient(900px 500px at 15% 0%, #0b3a6a 0%, rgba(11, 58, 106, 0) 60%),
-    radial-gradient(900px 500px at 85% 0%, #1b2a4a 0%, rgba(27, 42, 74, 0) 60%),
-    linear-gradient(180deg, #0b1220 0%, #070b14 100%);
+  --bg-void: #060B14;
+  --bg-glass: rgba(10, 18, 34, 0.72);
+  --bg-glass-strong: rgba(8, 15, 29, 0.86);
+  --bg-input: rgba(6, 12, 24, 0.65);
+  --border-hairline: rgba(56, 189, 248, 0.18);
+  --border-hover: rgba(56, 189, 248, 0.42);
+  --border-accent: rgba(56, 189, 248, 0.44);
+  --accent-cyan: #38BDF8;
+  --accent-blue: #3B82F6;
+  --accent-indigo: #6366F1;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #F43F5E;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #475569;
+  --top-spec: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-spatial: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 189, 248, 0.07);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
 }
-.topbar {
-  height: 56px;
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+/* 液态玻璃通用面板 */
+.glass-panel {
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-spatial), var(--top-spec);
+  transition: all 0.3s var(--ease-spring);
+}
+.glass-panel:hover {
+  border-color: var(--border-hover);
+}
+
+/* ================================================================
+   全屏地图舞台
+   ================================================================ */
+.map-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+.map-stage.stage-inset {
+  top: 80px;
+}
+.map-stage :deep(.map) {
+  width: 100%;
+  height: 100%;
+}
+.map-grid-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 50%, transparent 95%);
+  mask-image: radial-gradient(ellipse at center, black 50%, transparent 95%);
+}
+
+/* ================================================================
+   顶部岛状导航栏
+   ================================================================ */
+.top-hud {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  height: 54px;
+  padding: 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  z-index: 30;
+  gap: 12px;
+}
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #6366f1 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+/* 中央视图切换胶囊 */
+.view-switcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--bg-input);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  flex-shrink: 0;
+}
+.switcher-indicator {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.28), rgba(59, 130, 246, 0.34));
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 18px rgba(56, 189, 248, 0.18);
+  transition: transform 0.3s var(--ease-spring);
+  pointer-events: none;
+}
+.view-switcher[data-mode="linkmap"] .switcher-indicator {
+  transform: translateX(100%);
+}
+.switcher-btn {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 16px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.25s var(--ease-spring);
+  white-space: nowrap;
+}
+.switcher-btn.active {
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 右侧用户区 */
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.admin-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: default;
+  transition: all 0.25s var(--ease-spring);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.admin-pill:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
+  color: #fff;
+}
+.admin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+  animation: pulse-cyan 2s infinite;
+  flex-shrink: 0;
+}
+@keyframes pulse-cyan {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.55; }
+}
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-hairline);
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-spring);
+}
+.logout-btn:hover {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fff;
+}
+
+/* ================================================================
+   左侧悬浮控制面板 (Dock)
+   ================================================================ */
+.left-sidebar-wrap {
+  position: fixed;
+  top: 80px;
+  left: 14px;
+  bottom: 16px;
+  width: var(--dock-w, 340px);
+  z-index: 25;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+  transition: transform 0.3s var(--ease-spring);
+}
+.left-sidebar-wrap.collapsed {
+  transform: translateX(calc(-1 * var(--dock-w, 340px) - 24px));
+}
+.left-sidebar {
+  width: var(--dock-w, 340px);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+  pointer-events: auto;
+}
+
+/* 侧边栏折叠手柄 */
+.sidebar-toggle-btn {
+  position: fixed;
+  top: 94px;
+  left: calc(var(--dock-w, 340px) + 18px);
+  width: 22px;
+  height: 44px;
+  padding: 0;
+  border-radius: 0 10px 10px 0;
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-hairline);
+  border-left: none;
+  color: var(--accent-cyan);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 26;
+  transition: left 0.3s var(--ease-spring), background 0.25s var(--ease-spring), border-color 0.25s var(--ease-spring);
+}
+.sidebar-toggle-btn:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.15);
+}
+.sidebar-toggle-btn.collapsed {
+  left: 0;
+  border-left: 1px solid var(--border-hairline);
+}
+.sidebar-toggle-btn svg {
+  transition: transform 0.3s var(--ease-spring);
+}
+.sidebar-toggle-btn.collapsed svg {
+  transform: rotate(180deg);
+}
+
+/* 面板拖拽调宽手柄 */
+.dock-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -6px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+.hud-resize-handle {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -7px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dock-resize-handle::after,
+.hud-resize-handle::after {
+  content: "";
+  width: 2px;
+  height: 34px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.2s;
+}
+.dock-resize-handle:hover::after,
+.hud-resize-handle:hover::after {
+  background: rgba(56, 189, 248, 0.65);
+}
+
+/* 卡片头部与内容 */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+.card-header.clickable {
+  cursor: pointer;
+  user-select: none;
+}
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #8FD0F4;
+  min-width: 0;
+}
+.card-icon {
+  color: var(--accent-cyan);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.card-icon .el-icon,
+.card-icon svg {
+  width: 11px;
+  height: 11px;
+  font-size: 13px;
+}
+.card-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.micro-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+.chevron-wrap {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+.chevron-icon {
+  transition: transform 0.3s var(--ease-spring), color 0.25s var(--ease-spring);
+  transform: rotate(-90deg);
+}
+.chevron-icon.open {
+  transform: rotate(90deg);
+  color: var(--accent-cyan);
+}
+.card-body {
+  border-top: 1px solid var(--border-hairline);
+  padding: 10px 12px;
+  animation: fadeInCollapse 0.22s ease;
+}
+@keyframes fadeInCollapse {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 搜索行 */
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  position: relative;
+}
+.search-row .bridge-picker {
+  flex: 1;
+  min-width: 0;
+}
+.search-row .shimmer-btn {
+  flex-shrink: 0;
+  min-width: 64px;
+}
+.search-row .outline-mini-btn {
+  flex-shrink: 0;
+}
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.search-input-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
+}
+.glass-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-input);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  padding: 6px 10px;
+  outline: none;
+  transition: all 0.25s var(--ease-spring);
+}
+.glass-input.with-icon {
+  padding-left: 32px;
+}
+.glass-input:focus {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+}
+.glass-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* ================================================================
+   按钮体系：shimmer-btn（主） / outline-mini-btn（次）
+   ================================================================ */
+.shimmer-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
   padding: 0 14px;
-  /* 👇 使用 .glass-panel 的样式属性 */
-  background: rgba(30, 41, 59, 0.88);
-  border-bottom: 1px solid rgba(16, 185, 129, 0.22);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.25);
+  transition: all 0.25s var(--ease-spring);
 }
-.logout-link {
-  color: rgba(226, 232, 240, 0.7);
-  margin-left: 12px;
+.shimmer-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(37, 99, 235, 0.35);
 }
-.logout-link:hover {
-  color: #f87171;
+.shimmer-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
+.btn-full {
+  width: 100%;
+}
+
+.outline-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7dd3fc;
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.25s var(--ease-spring);
+}
+.outline-mini-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.5);
+}
+.outline-mini-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+.sync-icon.spin {
+  animation: spin360 0.8s linear infinite;
+}
+@keyframes spin360 {
+  to { transform: rotate(360deg); }
+}
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--accent-cyan);
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 0;
+}
+.link-btn:hover {
+  color: #7dd3fc;
+}
+
+/* 开关网格：micro-chip */
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.toggle-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.25s var(--ease-spring);
+}
+.toggle-cell:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+  color: var(--text-primary);
+}
+.toggle-cell.active {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.14));
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.15), var(--top-spec);
+}
+.chip-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #334155;
+  flex-shrink: 0;
+  transition: all 0.25s var(--ease-spring);
+}
+.toggle-cell.active .chip-led {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 6px var(--accent-cyan);
+}
+
+/* 表单 2 列网格 */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.field-label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
+}
+.btn-row-2 {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 6px;
+}
+.btn-row-2 .shimmer-btn,
+.btn-row-2 .outline-mini-btn {
+  width: 100%;
+}
+
+/* 蔓延实时态势指标区 */
+.spread-metrics {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid var(--border-hairline);
+  display: none;
+}
+.spread-metrics.visible {
+  display: block;
+  animation: fadeIn 0.25s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.spread-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.metric-val {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+.metric-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* 桥梁下拉选项 */
+.bridge-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+.bridge-option .b-code {
+  color: var(--accent-cyan);
+  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  min-width: 44px;
+  display: inline-block;
+}
+.bridge-option .b-name {
+  color: var(--text-primary);
+  font-size: 12px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bridge-option .b-dist {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* 搜索结果面板 */
+.search-results-panel {
+  margin-bottom: 12px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-spatial);
+  padding: 4px;
+}
+.search-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 4px;
+}
+.search-results-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12.5px;
+  transition: background 0.15s ease;
+}
+.search-results-item:hover {
+  background: rgba(56, 189, 248, 0.12);
+}
+.search-results-item.active {
+  background: rgba(56, 189, 248, 0.16);
+}
+.search-results-item .b-code {
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  min-width: 36px;
+}
+.search-results-item .b-name {
+  color: var(--text-primary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-results-item .b-dist {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+/* slide-down 过渡动画 */
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: all 0.3s ease;
+  max-height: 220px;
+  overflow: hidden;
+}
+.slide-down-enter-from,
+.slide-down-leave-to {
+  opacity: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-width: 0;
+}
+
+/* ================================================================
+   右侧遥测 HUD 面板
+   ================================================================ */
+.right-panel {
+  position: fixed;
+  top: 80px;
+  right: 14px;
+  width: var(--hud-w, 264px);
+  z-index: 25;
+  padding: 14px;
+  transition: all 0.3s var(--ease-spring);
+}
+.right-panel.hidden {
+  transform: translateX(calc(var(--hud-w, 264px) + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+.right-panel .card-header {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.panel-hide-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s var(--ease-spring);
+}
+.panel-hide-btn:hover {
+  color: #fff;
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.5);
+}
+.right-panel-reopen {
+  position: fixed;
+  top: 80px;
+  right: 14px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  color: var(--accent-cyan);
+  cursor: pointer;
+  transition: all 0.25s var(--ease-spring);
+}
+.right-panel-reopen:hover {
+  border-color: var(--border-accent);
+  color: #fff;
+}
+.right-panel-reopen .reopen-chevron {
+  color: var(--text-muted);
+}
+.panel-field {
+  margin-bottom: 10px;
+}
+
+/* 底图模式胶囊按钮组 */
+.basemap-capsule {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+}
+.basemap-btn {
+  flex: 1;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.25s var(--ease-spring);
+}
+.basemap-btn:hover {
+  color: var(--text-primary);
+}
+.basemap-btn.active {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(59, 130, 246, 0.3));
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12.5px;
+}
+.info-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.info-key {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+.info-val {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 12px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-val {
+  color: #7dd3fc;
+  font-size: 11.5px;
+}
+.model-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.model-status.on {
+  color: #6ee7b7;
+}
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+  animation: pulse-green 2s infinite;
+  flex-shrink: 0;
+}
+@keyframes pulse-green {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.5; }
+}
+.model-status .pulse-dot {
+  width: 6px;
+  height: 6px;
+}
+
+/* 选中桥梁详情卡 */
+.bridge-detail-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid var(--border-hairline);
+}
+.bridge-detail-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  padding: 8px 0;
+}
+.bridge-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+.bridge-detail-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bridge-type-tag {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--accent-cyan);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 右面板底部动作行 */
+.panel-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.panel-actions .shimmer-btn {
+  flex: 1;
+  height: 28px;
+  font-size: 12px;
+  padding: 0 8px;
+}
+.panel-actions .outline-mini-btn {
+  flex: 1;
+  height: 28px;
+  font-size: 10.5px;
+}
+
+/* ================================================================
+   右下角：图例胶囊 + 工具胶囊 + 水印
+   ================================================================ */
+.bottom-right-controls {
+  position: fixed;
+  right: 14px;
+  bottom: 16px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.brc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.legend-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.legend-dot-ring {
+  width: 7px;
+  height: 7px;
+  background: transparent;
+  border: 2px solid var(--accent-cyan);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
+}
+.tool-capsule {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+}
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s var(--ease-spring);
+}
+.icon-btn:hover {
+  background: rgba(56, 189, 248, 0.15);
+  color: #7dd3fc;
+}
+.watermark {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  text-align: right;
+  padding-right: 2px;
+}
+
+/* ================================================================
+   Element Plus 组件玻璃化覆写
+   ================================================================ */
+.left-sidebar :deep(.el-select__wrapper) {
+  background: var(--bg-input) !important;
+  border: 1px solid var(--border-hairline) !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-sm) !important;
+  min-height: 30px;
+  padding: 2px 8px;
+  transition: border-color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+}
+.left-sidebar :deep(.el-select__wrapper:hover),
+.left-sidebar :deep(.el-select__wrapper.is-focused) {
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12) !important;
+}
+.left-sidebar :deep(.el-select__placeholder),
+.left-sidebar :deep(.el-select__selected-item) {
+  color: var(--text-primary) !important;
+  font-size: 12.5px;
+}
+.left-sidebar :deep(.el-select__wrapper .el-icon) {
+  color: var(--text-muted);
+}
+
+.left-sidebar :deep(.el-input-number .el-input__wrapper) {
+  background: var(--bg-input) !important;
+  border: 1px solid var(--border-hairline) !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-sm) !important;
+  min-height: 28px;
+  height: 28px;
+}
+.left-sidebar :deep(.el-input-number) {
+  height: 28px;
+  line-height: 28px;
+}
+.left-sidebar :deep(.el-input-number .el-input-number__decrease),
+.left-sidebar :deep(.el-input-number .el-input-number__increase) {
+  height: 26px;
+  line-height: 26px;
+}
+.left-sidebar :deep(.el-input-number .el-input__wrapper:hover),
+.left-sidebar :deep(.el-input-number .el-input__wrapper.is-focus) {
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12) !important;
+}
+.left-sidebar :deep(.el-input-number .el-input__inner) {
+  color: var(--text-primary) !important;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.left-sidebar :deep(.el-input-number__decrease),
+.left-sidebar :deep(.el-input-number__increase) {
+  background: rgba(56, 189, 248, 0.08) !important;
+  color: var(--accent-cyan) !important;
+  border-left: 1px solid var(--border-hairline) !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+}
+.left-sidebar :deep(.el-input-number__decrease:hover),
+.left-sidebar :deep(.el-input-number__increase:hover) {
+  color: #fff !important;
+  background: rgba(56, 189, 248, 0.22) !important;
+}
+
+/* ================================================================
+   登录遮罩（液态玻璃卡片）
+   ================================================================ */
 .login-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(2, 6, 23, 0.85);
-  backdrop-filter: blur(8px);
+  background:
+    radial-gradient(900px 500px at 20% 10%, rgba(56, 189, 248, 0.1) 0%, rgba(56, 189, 248, 0) 60%),
+    radial-gradient(900px 500px at 80% 90%, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0) 60%),
+    var(--bg-void);
 }
 .login-card {
   width: 400px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 16px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-spatial), var(--top-spec);
   padding: 30px;
 }
 .login-header {
@@ -757,678 +2021,131 @@ function handleGnnUpdate(stepData) {
   margin-bottom: 30px;
 }
 .login-body :deep(.el-form-item__label) {
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 500;
 }
 .login-body :deep(.el-input__wrapper) {
-  background: rgba(30, 41, 59, 0.5);
+  background: var(--bg-input);
   box-shadow: none;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+}
+.login-body :deep(.el-input__wrapper.is-focus) {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
 }
 .login-body :deep(.el-input__inner) {
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 .login-btn {
   width: 100%;
   height: 42px;
-  font-weight: 600;
   margin-top: 10px;
-  background: linear-gradient(135deg, #38BDF8, #10B981);
-  border: none;
-}
-.login-btn:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  color: #e2e8f0;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(16, 185, 129, 0.75));
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-}
-.titles .title {
-  color: #e2e8f0;
-  font-weight: 700;
-  font-size: 16px;
-  line-height: 18px;
-}
-.titles .subtitle {
-  color: rgba(226, 232, 240, 0.7);
-  font-size: 12px;
-  margin-top: 2px;
-}
-.layout {
-  height: calc(100vh - 56px);
-}
-.panel {
-  position: relative;
-  padding: 12px;
-  border-right: 1px solid rgba(148, 163, 184, 0.18);
-  overflow: auto;
-  background: rgba(2, 6, 23, 0.55);
-}
-.sidebar-resizer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 6px;
-  height: 100%;
-  cursor: col-resize;
-  z-index: 30;
-  transition: background 0.15s ease;
-}
-.sidebar-resizer:hover,
-.sidebar-resizer:active {
-  background: rgba(56, 189, 248, 0.35);
-}
-.panel-title {
-  color: #e2e8f0;
-  font-weight: 700;
-  margin: 6px 0 10px;
-}
-.map-main {
-  padding: 0;
-}
-.map-wrap {
-  height: 100%;
-  position: relative;
-}
-.hud {
-  position: absolute;
-  right: 12px;          /* 靠右 12px */
-  top: 12px;            /* 👇 改回靠上 12px */
-  bottom: auto;         /* 👇 清除底部定位 */
-  width: 200px;         /* 保持缩小的宽度 */
-  padding: 8px 10px;    
-  border-radius: 8px;   
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(2, 6, 23, 0.65);
-  color: rgba(226, 232, 240, 0.85);
-  backdrop-filter: blur(10px);
-  z-index: 10;
 }
 
-.hud-title {
-  font-weight: 700;
-  color: #e2e8f0;
-  margin-bottom: 4px;   /* 缩小底部间距 */
-  font-size: 13px;      /* 缩小标题字号 */
-}
-
-.hud-line {
-  display: flex;
-  align-items: center;  /* 保证下拉框和文字垂直居中对齐 */
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;      /* 缩小文字字号 */
-  margin-top: 4px;
-}
-
-.hud-line .k {
-  color: rgba(226, 232, 240, 0.6);
-  white-space: nowrap;
-}
-
-.hud-line .v {
-  color: rgba(226, 232, 240, 0.9);
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 覆盖面板里的 select 宽度 */
-.hud-line :deep(.el-select) {
-  width: 100px !important; /* 下拉框也跟着变窄 */
-}
-
-/* ================================================================
-   左侧栏 sidebar-wrap：全模块统一间距
-   ================================================================ */
-.sidebar-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* ================================================================
-   玻璃容器 + 可折叠一级菜单（与 TrafficInference 风格一致）
-   ================================================================ */
-.glass-panel {
-  background: rgba(30, 41, 59, 0.88);
-  border: 1px solid rgba(16, 185, 129, 0.22);
-  border-radius: 8px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  overflow: hidden;
-}
-.collapsible-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 13px;
-  cursor: pointer;
-  user-select: none;
-  background: linear-gradient(90deg,
-    rgba(16, 185, 129, 0.08) 0%,
-    rgba(56, 189, 248, 0.05) 100%);
-  border-bottom: 1px solid rgba(100, 116, 139, 0.18);
-  transition: background 0.18s ease;
-}
-.collapsible-header:hover {
-  background: linear-gradient(90deg,
-    rgba(16, 185, 129, 0.16) 0%,
-    rgba(56, 189, 248, 0.10) 100%);
-}
-.collapsible-body {
-  padding: 14px;
-  animation: fadeInCollapse 0.22s ease;
-}
-@keyframes fadeInCollapse {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.menu-chevron {
-  width: 0; height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 7px solid #94A3B8;
-  display: inline-block;
-  transform: rotate(-90deg);
-  transition: transform 0.22s ease, border-color 0.18s ease;
-  flex-shrink: 0;
-  margin-left: 2px;
-}
-.menu-chevron.open {
-  transform: rotate(0deg);
-  border-top-color: #10B981;
-}
-.collapsible-header:hover .menu-chevron { border-top-color: #CBD5E1; }
-.collapsible-header:hover .menu-chevron.open { border-top-color: #34D399; }
-
-.menu-title {
-  font-size: 14px; font-weight: 700; color: #E2E8F0;
-  flex: 1; letter-spacing: 0.5px;
-}
-.menu-tag {
-  padding: 1px 8px; border-radius: 4px; font-size: 11px;
-  font-weight: 700; color: #ECFDF5;
-  background: linear-gradient(90deg, #10B981, #059669);
-}
-.pred-tag { background: linear-gradient(90deg, #0EA5E9, #38BDF8); }
-.tag-amber { background: linear-gradient(90deg, #0284C7, #38BDF8); }
-.tag-admin { background: linear-gradient(90deg, #B91C1C, #EF4444); }
-
-.menu-badge {
-  font-size: 11px; padding: 2px 8px; border-radius: 10px;
-  background: rgba(56, 189, 248, 0.15);
-  color: #38BDF8;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  font-weight: 700; letter-spacing: 0.5px;
-}
-
-/* ================================================================
-   📋 桥梁选择列表：下拉选择器 + switch 同一行
-   ================================================================ */
-.bridge-picker-row {
-  margin-bottom: 2px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.bridge-picker-row .el-select {
-  flex: 1;
-}
-.sync-btn {
-  height: 40px;
-  padding: 0 12px;
-}
-.bridge-picker :deep(.el-select__wrapper) {
-  background: rgba(15, 23, 42, 0.75) !important;
-  border: 1px solid rgba(56, 189, 248, 0.32) !important;
-  box-shadow: none !important;
-  border-radius: 8px;
-  height: 40px;
-  color: #E2E8F0;
-}
-.bridge-picker :deep(.el-select__placeholder) {
-  color: rgba(148, 163, 184, 0.78);
-  font-size: 13px;
-}
-.bridge-picker :deep(.el-input__inner) {
-  color: #E2E8F0;
-  font-size: 13px;
-}
-.bridge-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 0;
-}
-.bridge-option .b-code {
-  color: #38BDF8;
-  font-weight: 700;
-  font-family: Consolas, monospace;
-  font-size: 12px;
-  min-width: 60px;
-  display: inline-block;
-}
-.bridge-option .b-name {
-  color: #E2E8F0;
-  font-size: 13px;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bridge-option .b-dist {
-  color: rgba(148, 163, 184, 0.75);
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(100, 116, 139, 0.25);
-}
-
-/* 点显示 / 名显示 / 节点序号 → 同一行三列 */
-.switch-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 9px 12px;
-  background: rgba(2, 6, 23, 0.48);
-  border: 1px solid rgba(100, 116, 139, 0.26);
-  border-radius: 8px;
-}
-.switch-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.switch-item :deep(.el-switch__label) {
-  font-size: 12px;
-  color: #94A3B8;
-  font-weight: 600;
-}
-.switch-item :deep(.is-active .el-switch__label) {
-  color: #10B981;
-}
-
-/* =========================================================
-   搜索结果面板 + 过渡动画
-   ========================================================= */
-.search-results-panel {
-  margin-top: 10px;
-  max-height: 260px;
-  overflow-y: auto;
-  background: rgba(10, 18, 36, 0.95);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  border-radius: 8px;
-  padding: 6px 0;
-}
-.search-results-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 12px;
-  font-size: 12px;
-  color: #94A3B8;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-  margin-bottom: 4px;
-}
-.search-results-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  cursor: pointer;
-  font-size: 13px;
-  transition: background 0.15s ease;
-}
-.search-results-item:hover {
-  background: rgba(56, 189, 248, 0.12);
-}
-.search-results-item.active {
-  background: rgba(16, 185, 129, 0.12);
-  color: #00FFAA;
-}
-.search-results-item .b-code {
-  color: #38BDF8;
-  font-size: 12px;
-  min-width: 36px;
-}
-.search-results-item .b-name {
-  color: #E2E8F0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.search-results-item .b-dist {
-  color: rgba(148, 163, 184, 0.7);
-  font-size: 11px;
-}
-
-/* slide-down 过渡动画 */
-.slide-down-enter-active,
-.slide-down-leave-active {
-  transition: all 0.3s ease;
-  max-height: 260px;
-  overflow: hidden;
-}
-.slide-down-enter-from,
-.slide-down-leave-to {
-  opacity: 0;
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  margin-top: 0;
-  border-width: 0;
-}
-.slide-down-enter-from,
-.slide-down-leave-to {
-  opacity: 0;
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  margin-top: 0;
-  border-width: 0;
-}
-
-/* =========================================================
-   深色磨砂：蔓延预测数字输入框与下拉选择框
-   ========================================================= */
-:deep(.el-input-number .el-input__wrapper),
-:deep(.el-select__wrapper) {
-  background-color: rgba(11, 18, 33, 0.95) !important;
-  border: 1px solid rgba(16, 185, 129, 0.4) !important;
-  box-shadow: none !important;
-  border-radius: 6px !important;
-}
-
-:deep(.el-input-number .el-input__wrapper:hover),
-:deep(.el-select__wrapper:hover),
-:deep(.el-input-number .el-input__wrapper.is-focus),
-:deep(.el-select__wrapper.is-focused) {
-  border-color: #10B981 !important;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35) !important;
-}
-
-:deep(.el-input-number .el-input__inner),
-:deep(.el-select__selected-item),
-:deep(.el-select__placeholder) {
-  color: #E2E8F0 !important;
-}
-
-:deep(.el-input-number__decrease),
-:deep(.el-input-number__increase) {
-  background: rgba(30, 41, 59, 0.75) !important;
-  color: #94A3B8 !important;
-  border-left: 1px solid rgba(16, 185, 129, 0.25) !important;
-  border-bottom: 1px solid rgba(16, 185, 129, 0.15) !important;
-}
-
-:deep(.el-input-number__decrease:hover),
-:deep(.el-input-number__increase:hover) {
-  color: #10B981 !important;
-  background: rgba(16, 185, 129, 0.2) !important;
+/* 响应式 */
+@media (max-width: 768px) {
+  .brand-sub, .logout-btn {
+    display: none;
+  }
+  .right-panel {
+    display: none;
+  }
+  .left-sidebar-wrap, .left-sidebar {
+    width: 300px;
+  }
+  .sidebar-toggle-btn {
+    left: 318px;
+  }
+  .left-sidebar-wrap.collapsed {
+    transform: translateX(-320px);
+  }
 }
 </style>
 
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
 /* =========================================================
-   全局字体 + Element Plus 绿色主题
+   全局字体 + Element Plus 主题（空间曜石）
    ========================================================= */
 :root {
-  --el-color-primary: #10B981;
-  --el-color-primary-light-3: #34D399;
-  --el-color-primary-light-5: #6EE7B7;
-  --el-color-primary-light-7: #A7F3D0;
-  --el-color-primary-light-8: #D1FAE5;
-  --el-color-primary-light-9: #ECFDF5;
-  --el-color-primary-dark-2: #059669;
+  --el-color-primary: #3b82f6;
+  --el-color-primary-light-3: #60a5fa;
+  --el-color-primary-light-5: #93c5fd;
+  --el-color-primary-light-7: #bfdbfe;
+  --el-color-primary-light-8: #dbeafe;
+  --el-color-primary-light-9: #eff6ff;
+  --el-color-primary-dark-2: #2563eb;
 }
 html, body, #app {
-  font-family: "Inter", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 .mono, code, .el-input-number input {
-  font-family: "JetBrains Mono", "SF Mono", "Consolas", "Courier New", monospace;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", "Consolas", "Courier New", monospace;
 }
-/* el-switch 绿色激活态 */
-.el-switch.is-checked .el-switch__core {
-  background-color: #10B981 !important;
-  border-color: #10B981 !important;
+
+/* 极细中性滚动条 */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 /* =========================================================
-   桥梁选择下拉面板：科幻深色 + 翡翠绿/星空蓝发光
+   下拉弹出面板：深色玻璃
    ========================================================= */
-.bridge-picker-popper.el-select-dropdown {
-  background: rgba(10, 18, 36, 0.97) !important;
-  border: 1px solid rgba(56, 189, 248, 0.35) !important;
-  border-radius: 10px !important;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.16) !important;
-  backdrop-filter: blur(12px);
+.bridge-picker-popper.el-select-dropdown,
+.el-select__popper.el-popper {
+  background: rgba(11, 16, 26, 0.92) !important;
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.13) !important;
   overflow: hidden;
 }
-.bridge-picker-popper .el-select-dropdown__item {
-  color: #E2E8F0;
-  font-size: 13px;
+.bridge-picker-popper .el-select-dropdown__item,
+.el-select-dropdown__item {
+  color: #f8fafc !important;
+  font-size: 12px;
   height: 38px;
   line-height: 38px;
-  padding: 0 14px;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .bridge-picker-popper .el-select-dropdown__item.is-hovering,
-.bridge-picker-popper .el-select-dropdown__item:hover {
-  background: rgba(56, 189, 248, 0.12);
-}
-.bridge-picker-popper .el-select-dropdown__item.is-selected,
-.bridge-picker-popper .el-select-dropdown__item.selected {
-  color: #00FFAA;
-  background: rgba(16, 185, 129, 0.10);
-  font-weight: 700;
-}
-.bridge-picker-popper .el-popper__arrow::before {
-  background: rgba(10, 18, 36, 0.97) !important;
-  border-color: rgba(56, 189, 248, 0.35) !important;
-}
-.bridge-picker-popper .el-scrollbar__bar.is-vertical .el-scrollbar__thumb {
-  background: rgba(56, 189, 248, 0.4);
-}
-.bridge-picker-popper .bridge-option .b-code { color: #38BDF8; }
-.bridge-picker-popper .bridge-option .b-name { color: #E2E8F0; }
-.bridge-picker-popper .bridge-option .b-dist { color: rgba(148, 163, 184, 0.78); }
-
-/* =========================================================
-   顶部视图切换：科幻发光按钮 + 图标排布
-   ========================================================= */
-.view-switch .el-radio-button__inner {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  color: #94A3B8;
-  box-shadow: none;
-  transition: all 0.2s ease;
-}
-.view-switch .el-radio-button__inner:hover {
-  color: #E2E8F0;
-  border-color: rgba(0, 255, 170, 0.5);
-}
-.view-switch .el-radio-button.is-active .el-radio-button__inner {
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.9), rgba(8, 145, 178, 0.9));
-  border-color: rgba(0, 255, 170, 0.6);
-  color: #fff;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
-}
-.view-switch .el-radio-button + .el-radio-button {
-  margin-left: -1px;
-}
-
-/* =========================================================
-   搜索栏 & 按钮：科技黑风格（消除白色背景）
-   ========================================================= */
-/* 搜索输入框 - 科技深色 + 绿色边框 */
-.glass-panel .el-input__wrapper {
-  background: rgba(11, 18, 33, 0.95) !important;
-  border: 1px solid rgba(16, 185, 129, 0.4) !important;
-  box-shadow: none !important;
-  border-radius: 6px !important;
-}
-.glass-panel .el-input__inner {
-  color: #E2E8F0 !important;
-  background: transparent !important;
-}
-.glass-panel .el-input__inner::placeholder {
-  color: rgba(148, 163, 184, 0.6) !important;
-}
-/* 查询按钮 - 绿色主色调 */
-.glass-panel .el-button--primary {
-  background: #10B981 !important;
-  border-color: rgba(16, 185, 129, 0.6) !important;
-  color: #fff !important;
-  border-radius: 6px !important;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.35) !important;
-}
-.glass-panel .el-button--primary:hover {
-  background: #059669 !important;
-  border-color: #10B981 !important;
-  box-shadow: 0 0 18px rgba(16, 185, 129, 0.5) !important;
-}
-/* 普通按钮 - 绿色边框 + 深色背景 */
-.glass-panel .el-button--default,
-.glass-panel .el-button {
-  background: rgba(16, 185, 129, 0.15) !important;
-  border-color: rgba(16, 185, 129, 0.5) !important;
-  color: #10B981 !important;
-  border-radius: 6px !important;
-}
-.glass-panel .el-button--default:hover,
-.glass-panel .el-button:hover {
-  background: rgba(16, 185, 129, 0.25) !important;
-  border-color: #10B981 !important;
-  color: #34D399 !important;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.3) !important;
-}
-/* 查看折线图按钮 - 绿色 */
-.chart-btn {
-  background: rgba(16, 185, 129, 0.15) !important;
-  border: 1px solid rgba(16, 185, 129, 0.5) !important;
-  color: #10B981 !important;
-  border-radius: 6px !important;
-  font-weight: 600;
-  transition: all 0.2s ease;
-}
-.chart-btn:hover {
-  background: rgba(16, 185, 129, 0.3) !important;
-  border-color: #10B981 !important;
-  color: #34D399 !important;
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.3) !important;
-}
-/* switch 未选中状态 - 深色 + 绿色边框 */
-.glass-panel .el-switch__core {
-  background: rgba(11, 18, 33, 0.9) !important;
-  border-color: rgba(16, 185, 129, 0.3) !important;
-}
-
-/* =========================================================
-   搜索联想弹出层样式（全局，因为 popper 渲染在 body）
-   ========================================================= */
-.search-suggest-popper {
-  background: rgba(10, 18, 36, 0.98) !important;
-  border: 1px solid rgba(56, 189, 248, 0.3) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
-  padding: 4px 0 !important;
-}
-.search-suggest-popper .el-autocomplete-suggestion__wrap {
-  padding: 0 !important;
-}
-.search-suggest-popper .el-autocomplete-suggestion__list {
-  padding: 0 !important;
-}
-.search-suggest-popper li {
-  padding: 0 !important;
-  border-bottom: none !important;
-  transition: background 0.15s ease;
-}
-.search-suggest-popper li:hover {
-  background: rgba(56, 189, 248, 0.12) !important;
-}
-.search-suggest-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
-}
-.search-suggest-item .b-code {
-  color: #38BDF8;
-  font-size: 12px;
-  min-width: 36px;
-}
-.search-suggest-item .b-name {
-  color: #E2E8F0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.search-suggest-item .b-dist {
-  color: rgba(148, 163, 184, 0.7);
-  font-size: 11px;
-}
-.search-suggest-item .b-dist {
-  color: rgba(148, 163, 184, 0.7);
-  font-size: 11px;
-}
-
-/* =========================================================
-   全局：下拉菜单弹出面板（消除白色弹窗）
-   ========================================================= */
-.el-select__popper.el-popper {
-  background: rgba(10, 18, 36, 0.98) !important;
-  border: 1px solid rgba(16, 185, 129, 0.35) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6) !important;
-}
-
-.el-select-dropdown__item {
-  color: #E2E8F0 !important;
-}
-
 .el-select-dropdown__item.is-hovering,
 .el-select-dropdown__item:hover {
-  background: rgba(16, 185, 129, 0.15) !important;
-  color: #34D399 !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+  color: #7dd3fc !important;
 }
-
+.bridge-picker-popper .el-select-dropdown__item.is-selected,
 .el-select-dropdown__item.is-selected {
-  color: #00FFAA !important;
-  font-weight: 700 !important;
-  background: rgba(16, 185, 129, 0.1) !important;
+  color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.1) !important;
+  font-weight: 700;
 }
-
+.bridge-picker-popper .el-popper__arrow::before,
 .el-popper__arrow::before {
-  background: rgba(10, 18, 36, 0.98) !important;
-  border-color: rgba(16, 185, 129, 0.35) !important;
+  background: rgba(11, 16, 26, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
+.bridge-picker-popper .el-scrollbar__bar.is-vertical .el-scrollbar__thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+}
+.bridge-picker-popper .bridge-option .b-code { color: #38bdf8; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.bridge-picker-popper .bridge-option .b-name { color: #f8fafc; }
+.bridge-picker-popper .bridge-option .b-dist { color: #94a3b8; }
 </style>

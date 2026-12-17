@@ -5,6 +5,8 @@ import authRouter from "./routes/auth.js";
 import bridgesRouter from "./routes/bridges.js";
 import modelsRouter from "./routes/models.js";
 import gnnRouter from "./routes/gnn.js";
+// 上海路网明细（shanghai_edges_table.csv）
+import networkRouter from "./routes/network.js";
 // 【新增】引入我们自己写的 Python 运行路由
 import runPythonRouter from "./routes/run_python.js"; 
 import { runMigrations } from "./migrate.js";
@@ -32,6 +34,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/bridges", bridgesRouter);
 app.use("/api/models", modelsRouter);
 app.use("/api/gnn", gnnRouter);
+app.use("/api/network", networkRouter);
 // 【新增】注册路由，前端叫服务员的暗号是 /api/python
 app.use("/api/python", runPythonRouter);
 

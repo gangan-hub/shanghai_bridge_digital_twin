@@ -14,7 +14,7 @@
         </div>
         <h2 class="gradient-title">交通流实时预测系统</h2>
 
-        <!-- 精密微芯片开关组：流量徽标 / 全量底图 / 路网连线 -->
+        <!-- 精密微芯片开关组：流量徽标 / 底图 -->
         <div class="micro-chip-grid">
           <div
             class="micro-chip"
@@ -25,13 +25,6 @@
           </div>
           <div class="micro-chip disabled" :class="{ active: localShowHighway }" title="Cesium 底图常开">
             <i class="chip-led"></i><span>全量底图 (Cesium)</span>
-          </div>
-          <div
-            class="micro-chip span-2"
-            :class="{ active: localShowLinkMatrix }"
-            @click="toggleLinkMatrix(!localShowLinkMatrix)"
-          >
-            <i class="chip-led"></i><span>显示路网连线 (link_matrix)</span>
           </div>
         </div>
 
@@ -370,7 +363,6 @@ const topologyStats = ref(null);
 /* 开关状态完全由本模块独立持有（模块私有状态），
    不再与父组件或其他模块共享/联动，开/关仅影响本模块控制的图层 */
 const localShowTopology = ref(true);
-const localShowLinkMatrix = ref(true);
 const running = ref(false);
 const inferenceResult = ref(null);
 const stepIndex = ref(0);
@@ -435,13 +427,6 @@ function toggleTopology(v) {
   localShowTopology.value = v;
   const mapRef = props.mapRef;
   if (mapRef) mapRef.setTopologyVisible?.(v);
-}
-
-/* 路网连线开关：仅本模块生效，不回写父组件、不联动其他模块 */
-function toggleLinkMatrix(v) {
-  localShowLinkMatrix.value = v;
-  const mapRef = props.mapRef;
-  if (mapRef) mapRef.setLinkMatrixVisible?.(v);
 }
 
 function hourFromStr() {
@@ -544,7 +529,6 @@ watch(() => props.mapRef, (ref) => {
     setTimeout(() => {
       ref.renderTopology?.(topologyStats.value);
       ref.setTopologyVisible?.(localShowTopology.value);
-      ref.setLinkMatrixVisible?.(localShowLinkMatrix.value);
     }, 200);
   }
 });
@@ -684,12 +668,12 @@ onBeforeUnmount(() => stopPlay());
 .micro-chip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 6px 8px;
   border-radius: 8px;
   background: rgba(6, 10, 18, 0.5);
   border: 1px solid var(--border-hairline);
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 500;
   color: #94a3b8;
   cursor: pointer;

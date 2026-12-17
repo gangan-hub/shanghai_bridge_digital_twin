@@ -8,6 +8,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch, computed } from "vue";
 import * as Cesium from "cesium";
+import { api } from "../api/client";
 
 const props = defineProps({
   currentBridge: { type: Object, default: null },
@@ -39,6 +40,20 @@ let handler;
 const topologyVisible = ref(props.showTopology);
 const linkMatrixVisible = ref(props.showLinkMatrix);
 const particlesVisible = ref(true); // 连线粒子默认开启并持续来回游动
+/* 上海路网明细（shanghai_edges_table.csv） */
+const roadNetworkVisible = ref(false);
+let roadEntities = [];
+let roadLoading = false;
+let roadLoaded = false;
+/* 道路等级 → 线宽（px） */
+const ROAD_LEVEL_WIDTH = {
+  高速公路: 2.8,
+  城市快速路: 2.2,
+  城市主干路: 1.6,
+  城市次干路: 1.2,
+  城市支路: 0.9,
+  普通道路: 0.7,
+};
 /* 记录：每个 bridge entity → { bridge, arrayIndex, node0Base } ，点击时能取到正确的 0 基 node 号 */
 const entityMeta = new WeakMap();
 
@@ -135,14 +150,16 @@ function renderBridges() {
     const entity = viewer.entities.add({
       id: `bridge-${bridge.id}-${node0Base}`,
       name: bridge.name,
-      position: Cesium.Cartesian3.fromDegrees(lon, lat, 20),
+      position: Cesium.Cartesian3.fromDegrees(lon, lat, 30),
       point: {
         pixelSize: 9,
         color: COLOR_CYAN,
         outlineColor: Cesium.Color.WHITE,  // 对齐 HTML CircleMarker 白边
         outlineWidth: 0,                 // 对齐 HTML: weight=1.0
         heightReference: Cesium.HeightReference.NONE,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        /* 节点用不透明色 + 正常深度写：让节点先占住深度，
+           后面绘制的半透明连线经过节点位置时会被深度测试遮挡，从而实现“节点置顶” */
+        disableDepthTestDistance: 0,
         show: props.showAllPoints,
       },
       label: {
@@ -558,6 +575,179 @@ function renderLinkMatrix(edges, bridges) {
   console.log(`[CesiumMap] renderLinkMatrix: 桥梁${bridges.length}个, nodeMap keys=${nodeMap.size}, 绘制 ${drawn}/${edges.length} 条路网连线`);
 }
 
+/* ============ 上海路网明细（shanghai_edges_table.csv） ============
+   后端 /api/network/edges 返回每条边的 WKT 折线（扁平 [lon,lat,...]），
+   这里逐条渲染为 polyline entity，显隐只改 polyline.show，
+   避免 PolylineCollection 在动态显隐时触发内部 shader 重建异常 */
+async function loadRoadNetwork() {
+  if (roadLoaded) {
+    setRoadNetworkVisible(true);
+    return;
+  }
+  if (roadLoading) return;
+  roadLoading = true;
+  try {
+    const data = await api.get("/network/edges", { timeout: 60000 });
+    renderRoadNetwork(data.edges || []);
+    roadLoaded = true;
+  } catch (e) {
+    console.warn("[CesiumMap] 路网加载失败:", e.message);
+  } finally {
+    roadLoading = false;
+  }
+}
+
+function renderRoadNetwork(edges) {
+  if (!viewer) return;
+  roadEntities.forEach((e) => {
+    try {
+      viewer.entities.remove(e);
+    } catch (_e) {
+      /* ignore */
+    }
+  });
+  roadEntities = [];
+  let drawn = 0;
+  (edges || []).forEach((edge) => {
+    const p = edge.p;
+    if (!Array.isArray(p) || p.length < 4) return;
+    let positions;
+    try {
+      positions = Cesium.Cartesian3.fromDegreesArray(p);
+    } catch (_e) {
+      return;
+    }
+    if (!positions || positions.length < 2) return;
+    let color;
+    try {
+      color = Cesium.Color.fromCssColorString(edge.c || "#A855F7").withAlpha(0.8);
+    } catch (_e) {
+      color = Cesium.Color.fromCssColorString("#A855F7").withAlpha(0.8);
+    }
+    const entity = viewer.entities.add({
+      polyline: {
+        positions,
+        width: ROAD_LEVEL_WIDTH[edge.lv] || 0.7,
+        material: color,
+        clampToGround: false,
+        show: roadNetworkVisible.value,
+      },
+    });
+    roadEntities.push(entity);
+    drawn++;
+  });
+  console.log(`[CesiumMap] 路网渲染完成：${drawn}/${edges.length} 条`);
+}
+
+function setRoadNetworkVisible(visible) {
+  roadNetworkVisible.value = visible;
+  roadEntities.forEach((e) => {
+    if (e.polyline) e.polyline.show = visible;
+  });
+  if (visible && !roadLoaded) loadRoadNetwork();
+}
+
+/* 桥隧实体线段（shanghaidata_x.xlsx 的 x_1,y_1 → x_2,y_2），琥珀色与路网区分 */
+const bridgeLineVisible = ref(true);
+let bridgeLineEntities = [];
+let bridgeLineLoaded = false;
+let bridgeLineLoading = false;
+/* entity → { node, name, group }，供点击/悬停时定位对应桥隧 */
+const bridgeLineMeta = new Map();
+/* 洋红色桥体线：不显示端点圆点，仅一条线；悬停加粗提亮 */
+const BRIDGE_LINE_WIDTH = 6;
+const BRIDGE_LINE_HOVER_WIDTH = 10;
+const BRIDGE_LINE_COLOR = Cesium.Color.fromCssColorString("#FF00FF").withAlpha(0.95);
+const BRIDGE_LINE_HOVER_COLOR = Cesium.Color.fromCssColorString("#FF66FF").withAlpha(1);
+let hoveredGroup = null;
+
+/* 悬停态切换：只改变线本身的宽度与颜色 */
+function applyLineHover(group, on) {
+  if (!group || !group.poly || !group.poly.polyline) return;
+  group.poly.polyline.width = on ? BRIDGE_LINE_HOVER_WIDTH : BRIDGE_LINE_WIDTH;
+  group.poly.polyline.material = on ? BRIDGE_LINE_HOVER_COLOR : BRIDGE_LINE_COLOR;
+}
+
+async function loadBridgeLines() {
+  if (bridgeLineLoaded || bridgeLineLoading) return;
+  bridgeLineLoading = true;
+  try {
+    const data = await api.get("/network/bridge-lines", { timeout: 120000 });
+    renderBridgeLines(data.lines || []);
+    bridgeLineLoaded = true;
+  } catch (e) {
+    console.warn("[CesiumMap] 桥隧实体线段加载失败:", e.message);
+  } finally {
+    bridgeLineLoading = false;
+  }
+}
+
+function renderBridgeLines(lines) {
+  if (!viewer) return;
+  bridgeLineEntities.forEach((e) => {
+    try {
+      viewer.entities.remove(e);
+    } catch (_e) {
+      /* ignore */
+    }
+  });
+  bridgeLineEntities = [];
+  bridgeLineMeta.clear();
+  hoveredGroup = null;
+  let drawn = 0;
+  (lines || []).forEach((line) => {
+    const p = line.p;
+    if (!Array.isArray(p) || p.length < 4) return;
+    const [lon1, lat1, lon2, lat2] = p;
+    if (![lon1, lat1, lon2, lat2].every(Number.isFinite)) return;
+
+    const positions = Cesium.Cartesian3.fromDegreesArray([lon1, lat1, lon2, lat2]);
+    const poly = viewer.entities.add({
+      polyline: {
+        positions,
+        width: BRIDGE_LINE_WIDTH,
+        material: BRIDGE_LINE_COLOR,
+        clampToGround: false,
+        show: bridgeLineVisible.value,
+      },
+    });
+    /* 不画端点圆点：只要一条干净的洋红线段 */
+    const group = { poly };
+    bridgeLineEntities.push(poly);
+    const meta = { node: line.n, name: line.name || "", group };
+    bridgeLineMeta.set(poly, meta);
+    drawn++;
+  });
+  console.log(`[CesiumMap] 桥隧实体线段渲染完成：${drawn}/${lines.length} 条`);
+}
+
+function setBridgeLineVisible(visible) {
+  bridgeLineVisible.value = visible;
+  bridgeLineEntities.forEach((e) => {
+    if (e.polyline) e.polyline.show = visible;
+  });
+  if (visible && !bridgeLineLoaded) loadBridgeLines();
+}
+
+/* 线段元数据 → 对应的桥梁对象：优先按 node 号，其次按名称兜底 */
+function findBridgeByLine(meta) {
+  const arr = props.bridges || [];
+  if (!arr.length) return null;
+  const node = Number(meta.node);
+  if (Number.isFinite(node)) {
+    const hit = arr.find((b) => {
+      const n = b.node_0base ?? b.node0Base;
+      if (n != null && Number(n) === node) return true;
+      const disp = b.display_idx ?? b._displayIdx;
+      if (disp != null && Number(disp) === node + 1) return true;
+      return false;
+    });
+    if (hit) return hit;
+  }
+  if (meta.name) return arr.find((b) => b.name === meta.name) || null;
+  return null;
+}
+
 /* ============ 推演结果可视化：节点着色 + 流量连线动画 ============ */
 function updateInferenceVisualization({ stepData, nodeIds, stepIndex, totalSteps }) {
   if (!viewer) return;
@@ -591,7 +781,8 @@ function updateInferenceVisualization({ stepData, nodeIds, stepIndex, totalSteps
     if (lvl === "RED") { color = COLOR_RED; redN++; }
     else if (lvl === "YELLOW") { color = COLOR_YELLOW; orangeN++; }  // 用 HTML 的亮琥珀黄
     else { color = COLOR_GREEN; greenN++; }
-    entity.point.color = color.withAlpha(0.82);
+    /* 不透明色：让节点写入深度，遮挡半透明连线，保证节点显示在连线之上 */
+    entity.point.color = color;
     entity.point.pixelSize = 9;
     entity.point.outlineColor = Cesium.Color.WHITE;
     entity.point.outlineWidth = 0;
@@ -756,11 +947,58 @@ onMounted(() => {
   viewer.scene.skyAtmosphere.show = true;
   viewer.scene.globe.depthTestAgainstTerrain = false;
 
+  /* 相机操作映射：左键拖动地图（平移），中键旋转视角，右键/滚轮缩放 */
+  const camCtl = viewer.scene.screenSpaceCameraController;
+  camCtl.rotateEventTypes = Cesium.CameraEventType.LEFT_DRAG;
+  camCtl.tiltEventTypes = Cesium.CameraEventType.MIDDLE_DRAG;
+  camCtl.zoomEventTypes = [
+    Cesium.CameraEventType.RIGHT_DRAG,
+    Cesium.CameraEventType.WHEEL,
+    Cesium.CameraEventType.PINCH,
+  ];
+  camCtl.enableRotate = true;
+  camCtl.enableTilt = true;
+  camCtl.enableZoom = true;
+  camCtl.enableLook = false;
+  camCtl.minimumZoomDistance = 20;
+  camCtl.maximumZoomDistance = 80000;
+
   handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+  /* 记录左键按下位置：拖动地图时不要误判成“点击节点” */
+  let leftDownPosition = null;
   handler.setInputAction((movement) => {
+    leftDownPosition = movement.position;
+  }, Cesium.ScreenSpaceEventType.LEFT_DOWN);
+
+  handler.setInputAction((movement) => {
+    /* 拖动幅度超过 5px 视为拖拽地图，不触发节点选中/聚焦 */
+    if (leftDownPosition) {
+      const dx = movement.position.x - leftDownPosition.x;
+      const dy = movement.position.y - leftDownPosition.y;
+      if (Math.sqrt(dx * dx + dy * dy) > 5) return;
+    }
     const picked = viewer.scene.pick(movement.position);
     if (picked && picked.id) {
       const ent = picked.id;
+
+      /* ① 点到桥隧实体线段 → 聚焦到对应桥隧 */
+      const lineMeta = bridgeLineMeta.get(ent);
+      if (lineMeta) {
+        const bridge = findBridgeByLine(lineMeta);
+        if (bridge) {
+          const ll = nodeLonLat(bridge);
+          if (ll) { spawnClickRipple(ll.lon, ll.lat); setSelectionHalo(ll.lon, ll.lat); }
+          const idx = props.bridges.findIndex((b) => b.id === bridge.id);
+          emit("bridge-click-with-index", {
+            bridge,
+            arrayIndex: idx >= 0 ? idx : 0,
+            node0Base: idx >= 0 ? idx : -1,
+            entity: ent,
+          });
+        }
+        return;
+      }
+
       if (ent && typeof ent === "object" && ent.id && String(ent.id).startsWith("bridge-")) {
         const meta = entityMeta.get(ent);
         if (meta) {
@@ -794,11 +1032,35 @@ onMounted(() => {
     }
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
+  /* 悬停：桥隧实体线段膨胀变粗提亮，移开恢复；节点同样显示手型 */
+  handler.setInputAction((movement) => {
+    let lineEnt = null;
+    let nodeHit = false;
+    try {
+      const picked = viewer.scene.pick(movement.endPosition);
+      const id = picked && picked.id;
+      if (id && bridgeLineMeta.has(id)) lineEnt = id;
+      else if (id && entityMeta.has(id)) nodeHit = true;
+    } catch (_e) {
+      /* ignore */
+    }
+
+    const g = lineEnt ? bridgeLineMeta.get(lineEnt)?.group : null;
+    if (hoveredGroup && hoveredGroup !== g) applyLineHover(hoveredGroup, false);
+    if (g && g !== hoveredGroup) applyLineHover(g, true);
+    hoveredGroup = g;
+
+    viewer.scene.canvas.style.cursor = lineEnt || nodeHit ? "pointer" : "";
+  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
   /* 标签覆盖层：每帧同步屏幕坐标 */
   /* 标签覆盖层：rAF 循环同步屏幕坐标 */
   startLabelLoop();
 
   renderBridges();
+
+  /* 桥隧实体线段（xlsx 首尾坐标），默认开启，异步加载不阻塞地图 */
+  loadBridgeLines();
 });
 
 onBeforeUnmount(() => {
@@ -899,6 +1161,8 @@ function flyToBridge(bridge, height = 1200) {
     },
   });
   syncNodeState();
+  /* 清掉可能存在的 lookAt 参考系，避免聚焦后左键拖动变成绕节点旋转 */
+  viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
   viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
   });
@@ -940,7 +1204,8 @@ function updateGnnVisualization(stepDataRawOrWrapperObj) {
     if (load >= 60) { color = COLOR_RED; redN++; }
     else if (load >= 30) { color = COLOR_ORANGE; orangeN++; }
     else { color = COLOR_GREEN; greenN++; }
-    entity.point.color = color.withAlpha(0.82);
+    /* 不透明色：让节点写入深度，遮挡半透明连线 */
+    entity.point.color = color;
     entity.point.pixelSize = 9;
     /* 只存流量数据，界面由 syncNodeState 统一刷新 */
     if (meta) {
@@ -994,6 +1259,12 @@ defineExpose({
   setParticlesVisible,
   renderLinkMatrix,
   setLinkMatrixVisible,
+  loadRoadNetwork,
+  renderRoadNetwork,
+  setRoadNetworkVisible,
+  loadBridgeLines,
+  renderBridgeLines,
+  setBridgeLineVisible,
   resetVisualization,
   setLabelLayer,
   viewer,

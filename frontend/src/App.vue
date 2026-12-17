@@ -225,6 +225,18 @@
                     <i class="chip-led"></i>
                     <span class="toggle-label">粒子流动</span>
                   </div>
+                  <div class="toggle-cell" :class="{ active: showRoadNetwork }" @click="toggleRoadNetwork">
+                    <i class="chip-led"></i>
+                    <span class="toggle-label">路网显示</span>
+                  </div>
+                  <div class="toggle-cell" :class="{ active: showLinkMatrix }" @click="toggleLinkMatrix">
+                    <i class="chip-led"></i>
+                    <span class="toggle-label">路网连线</span>
+                  </div>
+                  <div class="toggle-cell span-2" :class="{ active: showBridgeLine }" @click="toggleBridgeLine">
+                    <i class="chip-led"></i>
+                    <span class="toggle-label">桥隧实体</span>
+                  </div>
                 </div>
 
                 <button class="shimmer-btn btn-full" :disabled="!currentBridge" @click="viewBridgeChart">
@@ -469,6 +481,27 @@ const showAllLabels = ref(false);
 const showNodeIdx = ref(false);   // 节点序号显示（CesiumMap 标签中的序号部分，默认关闭）
 const showParticles = ref(true);  // 连线粒子来回游动开关
 watch(showParticles, (v) => cesiumRef.value?.setParticlesVisible?.(v));
+/* 上海路网明细（shanghai_edges_table.csv），默认关闭，首次开启时懒加载 */
+const showRoadNetwork = ref(false);
+function toggleRoadNetwork() {
+  showRoadNetwork.value = !showRoadNetwork.value;
+  const map = cesiumRef.value;
+  if (!map) return;
+  if (showRoadNetwork.value) map.loadRoadNetwork?.();
+  else map.setRoadNetworkVisible?.(false);
+}
+/* 路网拓扑连线（link_matrix），从 V-STGRN 面板移到此处统一管理 */
+const showLinkMatrix = ref(true);
+function toggleLinkMatrix() {
+  showLinkMatrix.value = !showLinkMatrix.value;
+  cesiumRef.value?.setLinkMatrixVisible?.(showLinkMatrix.value);
+}
+/* 桥隧实体线段（xlsx 首尾坐标），默认开启 */
+const showBridgeLine = ref(true);
+function toggleBridgeLine() {
+  showBridgeLine.value = !showBridgeLine.value;
+  cesiumRef.value?.setBridgeLineVisible?.(showBridgeLine.value);
+}
 const sidebarCollapsed = ref(false);
 const rightPanelHidden = ref(false);
 const mapMode = ref("dark");      // 默认暗色底图，匹配悬浮玻璃 HUD 设计
@@ -1437,10 +1470,12 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   color: var(--text-primary);
 }
 .toggle-cell.active {
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.14));
-  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.06);
+  border-color: rgba(56, 189, 248, 0.28);
   color: #fff;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.15), var(--top-spec);
+}
+.toggle-cell.span-2 {
+  grid-column: span 2;
 }
 .chip-led {
   width: 6px;
@@ -1956,15 +1991,12 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   border-radius: var(--radius-sm) !important;
   min-height: 28px;
   height: 28px;
+  /* 给右侧上下步进键留位，避免两个键压住输入内容 */
+  padding-right: 24px;
 }
 .left-sidebar :deep(.el-input-number) {
   height: 28px;
   line-height: 28px;
-}
-.left-sidebar :deep(.el-input-number .el-input-number__decrease),
-.left-sidebar :deep(.el-input-number .el-input-number__increase) {
-  height: 26px;
-  line-height: 26px;
 }
 .left-sidebar :deep(.el-input-number .el-input__wrapper:hover),
 .left-sidebar :deep(.el-input-number .el-input__wrapper.is-focus) {
@@ -1976,12 +2008,39 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   font-family: var(--font-mono);
   font-size: 12.5px;
 }
+/* 右侧步进键：上下各占 13px，图标缩到 8px，不再叠在一起 */
 .left-sidebar :deep(.el-input-number__decrease),
 .left-sidebar :deep(.el-input-number__increase) {
+  width: 22px;
+  height: 13px;
+  line-height: 13px;
+  right: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: rgba(56, 189, 248, 0.08) !important;
   color: var(--accent-cyan) !important;
   border-left: 1px solid var(--border-hairline) !important;
+}
+.left-sidebar :deep(.el-input-number__increase) {
+  top: 1px;
   border-bottom: 1px solid var(--border-hairline) !important;
+  border-radius: 0 var(--radius-sm) 0 0;
+}
+.left-sidebar :deep(.el-input-number__decrease) {
+  bottom: 1px;
+  border-bottom: none !important;
+  border-radius: 0 0 var(--radius-sm) 0;
+}
+.left-sidebar :deep(.el-input-number__increase .el-icon),
+.left-sidebar :deep(.el-input-number__decrease .el-icon) {
+  font-size: 8px;
+  height: auto;
+}
+.left-sidebar :deep(.el-input-number__increase .el-icon svg),
+.left-sidebar :deep(.el-input-number__decrease .el-icon svg) {
+  width: 8px;
+  height: 8px;
 }
 .left-sidebar :deep(.el-input-number__decrease:hover),
 .left-sidebar :deep(.el-input-number__increase:hover) {
@@ -2148,4 +2207,80 @@ html, body, #app {
 .bridge-picker-popper .bridge-option .b-code { color: #38bdf8; font-family: "JetBrains Mono", ui-monospace, monospace; }
 .bridge-picker-popper .bridge-option .b-name { color: #f8fafc; }
 .bridge-picker-popper .bridge-option .b-dist { color: #94a3b8; }
+
+/* =========================================================
+   全局轻提示 / 通知：与左右面板一致的暗色玻璃 HUD
+   ========================================================= */
+.el-message {
+  min-width: 240px;
+  padding: 10px 16px;
+  background: rgba(10, 18, 34, 0.86) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(56, 189, 248, 0.18) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+.el-message .el-message__content {
+  color: #e2e8f0 !important;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+.el-message .el-message__icon {
+  font-size: 14px;
+}
+.el-message--success { border-color: rgba(52, 211, 153, 0.28) !important; }
+.el-message--success .el-message__icon,
+.el-message--success .el-message__content { color: #6ee7b7 !important; }
+.el-message--warning { border-color: rgba(251, 191, 36, 0.28) !important; }
+.el-message--warning .el-message__icon,
+.el-message--warning .el-message__content { color: #fcd34d !important; }
+.el-message--error { border-color: rgba(251, 113, 133, 0.28) !important; }
+.el-message--error .el-message__icon,
+.el-message--error .el-message__content { color: #fda4af !important; }
+.el-message--info { border-color: rgba(56, 189, 248, 0.28) !important; }
+.el-message--info .el-message__icon,
+.el-message--info .el-message__content { color: #7dd3fc !important; }
+.el-message .el-message__closeBtn { color: rgba(226, 232, 240, 0.55); }
+.el-message .el-message__closeBtn:hover { color: #f8fafc; }
+
+.el-notification {
+  width: 360px;
+  padding: 14px 16px;
+  background: rgba(10, 18, 34, 0.86) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(56, 189, 248, 0.18) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+.el-notification .el-notification__title {
+  color: #f8fafc !important;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.el-notification .el-notification__content {
+  color: #94a3b8 !important;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 6px;
+  text-align: left;
+}
+.el-notification .el-notification__icon {
+  font-size: 17px;
+}
+.el-notification--success { border-color: rgba(52, 211, 153, 0.28) !important; }
+.el-notification--success .el-notification__icon { color: #34d399; }
+.el-notification--warning { border-color: rgba(251, 191, 36, 0.28) !important; }
+.el-notification--warning .el-notification__icon { color: #fbbf24; }
+.el-notification--error { border-color: rgba(251, 113, 133, 0.28) !important; }
+.el-notification--error .el-notification__icon { color: #fb7185; }
+.el-notification--info .el-notification__icon { color: #38bdf8; }
+.el-notification .el-notification__closeBtn {
+  color: rgba(226, 232, 240, 0.5);
+  font-size: 13px;
+}
+.el-notification .el-notification__closeBtn:hover { color: #f8fafc; }
 </style>

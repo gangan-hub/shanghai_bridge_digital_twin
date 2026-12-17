@@ -960,8 +960,9 @@ onMounted(() => {
   camCtl.enableTilt = true;
   camCtl.enableZoom = true;
   camCtl.enableLook = false;
-  camCtl.minimumZoomDistance = 20;
-  camCtl.maximumZoomDistance = 80000;
+  /* 缩放不设人为层级限制：可一直拉远到看清完整地球，也可一直拉近 */
+  camCtl.minimumZoomDistance = 1;
+  camCtl.maximumZoomDistance = Number.POSITIVE_INFINITY;
 
   handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
   /* 记录左键按下位置：拖动地图时不要误判成“点击节点” */

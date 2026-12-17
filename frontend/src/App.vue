@@ -133,6 +133,12 @@
                 </div>
               </div>
               <div class="card-body" v-show="collapse.bridgeList">
+                <!-- 拓扑规模（节点数 / 连线数） -->
+                <div class="net-stats-row" v-if="topologyStats">
+                  <span class="net-stat">网络节点 <b>{{ topologyStats.num_nodes }}</b></span>
+                  <span class="net-stat">拓扑连线 <b>{{ topologyStats.num_links }}</b></span>
+                </div>
+
                 <!-- 桥梁下拉选择 + 同步按钮 -->
                 <div class="search-row">
                   <el-select
@@ -231,7 +237,7 @@
                   </div>
                   <div class="toggle-cell" :class="{ active: showLinkMatrix }" @click="toggleLinkMatrix">
                     <i class="chip-led"></i>
-                    <span class="toggle-label">路网连线</span>
+                    <span class="toggle-label">拓扑连线</span>
                   </div>
                   <div class="toggle-cell span-2" :class="{ active: showBridgeLine }" @click="toggleBridgeLine">
                     <i class="chip-led"></i>
@@ -339,6 +345,7 @@
                   ref="trafficInfRef"
                   :map-ref="cesiumRef"
                   @open-deduction-page="viewMode = 'deduction'"
+                  @topology-stats="topologyStats = $event"
                 />
               </div>
             </section>
@@ -476,6 +483,8 @@ const currentBridge = ref(null);
 const modelUrl = ref("");
 const cesiumRef = ref(null);
 const trafficInfRef = ref(null);
+/* 拓扑规模（节点数/连线数），由 TrafficInference 载入拓扑后回传 */
+const topologyStats = ref(null);
 const showAllPoints = ref(true);
 const showAllLabels = ref(false);
 const showNodeIdx = ref(false);   // 节点序号显示（CesiumMap 标签中的序号部分，默认关闭）
@@ -1052,6 +1061,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   cursor: pointer;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   transition: color 0.25s var(--ease-spring);
   white-space: nowrap;
@@ -1105,6 +1115,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .logout-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
@@ -1308,6 +1319,33 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* 拓扑规模行（桥梁选择框上方：节点数 / 连线数） */
+.net-stats-row {
+  display: flex;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.net-stat {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.3px;
+  color: var(--text-secondary);
+}
+.net-stat b {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-left: 4px;
+}
+.net-stat + .net-stat {
+  border-left: 1px solid var(--border-hairline);
+  padding-left: 12px;
+  margin-left: 12px;
+}
+
 /* 搜索行 */
 .search-row {
   display: flex;
@@ -1454,6 +1492,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .toggle-cell {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
@@ -1737,6 +1776,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-secondary);
+  text-align: center;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.25s var(--ease-spring);

@@ -21,17 +21,11 @@
             :class="{ active: localShowFlowBadge }"
             @click="toggleFlowBadge(!localShowFlowBadge)"
           >
-            <i class="chip-led"></i><span>流量徽标 (推演后)</span>
+            <i class="chip-led"></i><span>流量徽标</span>
           </div>
           <div class="micro-chip disabled" :class="{ active: localShowHighway }" title="Cesium 底图常开">
-            <i class="chip-led"></i><span>全量底图 (Cesium)</span>
+            <i class="chip-led"></i><span>全量底图</span>
           </div>
-        </div>
-
-        <!-- 拓扑规模仪表条 -->
-        <div class="topo-stats-bar" v-if="topologyStats">
-          <span class="topo-stat">网络节点 <b>{{ topologyStats.num_nodes }}</b></span>
-          <span class="topo-stat">路网连线 <b>{{ topologyStats.num_links }}</b></span>
         </div>
 
         <!-- 时间选择 -->
@@ -330,7 +324,7 @@ const props = defineProps({
   mapRef: { type: Object, default: null },
 });
 
-const emit = defineEmits(["open-deduction-page", "open-chart"]);
+const emit = defineEmits(["open-deduction-page", "open-chart", "topology-stats"]);
 
 const weekdays = [
   { value: 1, label: "周一", labelFull: "星期一" },
@@ -411,6 +405,8 @@ async function loadTopology() {
   try {
     const { data } = await client.get("/gnn/topology");
     topologyStats.value = data;
+    /* 拓扑规模（节点数/连线数）交给父组件显示在桥梁选择框上方 */
+    emit("topology-stats", data);
     const mapRef = props.mapRef;
     if (mapRef && typeof mapRef.renderTopology === "function") {
       mapRef.renderTopology(data);
@@ -668,6 +664,7 @@ onBeforeUnmount(() => stopPlay());
 .micro-chip {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 6px 8px;
   border-radius: 8px;
@@ -707,33 +704,6 @@ onBeforeUnmount(() => stopPlay());
 .micro-chip.active .chip-led {
   background: #38bdf8;
   box-shadow: 0 0 6px #38bdf8;
-}
-
-/* --- 拓扑规模仪表条 --- */
-.topo-stats-bar {
-  display: flex;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border-hairline);
-  margin-bottom: 10px;
-}
-.topo-stat {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: #475569;
-  letter-spacing: 0.3px;
-}
-.topo-stat b {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #f8fafc;
-  margin-left: 4px;
-}
-.topo-stat + .topo-stat {
-  border-left: 1px solid var(--border-hairline);
-  padding-left: 12px;
-  margin-left: 12px;
 }
 
 /* --- 字段标签 + 时间选择 --- */
@@ -919,6 +889,7 @@ onBeforeUnmount(() => stopPlay());
 .play-pill-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   height: 28px;
   padding: 0 16px;

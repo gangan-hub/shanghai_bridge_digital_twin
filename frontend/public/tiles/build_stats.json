@@ -1,15 +1,14 @@
 {
  "root": {
-  "tris": 239260,
-  "bytes": 11535896
+  "tris": 218537,
+  "bytes": 11218376
  },
  "L1": [
   {
    "tile": "L1_0_0",
-   "tris": 2930,
-   "bytes": 153252,
+   "tris": 1958,
+   "bytes": 142188,
    "features": {
-    "landuse": 89,
     "road_motorway_link": 38,
     "road_primary": 105,
     "road_trunk_link": 6
@@ -17,10 +16,9 @@
   },
   {
    "tile": "L1_0_1",
-   "tris": 18540,
-   "bytes": 961648,
+   "tris": 14094,
+   "bytes": 848864,
    "features": {
-    "landuse": 730,
     "road_primary": 787,
     "road_motorway_link": 262,
     "road_primary_link": 20,
@@ -29,10 +27,9 @@
   },
   {
    "tile": "L1_0_2",
-   "tris": 7558,
-   "bytes": 380304,
+   "tris": 4086,
+   "bytes": 265056,
    "features": {
-    "landuse": 485,
     "road_primary": 171,
     "road_motorway_link": 38,
     "road_trunk_link": 22
@@ -40,10 +37,9 @@
   },
   {
    "tile": "L1_0_3",
-   "tris": 7632,
-   "bytes": 391744,
+   "tris": 5502,
+   "bytes": 339740,
    "features": {
-    "landuse": 277,
     "road_motorway_link": 83,
     "road_primary": 116,
     "road_trunk_link": 11
@@ -51,10 +47,9 @@
   },
   {
    "tile": "L1_1_0",
-   "tris": 29781,
-   "bytes": 1387208,
+   "tris": 13294,
+   "bytes": 796888,
    "features": {
-    "landuse": 1460,
     "road_primary": 670,
     "road_primary_link": 17,
     "road_motorway_link": 137
@@ -62,34 +57,31 @@
   },
   {
    "tile": "L1_1_1",
-   "tris": 149694,
-   "bytes": 7585512,
+   "tris": 101204,
+   "bytes": 5922992,
    "features": {
-    "landuse": 6512,
-    "road_trunk_link": 690,
-    "road_primary": 3940,
-    "road_motorway_link": 1259,
-    "road_primary_link": 162
+    "road_trunk_link": 689,
+    "road_primary": 3936,
+    "road_motorway_link": 1256,
+    "road_primary_link": 160
    }
   },
   {
    "tile": "L1_1_2",
-   "tris": 114308,
-   "bytes": 5846756,
+   "tris": 83520,
+   "bytes": 4890940,
    "features": {
-    "landuse": 4109,
-    "road_primary": 3740,
+    "road_primary": 3727,
     "road_motorway_link": 1115,
-    "road_trunk_link": 456,
+    "road_trunk_link": 452,
     "road_primary_link": 192
    }
   },
   {
    "tile": "L1_1_3",
-   "tris": 4635,
-   "bytes": 238616,
+   "tris": 2572,
+   "bytes": 177528,
    "features": {
-    "landuse": 298,
     "road_primary": 120,
     "road_trunk_link": 24,
     "road_primary_link": 3
@@ -97,20 +89,18 @@
   },
   {
    "tile": "L1_2_0",
-   "tris": 2306,
-   "bytes": 119340,
+   "tris": 1372,
+   "bytes": 96296,
    "features": {
-    "landuse": 128,
     "road_primary": 129,
     "road_primary_link": 48
    }
   },
   {
    "tile": "L1_2_1",
-   "tris": 105246,
-   "bytes": 5295832,
+   "tris": 68990,
+   "bytes": 4070824,
    "features": {
-    "landuse": 4796,
     "road_trunk_link": 318,
     "road_primary": 3436,
     "road_motorway_link": 1088,
@@ -119,30 +109,20 @@
   },
   {
    "tile": "L1_2_2",
-   "tris": 69404,
-   "bytes": 3349236,
+   "tris": 38552,
+   "bytes": 2261072,
    "features": {
-    "landuse": 3276,
     "road_primary_link": 165,
     "road_primary": 1792,
-    "road_trunk_link": 335,
+    "road_trunk_link": 334,
     "road_motorway_link": 263
    }
   },
   {
-   "tile": "L1_2_3",
-   "tris": 1304,
-   "bytes": 58684,
-   "features": {
-    "landuse": 117
-   }
-  },
-  {
    "tile": "L1_3_1",
-   "tris": 6326,
-   "bytes": 285580,
+   "tris": 2016,
+   "bytes": 148248,
    "features": {
-    "landuse": 311,
     "road_primary": 234,
     "road_trunk_link": 3,
     "road_primary_link": 3
@@ -150,29 +130,20 @@
   },
   {
    "tile": "L1_3_2",
-   "tris": 4324,
-   "bytes": 215672,
+   "tris": 2362,
+   "bytes": 161800,
    "features": {
-    "landuse": 239,
     "road_primary": 84,
     "road_primary_link": 1,
     "road_motorway_link": 16
-   }
-  },
-  {
-   "tile": "L1_3_3",
-   "tris": 268,
-   "bytes": 12304,
-   "features": {
-    "landuse": 19
    }
   }
  ],
  "L2": [
   {
    "tile": "L2_0_0_1_1",
-   "tris": 8084,
-   "bytes": 439748,
+   "tris": 8098,
+   "bytes": 489164,
    "features": {
     "piers": 24,
     "road_secondary": 163,
@@ -184,7 +155,7 @@
   {
    "tile": "L2_0_1_0_0",
    "tris": 876,
-   "bytes": 46488,
+   "bytes": 63884,
    "features": {
     "piers": 3,
     "road_tertiary": 29,
@@ -194,7 +165,7 @@
   {
    "tile": "L2_0_1_0_1",
    "tris": 3256,
-   "bytes": 175500,
+   "bytes": 205520,
    "features": {
     "road_secondary": 66,
     "road_tertiary": 233,
@@ -204,7 +175,7 @@
   {
    "tile": "L2_0_1_1_0",
    "tris": 10930,
-   "bytes": 588936,
+   "bytes": 648568,
    "features": {
     "piers": 40,
     "road_secondary": 261,
@@ -215,7 +186,7 @@
   {
    "tile": "L2_0_1_1_1",
    "tris": 18848,
-   "bytes": 1028172,
+   "bytes": 1117040,
    "features": {
     "road_secondary": 482,
     "piers": 78,
@@ -227,7 +198,7 @@
   {
    "tile": "L2_0_2_1_0",
    "tris": 5886,
-   "bytes": 323164,
+   "bytes": 359500,
    "features": {
     "road_tertiary": 137,
     "road_secondary": 247,
@@ -237,7 +208,7 @@
   {
    "tile": "L2_0_2_1_1",
    "tris": 8774,
-   "bytes": 487788,
+   "bytes": 539676,
    "features": {
     "road_tertiary": 409,
     "road_secondary": 371,
@@ -247,15 +218,15 @@
   {
    "tile": "L2_0_3_0_0",
    "tris": 3420,
-   "bytes": 206220,
+   "bytes": 206300,
    "features": {
     "piers": 2
    }
   },
   {
    "tile": "L2_0_3_1_0",
-   "tris": 6678,
-   "bytes": 358756,
+   "tris": 6742,
+   "bytes": 402700,
    "features": {
     "piers": 27,
     "road_secondary": 241,
@@ -267,7 +238,7 @@
   {
    "tile": "L2_1_0_0_0",
    "tris": 574,
-   "bytes": 33444,
+   "bytes": 48920,
    "features": {
     "piers": 9,
     "road_tertiary": 19
@@ -276,7 +247,7 @@
   {
    "tile": "L2_1_0_0_1",
    "tris": 12790,
-   "bytes": 703368,
+   "bytes": 761352,
    "features": {
     "piers": 48,
     "road_secondary": 132,
@@ -288,7 +259,7 @@
   {
    "tile": "L2_1_0_1_0",
    "tris": 2216,
-   "bytes": 119784,
+   "bytes": 142060,
    "features": {
     "road_secondary": 55,
     "road_tertiary": 62,
@@ -300,7 +271,7 @@
   {
    "tile": "L2_1_0_1_1",
    "tris": 13252,
-   "bytes": 733688,
+   "bytes": 799388,
    "features": {
     "road_secondary": 407,
     "road_tertiary": 558,
@@ -311,8 +282,8 @@
   },
   {
    "tile": "L2_1_1_0_0",
-   "tris": 30300,
-   "bytes": 1675956,
+   "tris": 30386,
+   "bytes": 1805404,
    "features": {
     "piers": 98,
     "road_tertiary": 946,
@@ -324,10 +295,10 @@
   },
   {
    "tile": "L2_1_1_0_1",
-   "tris": 46200,
-   "bytes": 2277408,
+   "tris": 47528,
+   "bytes": 2412548,
    "features": {
-    "piers": 140,
+    "piers": 137,
     "road_secondary": 592,
     "road_tertiary": 872,
     "road_tertiary_link": 4,
@@ -336,8 +307,8 @@
   },
   {
    "tile": "L2_1_1_1_0",
-   "tris": 47484,
-   "bytes": 2528696,
+   "tris": 48140,
+   "bytes": 2701416,
    "features": {
     "road_tertiary": 1220,
     "road_secondary": 1342,
@@ -349,13 +320,13 @@
   },
   {
    "tile": "L2_1_1_1_1",
-   "tris": 552154,
-   "bytes": 28195928,
+   "tris": 561196,
+   "bytes": 28751400,
    "features": {
-    "piers": 491,
+    "piers": 487,
     "road_tertiary": 2225,
     "road_secondary_link": 73,
-    "road_secondary": 1841,
+    "road_secondary": 1840,
     "road_tertiary_link": 21,
     "buildings": 2330,
     "trees": 412,
@@ -365,11 +336,11 @@
   },
   {
    "tile": "L2_1_2_0_0",
-   "tris": 38242,
-   "bytes": 2025576,
+   "tris": 38298,
+   "bytes": 2139224,
    "features": {
     "road_secondary": 789,
-    "piers": 86,
+    "piers": 82,
     "road_tertiary": 1099,
     "road_secondary_link": 2,
     "road_tertiary_link": 11,
@@ -380,7 +351,7 @@
   {
    "tile": "L2_1_2_0_1",
    "tris": 17152,
-   "bytes": 944688,
+   "bytes": 1033376,
    "features": {
     "piers": 54,
     "road_secondary": 712,
@@ -391,12 +362,12 @@
   },
   {
    "tile": "L2_1_2_1_0",
-   "tris": 304504,
-   "bytes": 15858432,
+   "tris": 307126,
+   "bytes": 16126836,
    "features": {
     "road_tertiary": 1788,
     "road_secondary": 1603,
-    "piers": 403,
+    "piers": 394,
     "road_secondary_link": 23,
     "road_tertiary_link": 23,
     "buildings": 1367,
@@ -408,8 +379,8 @@
   },
   {
    "tile": "L2_1_2_1_1",
-   "tris": 48080,
-   "bytes": 2381848,
+   "tris": 49974,
+   "bytes": 2551172,
    "features": {
     "road_secondary": 764,
     "road_tertiary": 888,
@@ -422,7 +393,7 @@
   {
    "tile": "L2_1_3_0_0",
    "tris": 7126,
-   "bytes": 386892,
+   "bytes": 433780,
    "features": {
     "road_secondary": 343,
     "road_tertiary": 260,
@@ -432,15 +403,15 @@
   {
    "tile": "L2_1_3_1_0",
    "tris": 46,
-   "bytes": 3616,
+   "bytes": 17684,
    "features": {
     "road_secondary": 2
    }
   },
   {
    "tile": "L2_2_0_0_1",
-   "tris": 4194,
-   "bytes": 227904,
+   "tris": 4224,
+   "bytes": 262288,
    "features": {
     "road_tertiary": 192,
     "road_secondary": 134,
@@ -452,8 +423,8 @@
   },
   {
    "tile": "L2_2_1_0_0",
-   "tris": 34218,
-   "bytes": 1865720,
+   "tris": 34562,
+   "bytes": 2009776,
    "features": {
     "road_tertiary_link": 28,
     "piers": 126,
@@ -465,8 +436,8 @@
   },
   {
    "tile": "L2_2_1_0_1",
-   "tris": 340407,
-   "bytes": 17853464,
+   "tris": 343681,
+   "bytes": 18152328,
    "features": {
     "piers": 363,
     "road_secondary": 1490,
@@ -481,7 +452,7 @@
   {
    "tile": "L2_2_1_1_0",
    "tris": 12082,
-   "bytes": 659252,
+   "bytes": 723292,
    "features": {
     "road_secondary": 333,
     "piers": 24,
@@ -492,8 +463,8 @@
   },
   {
    "tile": "L2_2_1_1_1",
-   "tris": 15202,
-   "bytes": 841472,
+   "tris": 15314,
+   "bytes": 912612,
    "features": {
     "road_secondary": 370,
     "piers": 38,
@@ -505,13 +476,13 @@
   },
   {
    "tile": "L2_2_2_0_0",
-   "tris": 471790,
-   "bytes": 23048584,
+   "tris": 506984,
+   "bytes": 24465252,
    "features": {
     "road_tertiary": 1668,
     "road_tertiary_link": 44,
     "road_secondary": 1395,
-    "piers": 259,
+    "piers": 253,
     "road_secondary_link": 36,
     "buildings": 1336,
     "trees": 191,
@@ -523,8 +494,8 @@
   },
   {
    "tile": "L2_2_2_0_1",
-   "tris": 49206,
-   "bytes": 2170192,
+   "tris": 51644,
+   "bytes": 2319316,
    "features": {
     "road_tertiary": 498,
     "road_secondary": 286,
@@ -536,8 +507,8 @@
   },
   {
    "tile": "L2_2_2_1_0",
-   "tris": 28676,
-   "bytes": 1215240,
+   "tris": 30466,
+   "bytes": 1302752,
    "features": {
     "road_secondary": 100,
     "road_tertiary": 52,
@@ -547,8 +518,8 @@
   },
   {
    "tile": "L2_2_2_1_1",
-   "tris": 14002,
-   "bytes": 700828,
+   "tris": 14018,
+   "bytes": 744540,
    "features": {
     "road_secondary": 211,
     "piers": 17,
@@ -560,7 +531,7 @@
   {
    "tile": "L2_2_3_0_0",
    "tris": 132,
-   "bytes": 6816,
+   "bytes": 21604,
    "features": {
     "road_tertiary": 4
    }
@@ -568,7 +539,7 @@
   {
    "tile": "L2_2_3_1_0",
    "tris": 1678,
-   "bytes": 89028,
+   "bytes": 109936,
    "features": {
     "road_secondary": 43,
     "road_tertiary": 58
@@ -577,7 +548,7 @@
   {
    "tile": "L2_3_1_0_1",
    "tris": 7380,
-   "bytes": 383044,
+   "bytes": 435960,
    "features": {
     "road_tertiary": 390,
     "road_secondary": 202,
@@ -586,8 +557,8 @@
   },
   {
    "tile": "L2_3_1_1_0",
-   "tris": 3866,
-   "bytes": 200112,
+   "tris": 3880,
+   "bytes": 234996,
    "features": {
     "road_secondary": 65,
     "road_tertiary": 198,
@@ -599,7 +570,7 @@
   {
    "tile": "L2_3_1_1_1",
    "tris": 3894,
-   "bytes": 193060,
+   "bytes": 229500,
    "features": {
     "road_secondary": 84,
     "road_tertiary": 201
@@ -608,7 +579,7 @@
   {
    "tile": "L2_3_2_0_0",
    "tris": 9274,
-   "bytes": 495876,
+   "bytes": 546788,
    "features": {
     "road_secondary": 179,
     "road_tertiary": 340,
@@ -619,7 +590,7 @@
   {
    "tile": "L2_3_2_0_1",
    "tris": 2978,
-   "bytes": 159608,
+   "bytes": 185192,
    "features": {
     "road_secondary": 80,
     "road_tertiary": 82,
@@ -629,7 +600,7 @@
   {
    "tile": "L2_3_2_1_0",
    "tris": 2244,
-   "bytes": 118532,
+   "bytes": 142788,
    "features": {
     "road_tertiary": 127,
     "road_secondary": 32
@@ -638,24 +609,24 @@
   {
    "tile": "L2_3_3_0_0",
    "tris": 30,
-   "bytes": 2216,
+   "bytes": 15656,
    "features": {
     "road_tertiary": 2
    }
   }
  ],
- "total_bytes": 149572628,
- "total_tris": 2951641,
+ "total_bytes": 147912300,
+ "total_tris": 2805158,
  "yangpu_tile": {
   "box": [
-   6453.234,
-   2951.283,
+   6452.122,
+   2952.325,
    107.25,
-   883.781,
+   481.503,
    0,
    0,
    0,
-   814.364,
+   444.488,
    0,
    0,
    0,
@@ -666,13 +637,13 @@
    2952.33
   ],
   "yaw_deg": -42.6,
-  "triangles": 118564,
+  "triangles": 110784,
   "objects": 43,
-  "bytes": 4670240
+  "bytes": 4285588
  },
  "counts": {
-  "L1_tiles": 15,
+  "L1_tiles": 13,
   "L2_tiles": 41
  },
- "built_at": "2026-12-24 18:23:06"
+ "built_at": "2026-12-24 19:43:29"
 }

@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="twin-scene" :class="theme === 'day' ? 'is-day' : 'is-night'">
+  <div ref="rootEl" class="twin-scene" :class="[theme === 'day' ? 'is-day' : 'is-night', { 'is-space': spaceUi.inSpace }]">
     <!-- 天空 / 夜空背景（Cesium 画布透明，由 CSS 提供背景） -->
     <div class="scene-backdrop"></div>
     <div
@@ -11,6 +11,7 @@
       @mousedown="onCanvasDown"
       @click="onCanvasClick"
     ></div>
+    <div class="sky-fx" :style="skyFxStyle"></div>
     <div class="scene-tint"></div>
 
     <!-- 标题 -->
@@ -21,7 +22,7 @@
         <span class="title-tag">3D TILES 1.1</span>
       </div>
       <div class="title-sub">
-        OSM 真实地理坐标 + 卫星影像底图 · 四级 LOD · 69,908 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 1.7 万棵树 · 桥上动态车流 · 夜景灯光 / 路灯 / 无人机巡航
+        OSM 真实地理坐标 + 卫星影像底图 · 四级 LOD · 69,908 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 1.7 万棵树 · 桥上动态车流 · 昼夜日照循环 / 云霞飞鸟 / 星空银河 · 夜景灯光 / 路灯 / 无人机巡航
       </div>
     </div>
 
@@ -175,6 +176,41 @@
 
     <!-- 右侧：实时统计 + 当前聚焦桥梁 -->
     <div class="right-col" :class="{ collapsed: rightCollapsed }">
+      <div class="hud time-card">
+        <div class="bc-head">
+          <span class="time-dot" :class="{ sun: theme === 'day' }"></span>
+          <span class="bc-name">时间 · 太阳轨迹</span>
+          <span class="tc-clock">{{ timeUi.label }}</span>
+        </div>
+        <div class="tc-row"><span>太阳高度</span><b>{{ timeUi.sunEl }}°</b></div>
+        <div class="tc-row"><span>太阳方位</span><b>{{ timeUi.sunAz }}°</b></div>
+        <input
+          class="tc-slider"
+          type="range"
+          min="0"
+          max="24"
+          step="0.05"
+          :value="timeUi.hour"
+          aria-label="一天中的时间"
+          @input="onHourInput"
+        />
+        <div class="tc-actions">
+          <div class="tc-cycle-text">
+            <span class="toggle-name">日照循环</span>
+            <span class="toggle-sub">{{ sunCycle ? '太阳持续移动 · 自动昼夜' : '已暂停 · 拖动滑块选时间' }}</span>
+          </div>
+          <button
+            class="switch"
+            :class="{ on: sunCycle }"
+            role="switch"
+            :aria-checked="sunCycle"
+            aria-label="开关日照循环"
+            @click="toggleCycle"
+          >
+            <i></i>
+          </button>
+        </div>
+      </div>
       <div class="hud stats-card">
         <div class="stat-row"><span>就绪瓦片</span><b>{{ stats.ready }}</b></div>
         <div class="stat-row"><span>渲染三角面</span><b>{{ stats.tris }}</b></div>
@@ -240,7 +276,7 @@
       <template v-else><b>无人机</b><span>点击聚焦 · 再点「起飞」</span></template>
     </div>
 
-    <div class="hud hint">左键旋转 · 右键平移 · 滚轮缩放 · 点击桥梁/无人机聚焦 ｜ 夜间自动点亮楼宇窗灯与路灯 ｜ 数据 © OpenStreetMap contributors (ODbL)</div>
+    <div class="hud hint">左键旋转 · 右键平移 · 滚轮缩放（拉远看 3D 地球与银河）· 点击桥梁/无人机聚焦 ｜ 昼夜循环自动开灯 ｜ 数据 © OpenStreetMap contributors (ODbL)</div>
 
     <!-- 加载 / 失败提示 -->
     <div v-if="loading" class="loading-mask">
@@ -263,6 +299,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import * as Cesium from 'cesium';
 import client from '../api/client.js';
+import { createAtmosphere } from './twinAtmosphere.js';
 
 const emit = defineEmits(['ready']);
 
@@ -321,6 +358,7 @@ const PRESETS = [
   { id: 'nanpu', name: '南浦 · 卢浦', eye: [-2800, -7600, 900], tgt: [1800, -3300, 60] },
   { id: 'river', name: '黄浦江低空', eye: [1000, -6200, 420], tgt: [6400, 2800, 120] },
   { id: 'changjiang', name: '长江大桥', eye: [23300, 25600, 950], tgt: [25970, 23070, 60] },
+  { id: 'space', name: '太空视角', space: true },
 ];
 const LOADS = [
   { id: 'l0', name: '仅 L0', sub: '水系 · 驳岸 · 高速骨架（配卫星底图）', sse: 600 },
@@ -359,6 +397,10 @@ const searchResults = ref([]);
 const searchOpen = ref(false);
 const dbBridges = ref([]);
 const dbBridgeTotal = ref(0);
+const sunCycle = ref(true);
+const spaceUi = reactive({ inSpace: false });
+const timeUi = reactive({ hour: 14.4, label: '14:24', sunEl: '40', sunAz: '232' });
+const skyUi = reactive({ sunX: 50, sunY: 20, golden: 0 });
 const droneUi = reactive({
   active: false, mode: 'docked', view: false, pick: false,
   alt: '0.0', spd: '0.0', yaw: '0', stateText: '待命', msg: '点击场景中的无人机可先聚焦，再点「起飞」',
@@ -391,6 +433,7 @@ let droneLastT = 0;
 let droneHudT = 0;
 let droneDrag = null;
 let _invEnu = null;
+let atmosphere = null;
 
 /* ---------------- 日间 / 夜间外观参数 ---------------- */
 const THEME_CFG = {
@@ -416,13 +459,8 @@ function applyTheme() {
   if (!viewer) return;
   const cfg = THEME_CFG[theme.value] || THEME_CFG.day;
   const scene = viewer.scene;
-  scene.light.intensity = cfg.intensity;
-  const c = scene.light.color;
-  if (c) {
-    c.red = cfg.color[0];
-    c.green = cfg.color[1];
-    c.blue = cfg.color[2];
-  }
+  // 光照强度/色温由 twinAtmosphere 按太阳高度与昼夜实时驱动
+  if (atmosphere) atmosphere.setTheme(theme.value);
   if (scene.postProcessStages && scene.postProcessStages.bloom) {
     scene.postProcessStages.bloom.enabled = cfg.bloom;
   }
@@ -456,9 +494,27 @@ function flyTo(eye, tgt, duration = 1.6) {
   viewer.camera.flyTo({ destination: e, orientation: { direction: dir, up }, duration });
 }
 
+function flyToSpace(duration = 2.8) {
+  if (!viewer) return;
+  const C = Cesium;
+  // 相机位于东经 100°、北纬 8° 上空 2.15 万公里，正对地球中心：整个 3D 地球 + 星空/银河同框
+  const dest = C.Cartesian3.fromDegrees(100, 8, 3.3e7);
+  const dir = C.Cartesian3.normalize(C.Cartesian3.negate(dest, new C.Cartesian3()), new C.Cartesian3());
+  const zAxis = C.Cartesian3.UNIT_Z;
+  const up = C.Cartesian3.normalize(
+    C.Cartesian3.subtract(zAxis, C.Cartesian3.multiplyByScalar(dir, C.Cartesian3.dot(dir, zAxis), new C.Cartesian3()), new C.Cartesian3()),
+    new C.Cartesian3()
+  );
+  viewer.camera.flyTo({ destination: dest, orientation: { direction: dir, up }, duration });
+}
+
 function goPreset(p) {
   activePreset.value = p.id;
   activeBridge.value = '';
+  if (p.space) {
+    flyToSpace();
+    return;
+  }
   flyTo(p.eye, p.tgt);
 }
 
@@ -470,7 +526,82 @@ function setLod(l) {
 
 function setTheme(t) {
   theme.value = t;
+  if (atmosphere) {
+    // 手动切换昼夜：暂停日照循环并跳到对应时刻（日间 15:24 / 夜间 21:36）
+    if (sunCycle.value) {
+      sunCycle.value = false;
+      atmosphere.setCycle(false);
+    }
+    atmosphere.setHour(t === 'night' ? 21.6 : 15.4);
+    atmosphere.setTheme(t);
+  }
   applyTheme();
+}
+
+function handleAutoTheme(t) {
+  if (theme.value === t) return;
+  theme.value = t;
+  applyTheme();
+}
+
+function onAtmosTime(h, el, az, sky) {
+  const hh = Math.floor(h);
+  const mm = Math.floor((h - hh) * 60);
+  timeUi.hour = Math.round(h * 100) / 100;
+  timeUi.label = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  timeUi.sunEl = el.toFixed(0);
+  timeUi.sunAz = az.toFixed(0);
+  if (sky) {
+    skyUi.sunX = sky.sunX;
+    skyUi.sunY = sky.sunY;
+    skyUi.golden = sky.golden;
+  }
+}
+
+/* 黄昏暖色霞光：跟随太阳屏幕位置的径向渐变叠加（日间低太阳角自动增强，夜间关闭） */
+const skyFxStyle = computed(() => {
+  const g = skyUi.golden;
+  if (theme.value !== 'day') return { opacity: 0 };
+  const a = 0.10 + 0.80 * g;
+  const x = skyUi.sunX.toFixed(1);
+  const y = skyUi.sunY.toFixed(1);
+  return {
+    opacity: 1,
+    background:
+      `radial-gradient(ellipse 66% 56% at ${x}% ${y}%, rgba(255,206,128,${Math.min(0.95, a).toFixed(3)}) 0%, ` +
+      `rgba(255,158,108,${Math.min(0.9, a * 0.70).toFixed(3)}) 24%, rgba(255,124,146,${Math.min(0.8, a * 0.34).toFixed(3)}) 46%, rgba(255,124,146,0) 70%), ` +
+      `linear-gradient(180deg, rgba(255,170,120,0) 44%, rgba(255,142,116,${Math.min(0.8, a * 0.42).toFixed(3)}) 100%)`,
+  };
+});
+
+function handleSpace(sp) {
+  spaceUi.inSpace = !!sp;
+  // 太空视角下地球始终以自然卫星色呈现（不受本地夜间压暗影响），返回地面后恢复主题调色
+  if (!imageryLayer) return;
+  if (spaceUi.inSpace) {
+    imageryLayer.brightness = 1.03;
+    imageryLayer.contrast = 1.05;
+    imageryLayer.saturation = 1.06;
+    imageryLayer.gamma = 1.0;
+    imageryLayer.hue = 0.0;
+  } else {
+    applyTheme();
+  }
+}
+
+function toggleCycle() {
+  sunCycle.value = !sunCycle.value;
+  if (atmosphere) atmosphere.setCycle(sunCycle.value);
+}
+
+function onHourInput(e) {
+  const v = Number(e.target.value);
+  if (!Number.isFinite(v)) return;
+  if (sunCycle.value) {
+    sunCycle.value = false;
+    if (atmosphere) atmosphere.setCycle(false);
+  }
+  if (atmosphere) atmosphere.setHour(v);
 }
 
 /* ---------------- 桥梁聚焦 ---------------- */
@@ -840,13 +971,15 @@ function initViewer() {
   });
   imageryLayer = viewer.imageryLayers.addImageryProvider(imageryProvider);
   imageryLayer.alpha = 1.0;
-  if (scene.skyAtmosphere) scene.skyAtmosphere.show = false;
-  if (scene.skyBox) scene.skyBox.show = false;
-  if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
-  if (scene.fog) scene.fog.enabled = false;
-  scene.screenSpaceCameraController.minimumZoomDistance = 20;
-  scene.screenSpaceCameraController.maximumZoomDistance = 120000;
+  // 真实天空大气 + 星空/云/鸟/太阳由 twinAtmosphere 接管；相机可一路拉远到太空看 3D 地球
+  scene.screenSpaceCameraController.minimumZoomDistance = 12;
+  scene.screenSpaceCameraController.maximumZoomDistance = 60000000;
+  // 太阳平行光投射建筑 / 道路 / 桥梁阴影（场景阴影贴图）
+  scene.shadowMap.enabled = true;
+  scene.shadowMap.softShadows = true;
+  scene.shadowMap.darkness = 0.55;
+  scene.shadowMap.maximumDistance = 6500;
 
   // 抗锯齿 + 夜间泛光（让发光路网、斜拉索与地标呈现出夜景灯带感）
   if (scene.postProcessStages) {
@@ -863,22 +996,16 @@ function initViewer() {
     }
   }
 
-  // 跟随相机的平行光（略向上偏）：正面受光最亮，水平水面不出现大片镜面高光
+  // 太阳平行光：方向由 viewer.clock 与 Cesium 天文算法自动计算（太阳轨迹 + 阴影方向一致）
   const c0 = THEME_CFG[theme.value].color;
-  scene.light = new Cesium.DirectionalLight({
-    direction: new Cesium.Cartesian3(0, 0, -1),
+  scene.light = new Cesium.SunLight({
     intensity: THEME_CFG[theme.value].intensity,
     color: new Cesium.Color(c0[0], c0[1], c0[2], 1),
   });
   nightShader = buildNightShader();
   preRenderHandler = () => {
-    const d = camera.directionWC;
-    const c = scene.light.direction;
-    c.x = d.x;
-    c.y = d.y;
-    c.z = d.z + 0.35;
-    Cesium.Cartesian3.normalize(c, c);
     const nowMs = performance.now();
+    if (atmosphere) atmosphere.tick();
     if (traffic.length && trafficShown) stepTraffic(nowMs);
     if (nightShader) nightShader.setUniform('u_time', nowMs * 0.001);
     stepDrone(nowMs);
@@ -896,8 +1023,21 @@ function initViewer() {
       up: Cesium.Cartesian3.normalize(e0, new Cesium.Cartesian3()),
     },
   });
+  atmosphere = createAtmosphere({
+    viewer,
+    enuToCart: (e, n, u) => enuToCart(e, n, u),
+    skyBase: `${BASE}sky/`,
+    onAutoTheme: handleAutoTheme,
+    onSpace: handleSpace,
+    onTime: onAtmosTime,
+  });
+  if (atmosphere) {
+    atmosphere.setCycle(sunCycle.value);
+    atmosphere.setTheme(theme.value);
+  }
   applyTheme();
   window.__twinViewer = viewer; // debug / automated visual tuning hook (same idea as the standalone viewer)
+  window.__twinAtm = atmosphere;
   window.__twinCesium = Cesium;
   window.__twinEnu = enuToCart;
   window.__twinSetCam = (eye, tgt) => {
@@ -931,6 +1071,7 @@ function initViewer() {
 function loadTileset() {
   Cesium.Cesium3DTileset.fromUrl(TILESET_URL, {
     customShader: nightShader,
+    shadows: Cesium.ShadowMode.ENABLED,
     maximumScreenSpaceError: LOADS.find((l) => l.id === activeLod.value)?.sse ?? 16,
     maximumMemoryUsage: 1024,
     cullWithChildrenBounds: true,
@@ -1759,6 +1900,14 @@ onBeforeUnmount(() => {
   droneS.active = false;
   droneS.view = false;
   if (window.__twinTraffic) window.__twinTraffic = null;
+  if (atmosphere) {
+    try {
+      atmosphere.dispose();
+    } catch (e) {
+      /* ignore */
+    }
+    atmosphere = null;
+  }
   if (trafficDS) {
     trafficDS = null;
   }
@@ -1859,6 +2008,15 @@ onBeforeUnmount(() => {
   display: none !important;
 }
 
+/* 黄昏霞光层（跟随太阳） */
+.sky-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+  mix-blend-mode: screen;
+}
 /* 覆盖在画布上的大气 / 夜景暗角（不拦截鼠标） */
 .scene-tint {
   position: absolute;
@@ -1873,7 +2031,105 @@ onBeforeUnmount(() => {
     radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 62%, rgba(18, 44, 70, 0.2) 100%);
 }
 .is-night .scene-tint {
-  background: radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0) 42%, rgba(0, 6, 18, 0.62) 100%);
+  /* 夜间：城市灯光映亮的青蓝色地平线薄雾 + 暗角，贴近星空夜景参考图 */
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 48%, rgba(64, 156, 188, 0.10) 70%, rgba(26, 92, 132, 0.22) 100%),
+    radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 40%, rgba(0, 6, 18, 0.58) 100%);
+}
+.is-space .scene-tint {
+  background: none;
+}
+.is-space .scene-backdrop {
+  background: #000 !important;
+}
+
+/* ---------- 时间 / 太阳轨迹卡片 ---------- */
+.time-card {
+  padding: 10px 12px 10px;
+}
+.time-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8aa4bf;
+  box-shadow: 0 0 8px rgba(138, 164, 191, 0.7);
+  flex: none;
+}
+.time-dot.sun {
+  background: #ffd166;
+  box-shadow: 0 0 10px rgba(255, 190, 80, 0.9);
+}
+.tc-clock {
+  margin-left: auto;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: #f3f8ff;
+}
+.tc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.tc-row b {
+  color: #f3f8ff;
+  font-weight: 600;
+  font-family: "JetBrains Mono", Consolas, monospace;
+}
+.tc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  margin: 10px 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1c2f52 0%, #3f6fa8 25%, #ffd166 50%, #e2854a 75%, #1c2f52 100%);
+  outline: none;
+  cursor: pointer;
+}
+.tc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+  cursor: pointer;
+}
+.tc-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #38bdf8;
+  cursor: pointer;
+}
+.tc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tc-cycle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.tc-cycle-text .toggle-name {
+  font-size: 11.5px;
+  color: var(--txt);
+}
+.tc-cycle-text .toggle-sub {
+  font-size: 10px;
+  color: var(--dim);
+  white-space: nowrap;
 }
 
 /* ---------- 通用 HUD 卡片 ---------- */
@@ -1885,6 +2141,7 @@ onBeforeUnmount(() => {
 .left-panel,
 .stats-card,
 .bridge-card,
+.time-card,
 .legend-card {
   background: var(--card-bg);
   border: 1px solid var(--card-bd);

@@ -237,6 +237,7 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
       rain = [];
       snow = [];
       meteors = [];
+      clearWxParticles();
       flash = 0;
       redFlash = 0;
       shake = 0;
@@ -246,16 +247,10 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
   }
 
   function seedRain(n) {
-    rain = [];
-    for (let i = 0; i < n; i += 1) {
-      rain.push({ x: rnd(-0.2 * W, W * 1.1), y: rnd(0, H), len: rnd(10, 22), sp: rnd(520, 980), w: rnd(0.7, 1.5), a: rnd(0.18, 0.45) });
-    }
+    seedRain3D(Math.round(n * 2.2));
   }
   function seedSnow(n) {
-    snow = [];
-    for (let i = 0; i < n; i += 1) {
-      snow.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(1.0, 2.8), sp: rnd(42, 110), dr: rnd(-26, 26), ph: rnd(0, 6.28), a: rnd(0.55, 0.95) });
-    }
+    seedSnow3D(n);
   }
 
   function setWeather(id) {
@@ -263,6 +258,7 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
     rain = [];
     snow = [];
     meteors = [];
+    clearWxParticles();
     if (weather === 'rain') seedRain(360);
     else if (weather === 'storm') seedRain(460);
     else if (weather === 'typhoon') seedRain(560);
@@ -277,6 +273,52 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
   scene.primitives.add(flyBC);
   const marsBC = new Cesium.BillboardCollection({ scene });
   scene.primitives.add(marsBC);
+
+  /* ---------------- v7 真 3D 空间粒子（雨 / 雪 / 流星），替代 2D 屏幕叠加 ----------------
+     粒子存相机周围的局部 ENU 偏移 (e, n, u)，每帧用相机位置的 ENU 框架换算成世界坐标，
+     下落沿真实重力方向（局部 u），移动相机时粒子随盒重置 —— 有真实视差与空间感。 */
+  const wxPts = new Cesium.PointPrimitiveCollection();
+  scene.primitives.add(wxPts);
+  wxPts.show = false;
+  const wxParticles = []; // { e, n, u, sp, dx, ph, type } type 0=雨 1=雪 2=流星
+  let wxEnu = null;       // ENU fixed-frame 矩阵（每帧刷新）
+  let wxOrigin = null;    // ENU 原点（相机位置）
+  let wxOriginH = -1;
+  const RAIN_COLOR = new Cesium.Color(0.74, 0.82, 0.93, 0.52);
+  const SNOW_COLOR = new Cesium.Color(0.97, 0.99, 1.0, 0.85);
+  const MET_COLOR = new Cesium.Color(1.0, 0.96, 0.82, 0.95);
+
+  function seedRain3D(n) {
+    wxParticles.length = 0;
+    wxPts.removeAll();
+    for (let i = 0; i < n; i += 1) {
+      const q = { e: rnd(-150, 150), n: rnd(-150, 150), u: rnd(0, 120), sp: rnd(30, 54), dx: rnd(3.5, 7), ph: 0, type: 0 };
+      wxPts.add({ position: Cesium.Cartesian3.ZERO, pixelSize: 1.7, color: RAIN_COLOR });
+      wxParticles.push(q);
+    }
+    wxPts.show = enabled && wxParticles.length > 0;
+  }
+  function seedSnow3D(n) {
+    wxParticles.length = 0;
+    wxPts.removeAll();
+    for (let i = 0; i < n; i += 1) {
+      const q = { e: rnd(-150, 150), n: rnd(-150, 150), u: rnd(0, 120), sp: rnd(1.8, 3.6), dx: rnd(-1.4, 1.4), ph: rnd(0, 6.28), type: 1 };
+      wxPts.add({ position: Cesium.Cartesian3.ZERO, pixelSize: 2.6, color: SNOW_COLOR });
+      wxParticles.push(q);
+    }
+    wxPts.show = enabled && wxParticles.length > 0;
+  }
+  function spawnMeteor3D() {
+    const q = { e: rnd(-500, 500), n: rnd(-500, 500), u: rnd(420, 620), sp: rnd(220, 330), dx: rnd(140, 260), dy: rnd(60, 150), ph: 0, type: 2, life: rnd(0.9, 1.4), age: 0 };
+    wxPts.add({ position: Cesium.Cartesian3.ZERO, pixelSize: 3.2, color: MET_COLOR });
+    wxParticles.push(q);
+  }
+  function clearWxParticles() {
+    wxParticles.length = 0;
+    wxPts.removeAll();
+    wxPts.show = false;
+  }
+
   const ufoImg = makeUfoImage();
   const flyImg = makeFlymanImage();
 
@@ -325,6 +367,22 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
   let marsT = 0;
   let marsStartNow = 0;
   let marsState = 'idle';
+  // v7: 真三维火星模型（Blender 球体 GLB），替代贴图 billboard
+  let marsModel = null;
+  Cesium.Model.fromGltfAsync({
+    url: `${skyBase.replace('sky/', 'tiles/sky3d/')}mars.glb`,
+    modelMatrix: Cesium.Matrix4.fromTranslation(enuToCart(MARS_TARGET.e + 1100, MARS_TARGET.n - 900, 2700)),
+  })
+    .then((m) => {
+      m.show = false;
+      m.scale = 380;           // GLB 半径 1 -> 380 m 火星球
+      scene.primitives.add(m);
+      marsModel = m;
+      if (enabled && event === 'mars') {
+        m.show = true;
+      }
+    })
+    .catch((err) => console.warn('[weather] mars model load failed', err && err.message));
   const marsEntity = marsBC.add({
     position: enuToCart(MARS_TARGET.e + 1100, MARS_TARGET.n - 900, 2700),
     image: `${skyBase}planets/mars.png`,
@@ -342,7 +400,8 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
     const flyOn = enabled && event === 'flyman';
     for (let i = 0; i < flyEntities.length; i += 1) flyEntities[i].show = flyOn;
     const marsOn = enabled && event === 'mars';
-    marsEntity.show = marsOn && marsState === 'fall';
+    marsEntity.show = false;                       // v7: billboard 已弃用, 改用真 3D 模型
+    if (marsModel) marsModel.show = marsOn && marsState === 'fall';
     if (marsOn) {
       marsT = 0;
       marsStartNow = performance.now();
@@ -420,49 +479,7 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
       cw.fillRect(0, 0, W, H);
     }
 
-    // ---- rain / storm / typhoon
-    if (rain.length) {
-      const wind = weather === 'typhoon' ? 0.52 : weather === 'storm' ? 0.26 : 0.16;
-      cw.lineCap = 'round';
-      for (let i = 0; i < rain.length; i += 1) {
-        const d = rain[i];
-        const sp = weather === 'storm' ? d.sp * 1.35 : weather === 'typhoon' ? d.sp * 1.6 : d.sp;
-        d.y += sp * dt;
-        d.x += sp * wind * dt;
-        if (d.y > H + 30 || d.x > W + 60) {
-          d.y = rnd(-60, -10);
-          d.x = rnd(-0.2 * W, W * 1.05);
-        }
-        cw.strokeStyle = `rgba(188,212,240,${d.a})`;
-        cw.lineWidth = d.w;
-        cw.beginPath();
-        cw.moveTo(d.x, d.y);
-        cw.lineTo(d.x - d.len * wind * 1.35, d.y - d.len);
-        cw.stroke();
-      }
-    }
-    // typhoon swirl arcs
-    if (weather === 'typhoon') {
-      cw.save();
-      cw.translate(W * 0.5, H * 0.42);
-      cw.rotate(t * 0.35);
-      cw.strokeStyle = 'rgba(210,228,245,0.13)';
-      cw.lineWidth = 2;
-      for (let a = 0; a < 4; a += 1) {
-        cw.beginPath();
-        const r0 = 60 + a * 46;
-        for (let s = 0; s <= 60; s += 1) {
-          const ang = a * 1.57 + s * 0.045;
-          const rr = r0 + s * 4.2;
-          const x = Math.cos(ang) * rr;
-          const y = Math.sin(ang) * rr * 0.42;
-          if (s === 0) cw.moveTo(x, y);
-          else cw.lineTo(x, y);
-        }
-        cw.stroke();
-      }
-      cw.restore();
-    }
+    // ---- rain / storm / typhoon（v7: 粒子已在 3D 空间推进，此处仅保留闪电）
     // storm / typhoon lightning
     if (weather === 'storm' || weather === 'typhoon') {
       flashCd -= dt;
@@ -494,57 +511,7 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
       flash *= Math.exp(-dt * 7.5);
     }
 
-    // ---- snow
-    for (let i = 0; i < snow.length; i += 1) {
-      const s = snow[i];
-      s.y += s.sp * dt;
-      s.x += (s.dr + Math.sin(t * 1.3 + s.ph) * 22) * dt;
-      if (s.y > H + 6) {
-        s.y = -6;
-        s.x = rnd(0, W);
-      }
-      if (s.x < -6) s.x = W + 4;
-      if (s.x > W + 6) s.x = -4;
-      cw.fillStyle = `rgba(248,251,255,${s.a})`;
-      cw.beginPath();
-      cw.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      cw.fill();
-    }
-
-    // ---- meteor shower
-    if (weather === 'meteor') {
-      meteorCd -= dt;
-      if (meteorCd <= 0) {
-        meteorCd = rnd(0.06, 0.3);
-        meteors.push({ x: rnd(-0.1 * W, W), y: rnd(-0.05 * H, H * 0.45), vx: rnd(520, 980), vy: rnd(260, 560), len: rnd(80, 220), life: 1.15, age: 0 });
-      }
-      cw.save();
-      cw.globalCompositeOperation = 'lighter';
-      for (let i = meteors.length - 1; i >= 0; i -= 1) {
-        const m = meteors[i];
-        m.age += dt;
-        m.x += m.vx * dt;
-        m.y += m.vy * dt;
-        if (m.age > m.life) {
-          meteors.splice(i, 1);
-          continue;
-        }
-        const k = 1 - m.age / m.life;
-        const ex = m.x - m.vx * 0.09;
-        const ey = m.y - m.vy * 0.09;
-        const g = cw.createLinearGradient(m.x, m.y, ex, ey);
-        g.addColorStop(0, `rgba(255,250,235,${(0.95 * k).toFixed(3)})`);
-        g.addColorStop(0.3, `rgba(180,215,255,${(0.5 * k).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(120,170,255,0)');
-        cw.strokeStyle = g;
-        cw.lineWidth = 2.2;
-        cw.beginPath();
-        cw.moveTo(m.x, m.y);
-        cw.lineTo(ex, ey);
-        cw.stroke();
-      }
-      cw.restore();
-    }
+    // ---- snow / meteor（v7: 3D 空间粒子，2D 层不再绘制）
 
     // ---- Mars impact blast rings (screen space at impact point)
     if (blast) {
@@ -589,6 +556,60 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
     lastNow = now;
     if (!(step > 0) || step > 0.25) step = Math.min(0.1, dt || 0.016);
     t += step;
+
+    // ---- v7 真 3D 粒子推进（雨/雪/流星）：相机 ENU 框架 + 重力方向下落
+    if (wxParticles.length) {
+      const cam = viewer.camera.positionCartographic;
+      if (!wxOrigin || cam.height !== wxOriginH) {
+        wxOrigin = Cesium.Cartesian3.fromRadians(cam.longitude, cam.latitude, cam.height);
+        wxEnu = Cesium.Transforms.eastNorthUpToFixedFrame(wxOrigin);
+        wxOriginH = cam.height;
+      }
+      const off = new Cesium.Cartesian3();
+      const isRainLike = weather === 'rain' || weather === 'storm' || weather === 'typhoon';
+      const wind = weather === 'typhoon' ? 2.4 : weather === 'storm' ? 1.6 : 1.0;
+      for (let i = 0; i < wxParticles.length; i += 1) {
+        const w = wxParticles[i];
+        if (w.type === 2) {
+          w.age += step;
+          w.e += w.dx * step;
+          w.n += w.dy * step;
+          w.u -= w.sp * step;
+        } else {
+          w.u -= w.sp * step;
+          if (w.type === 1) w.e += (w.dx + Math.sin(t * 1.3 + w.ph) * 1.3) * step;
+          else w.e += w.dx * wind * step;
+        }
+        if (w.u < -50 || w.u > 260 || Math.abs(w.e) > 220 || Math.abs(w.n) > 220) {
+          if (w.type === 2) {
+            w.e = rnd(-500, 500); w.n = rnd(-500, 500); w.u = rnd(420, 620); w.age = 0;
+          } else {
+            w.e = rnd(-150, 150); w.n = rnd(-150, 150); w.u = rnd(30, 130);
+          }
+        }
+        off.x = w.e; off.y = w.n; off.z = w.u;
+        wxPts.get(i).position = Cesium.Matrix4.multiplyByPoint(wxEnu, off, wxPts.get(i).position);
+      }
+      // 流星补充（数组可能为空, 独立于推进块）
+    }
+
+    // ---- 流星雨：独立 spawn/回收（不依赖推进块内粒子数）
+    if (weather === 'meteor') {
+      meteorCd -= step;
+      if (meteorCd <= 0 && wxParticles.filter((w) => w.type === 2).length < 4) {
+        meteorCd = rnd(0.10, 0.4);
+        spawnMeteor3D();
+      }
+      for (let i = wxParticles.length - 1; i >= 0; i -= 1) {
+        const w = wxParticles[i];
+        if (w.type === 2 && w.age > w.life) {
+          const pt = wxPts.get(i);
+          if (pt) wxPts.remove(pt);
+          wxParticles.splice(i, 1);
+        }
+      }
+      wxPts.show = enabled && wxParticles.length > 0;
+    }
 
     // ---- weather overlay（奇观「火星撞地球」的冲击波/红光也画在这层上，晴朗天气时同样需要刷新）
     if (weather !== 'clear' || event === 'mars' || redFlash > 0.01 || blast) draw(step);
@@ -644,14 +665,17 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
         const n = startN + (MARS_TARGET.n - startN) * ease;
         const u = startU + (95 - startU) * ease;
         marsEntity.position = enuToCart(e, n, u, _p);
-        const sz = 420 + 520 * ease;
-        marsEntity.width = sz;
-        marsEntity.height = sz;
+        if (marsModel) {
+          marsModel.modelMatrix = Cesium.Matrix4.fromTranslation(enuToCart(e, n, u, _p), marsModel.modelMatrix);
+          const sc = 190 + 560 * ease;           // 3D 球随下落放大, 视觉与旧 billboard 一致
+          if (Math.abs(marsModel.scale - sc) > 2) marsModel.scale = sc;
+        }
         redFlash = Math.max(redFlash, 0.25 + 0.55 * k);
         if (k >= 1) {
           marsState = 'impact';
           marsT = 0;
           marsEntity.show = false;
+          if (marsModel) marsModel.show = false;
           redFlash = 1.0;
           shake = 1.0;
           const w = Cesium.SceneTransforms.worldToWindowCoordinates(scene, enuToCart(MARS_TARGET.e, MARS_TARGET.n, 40, _p));
@@ -663,7 +687,8 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
         if (wall > 14.0) {
           marsT = 0;
           marsState = 'fall';
-          marsEntity.show = true;
+          marsEntity.show = false;
+          if (marsModel) marsModel.show = true;
           marsStartNow = performance.now();
         }
       }
@@ -699,6 +724,11 @@ export function createWeather({ viewer, enuToCart, rootEl, skyBase, onCloudSpeed
         for (const bc of [ufoBC, flyBC, marsBC]) {
           if (scene.primitives.contains(bc)) scene.primitives.remove(bc);
         }
+        if (marsModel) {
+          if (scene.primitives.contains(marsModel)) scene.primitives.remove(marsModel);
+          marsModel = null;
+        }
+        if (scene.primitives.contains(wxPts)) scene.primitives.remove(wxPts);
         if (cv.parentNode) cv.parentNode.removeChild(cv);
         if (scene.fog) scene.fog.density = FOG_DEFAULT;
       } catch (e) {

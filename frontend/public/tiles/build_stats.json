@@ -476,8 +476,8 @@
   },
   {
    "tile": "L2_2_2_0_0",
-   "tris": 776900,
-   "bytes": 48395876,
+   "tris": 756582,
+   "bytes": 47369980,
    "features": {
     "road_tertiary": 1668,
     "road_tertiary_link": 44,
@@ -615,8 +615,8 @@
    }
   }
  ],
- "total_bytes": 238909372,
- "total_tris": 3696748,
+ "total_bytes": 237883476,
+ "total_tris": 3676430,
  "yangpu_tile": {
   "box": [
    6452.122,
@@ -649,5 +649,5 @@
   "L1_tiles": 13,
   "L2_tiles": 41
  },
- "built_at": "2026-12-24 22:00:35"
+ "built_at": "2026-12-24 23:28:31"
 }

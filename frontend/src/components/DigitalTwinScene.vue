@@ -449,6 +449,9 @@ const BASE = import.meta.env.BASE_URL || '/';
 const TILESET_URL = `${BASE}tiles/tileset.json`;
 const BRIDGE_INDEX_URL = `${BASE}tiles/scene_bridges.json`;
 const LAMPS_URL = `${BASE}tiles/lamps.json`;
+const LANDMARK_GLB = `${BASE}tiles/landmarks.glb`;
+const LAMP_CONES_GLB = `${BASE}tiles/lamp_cones.glb`;
+const SKY3D_DIR = `${BASE}tiles/sky3d/`;
 const DRONE_GLB = `${BASE}tiles/vehicles/drone.glb`;
 const PLANE_GLB = `${BASE}tiles/vehicles/plane.glb`;
 // 卫星影像底图（Esri World Imagery，OpenStreetMap 生态常用的高分影像瓦片源）
@@ -609,6 +612,8 @@ let cosmos = null;
 let effectsSaved = null;
 let poolWarm = null;
 let poolLandmarks = [];
+let landmarkModel = null;
+let lampConesModel = null;
 let planeDS = null;
 let flights = [];
 
@@ -1139,6 +1144,41 @@ function updatePoolVisibility() {
   for (let i = 0; i < poolLandmarks.length; i += 1) {
     if (poolLandmarks[i]) poolLandmarks[i].show = on;
   }
+  if (lampConesModel) lampConesModel.show = on;
+}
+
+/* v7 真三维模型：三件套（Blender 玻璃贴图 PBR）+ 路灯光锥。
+   modelMatrix 采用 tileset 根变换保证同一坐标空间；实测 Blender 导出的 glb 在 Cesium
+   独立 Model 通道里相对 3D Tiles 多绕 Z 转 +90°，用 RotZ(-90°) 抵消。 */
+function initExtraModels() {
+  if (!viewer || destroyed) return;
+  const applyRoot = (m, rotZ, cb) => {
+    if (tileset && tileset.root && tileset.root.transform) {
+      Cesium.Matrix4.clone(tileset.root.transform, m.modelMatrix);
+      if (rotZ) {
+        const rot = Cesium.Matrix4.fromRotationTranslation(Cesium.Matrix3.fromRotationZ(rotZ));
+        Cesium.Matrix4.multiply(m.modelMatrix, rot, m.modelMatrix);
+      }
+    }
+    if (cb) cb();
+  };
+  Cesium.Model.fromGltfAsync({ url: LANDMARK_GLB, customShader: nightShader, shadows: Cesium.ShadowMode.ENABLED })
+    .then((m) => {
+      if (destroyed) { m.destroy(); return; }
+      landmarkModel = m;
+      viewer.scene.primitives.add(m);
+      applyRoot(m, -Cesium.Math.PI_OVER_TWO);
+    })
+    .catch((err) => console.warn('[digital-twin] landmarks load failed', err && err.message));
+  Cesium.Model.fromGltfAsync({ url: LAMP_CONES_GLB, customShader: nightShader })
+    .then((m) => {
+      if (destroyed) { m.destroy(); return; }
+      lampConesModel = m;
+      m.show = false;
+      viewer.scene.primitives.add(m);
+      applyRoot(m, -Cesium.Math.PI_OVER_TWO, updateLampVisibility);
+    })
+    .catch((err) => console.warn('[digital-twin] lamp cones load failed', err && err.message));
 }
 
 /* ---------------- 桥梁聚焦 ---------------- */
@@ -1632,6 +1672,7 @@ function loadTileset() {
       tileset = ts;
       viewer.scene.primitives.add(tileset);
       applyTheme();
+      initExtraModels();
       stats.sse = tileset.maximumScreenSpaceError;
       loadProgress.value = 70;
       loadMsg.value = '瓦片已就绪，正在细化 …';
@@ -1699,11 +1740,17 @@ const NIGHT_FS = `
 void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
 {
   vec4 c0 = fsInput.attributes.color_0;
+  float cls = c0.r;
   vec3 inv = max(c0.rgb, vec3(0.08));
-  material.diffuse = material.diffuse / inv;
-  // 图层开关：COLOR_0.a = 图层号 / 100（0 = 始终显示）
+  // v7: cls >= 0.90 的新管线模型（landmarks.glb / lamp_cones.glb）自带真实贴图与静态 emissive，
+  //     不做顶点色反除；旧模型仍走 COLOR_0 夜间编码反除。
+  if (cls < 0.90) {
+    material.diffuse = material.diffuse / inv;
+  }
+  // 图层开关：COLOR_0.a = 图层号 / 100（0 = 始终显示）。
+  // 光锥 (cls 0.90) 的 a 是透明度渐变，不参与图层 discard；三件套 (cls 0.95, a=0.07=层7) 参与。
   float lid = floor(c0.a * 100.0 + 0.5);
-  if (lid >= 1.5 && lid <= 8.5) {
+  if (lid >= 1.5 && lid <= 8.5 && cls >= 0.925) {
     if (mod(floor(u_layers / pow(2.0, lid - 1.0)), 2.0) < 0.5) {
       discard;
     }
@@ -1711,14 +1758,16 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
   if (u_fx < 0.5) {
     return;
   }
-  float cls = c0.r;
   float seed = c0.g;
   float sub = c0.b;
   float tm = u_time;
   vec3 em = vec3(0.0);
   vec3 p = fsInput.attributes.positionMC; // glTF 模型坐标：p.y = 高度，p.xz = 水平面
   vec3 alb = max(material.diffuse, vec3(0.02));
-  if (cls < 0.22) {
+  if (cls >= 0.90) {
+    // v7 真实贴图模型（三件套玻璃幕墙 / 路灯光锥）：白天无自发光，夜间点亮 GLB 静态 emissive
+    em = material.emissive * u_night;
+  } else if (cls < 0.22) {
     // 窗格：住宅/办公/老楼。按「楼层 + 窗格」双随机：整层点亮 + 单窗零散，整体偏暖、低饱和，避免整片 LED 墙
     vec2 cuv = fsInput.attributes.texCoord_0 * 4.0;
     vec2 id = floor(cuv);
@@ -2520,6 +2569,14 @@ onBeforeUnmount(() => {
       if (tileset) {
         viewer.scene.primitives.remove(tileset);
         tileset = null;
+      }
+      if (landmarkModel) {
+        viewer.scene.primitives.remove(landmarkModel);
+        landmarkModel = null;
+      }
+      if (lampConesModel) {
+        viewer.scene.primitives.remove(lampConesModel);
+        lampConesModel = null;
       }
       viewer.destroy();
     } catch (e) {

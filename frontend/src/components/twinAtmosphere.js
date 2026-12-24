@@ -57,6 +57,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
   scratch.moonDir = Cesium.Cartesian3.clone(Cesium.Cartesian3.UNIT_Z, scratch.moonDir);
   const enuFrame = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(LON0, LAT0, 0));
   Cesium.Matrix4.getMatrix3(enuFrame, scratch.m3b); // columns: east, north, up
+  scratch.camEnuM = new Cesium.Matrix4();           // v7: 相机处 ENU 框架（每帧刷新, 用于日月 3D 模型定位）
 
   let hour = 14.4;
   let hoursPerSec = DEFAULT_HOURS_PER_SEC;
@@ -117,6 +118,33 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     disableDepthTestDistance: 0,
   });
 
+  // v7: 太阳/月亮改为真三维球体模型（Blender UV 球 GLB），billboard 降级为外圈光晕
+  const sky3dDir = `${skyBase.replace('sky/', 'tiles/sky3d/')}`;
+  let sun3D = null;
+  let moon3D = null;
+  Cesium.Model.fromGltfAsync({ url: `${sky3dDir}sun.glb` })
+    .then((m) => { m.scale = 5.2e5; m.show = false; scene.primitives.add(m); sun3D = m; })
+    .catch(() => {});
+  Cesium.Model.fromGltfAsync({ url: `${sky3dDir}moon.glb` })
+    .then((m) => { m.scale = 3.2e5; m.show = false; scene.primitives.add(m); moon3D = m; })
+    .catch(() => {});
+  // 光晕贴图（径向渐变，用于叠在 3D 球体外圈，承载月亮色调/亮度面板）
+  function makeHaloImage() {
+    const S = 128;
+    const cv = document.createElement('canvas');
+    cv.width = S;
+    cv.height = S;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createRadialGradient(S / 2, S / 2, S * 0.28, S / 2, S / 2, S * 0.5);
+    g.addColorStop(0, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.16)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+    return cv;
+  }
+  const haloImg = makeHaloImage();
+
   // 运行时程序化生成月面贴图（月海 + 环形山），避免额外静态资源
   function makeMoonImage() {
     const S = 256;
@@ -172,9 +200,9 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
   const moonBC = new Cesium.BillboardCollection({ scene });
   scene.primitives.add(moonBC);
   const moonBill = moonBC.add({
-    image: makeMoonImage(),
-    width: 120,
-    height: 120,
+    image: haloImg,          // v7: 月面用真 3D 模型, billboard 只是外圈光晕（承载色调/亮度）
+    width: 200,
+    height: 200,
     color: Cesium.Color.WHITE,
     show: false,
   });
@@ -400,13 +428,21 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
   }
 
   function applySunAndAtmosphere() {
-    // 太阳精灵：放在相机前方 5200 km 的太阳方向上（被地球/建筑遮挡时自然消失）
+    // v7: sunDir/moonDir 是 ENU 单位向量, 必须经相机处 ENU 框架旋转到 ECEF 再加相机位置
+    //     （此前直接加到 positionWC 是坐标系混用, 3D 模型化后位置错误暴露）
+    Cesium.Transforms.eastNorthUpToFixedFrame(camera.positionWC, undefined, scratch.camEnuM);
+    // 太阳模型：放在相机前方 5200 km 的太阳方向上（被地球/建筑遮挡时自然消失）
     const D = 5.2e6;
     Cesium.Cartesian3.multiplyByScalar(scratch.sunDir, D, scratch.sunPos);
+    Cesium.Matrix4.multiplyByPointAsVector(scratch.camEnuM, scratch.sunPos, scratch.sunPos);
     Cesium.Cartesian3.add(camera.positionWC, scratch.sunPos, scratch.sunPos);
     sunBill.position = scratch.sunPos;
     const showSun = effectsOn && sunEl > -3.0;
     sunBill.show = showSun;
+    if (sun3D) {
+      sun3D.show = showSun;
+      if (showSun) sun3D.modelMatrix = Cesium.Matrix4.fromTranslation(scratch.sunPos, sun3D.modelMatrix);
+    }
     if (showSun) {
       const warm = 1 - smooth(1.5, 16, sunEl); // 1 低角度 → 0 高角度
       const sr = 1.0;
@@ -416,8 +452,9 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
       sc.red = sr;
       sc.green = sg;
       sc.blue = sb;
-      sc.alpha = 0.94 * clamp(smooth(-3.0, 0.5, sunEl) * 1.0 + 0.08, 0, 1);
-      const size = 150 + 76 * warm;
+      // v7: billboard 降级为光晕, alpha 降低
+      sc.alpha = 0.38 * clamp(smooth(-3.0, 0.5, sunEl) * 1.0 + 0.08, 0, 1);
+      const size = 210 + 96 * warm;
       sunBill.width = size;
       sunBill.height = size;
       // 太阳在屏幕上的位置（供黄昏暖色霞光 CSS 叠加层跟随太阳）
@@ -438,13 +475,18 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     skyInfo.moonEl = moonEl;
     skyInfo.moonAz = moonAz;
 
-    // 月亮精灵：夜间（太阳落到地平线下）才出现，位置与月相同步；亮度/色调由面板控制
+    // 月亮模型：夜间（太阳落到地平线下）才出现，位置与月相同步；亮度/色调由面板控制
     const MD = 5.0e6;
     Cesium.Cartesian3.multiplyByScalar(scratch.moonDir, MD, scratch.moonPos);
+    Cesium.Matrix4.multiplyByPointAsVector(scratch.camEnuM, scratch.moonPos, scratch.moonPos);
     Cesium.Cartesian3.add(camera.positionWC, scratch.moonPos, scratch.moonPos);
     moonBill.position = scratch.moonPos;
     const showMoon = effectsOn && !inSpace && moonEl > -2.0 && sunEl < 2.0;
     moonBill.show = showMoon;
+    if (moon3D) {
+      moon3D.show = showMoon;
+      if (showMoon) moon3D.modelMatrix = Cesium.Matrix4.fromTranslation(scratch.moonPos, moon3D.modelMatrix);
+    }
     if (showMoon) {
       const mh = clamp(Math.sin(Cesium.Math.toRadians(moonEl)) * 0.65 + 0.5, 0.3, 1.0);
       const mb = 0.45 + 0.55 * clamp(moonStrength, 0, 2);
@@ -452,9 +494,9 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
         clamp(moonTint[0] * mb, 0, 1),
         clamp(moonTint[1] * mb, 0, 1),
         clamp(moonTint[2] * mb, 0, 1),
-        clamp(mh * (0.45 + 0.5 * clamp(moonStrength, 0, 1.6)), 0, 1)
+        clamp(mh * (0.45 + 0.5 * clamp(moonStrength, 0, 1.6)), 0, 1) * 0.42
       );
-      const msz = 88 + 58 * clamp(moonStrength, 0, 2) * (0.65 + 0.35 * mh) * (1 - 0.55 * clamp(sunEl / 6, 0, 1));
+      const msz = 190 + 130 * clamp(moonStrength, 0, 2) * (0.65 + 0.35 * mh) * (1 - 0.55 * clamp(sunEl / 6, 0, 1));
       moonBill.width = msz;
       moonBill.height = msz;
       const mw = Cesium.SceneTransforms.worldToWindowCoordinates(scene, scratch.moonPos, scratch.win);
@@ -643,6 +685,8 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
         if (scene.primitives.contains(moonBC)) scene.primitives.remove(moonBC);
         if (scene.primitives.contains(cloudBC)) scene.primitives.remove(cloudBC);
         if (scene.primitives.contains(birdBC)) scene.primitives.remove(birdBC);
+        if (sun3D && scene.primitives.contains(sun3D)) scene.primitives.remove(sun3D);
+        if (moon3D && scene.primitives.contains(moon3D)) scene.primitives.remove(moon3D);
       } catch (e) {
         /* ignore */
       }

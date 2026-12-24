@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="twin-scene" :class="[theme === 'day' ? 'is-day' : 'is-night', { 'is-space': spaceUi.inSpace }]">
+  <div ref="rootEl" class="twin-scene" :class="[theme === 'day' ? 'is-day' : 'is-night', { 'is-space': spaceUi.inSpace, 'is-cosmos': cosmosUi.active }]">
     <!-- 天空 / 夜空背景（Cesium 画布透明，由 CSS 提供背景） -->
     <div class="scene-backdrop"></div>
     <div
@@ -22,7 +22,7 @@
         <span class="title-tag">3D TILES 1.1</span>
       </div>
       <div class="title-sub">
-        OSM 真实地理坐标 + 卫星影像底图 · 四级 LOD · 69,908 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 1.7 万棵树 · 桥上动态车流 · 昼夜日照循环 / 云霞飞鸟 / 星空银河 · 夜景灯光 / 路灯 / 无人机巡航
+        OSM 真实地理坐标 + 卫星影像底图 · 四级 LOD · 69,908 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 1.7 万棵树 · 动态车流与空中航班 · 昼夜日照 / 云霞飞鸟 / 星空银河 · 10 类图层开关 / 天气奇观 / 月亮与速度调节 / 地月-太阳系-银河系宇宙尺度 · 夜景灯光 / 路灯 / 无人机巡航
       </div>
     </div>
 
@@ -147,18 +147,35 @@
             <i></i>
           </button>
         </div>
+        <div class="toggle-row plane-row">
+          <div class="toggle-text">
+            <span class="toggle-name">空中飞机</span>
+            <span class="toggle-sub">{{ planesOn ? planeCount + ' 架航班巡航' : '已停飞' }}</span>
+          </div>
+          <button
+            class="switch"
+            :class="{ on: planesOn }"
+            role="switch"
+            :aria-checked="planesOn"
+            aria-label="显示或隐藏空中飞机"
+            @click="setPlanes(!planesOn)"
+          >
+            <i></i>
+          </button>
+        </div>
       </div>
       <div class="hud legend-card">
-        <div><em class="sw-sat"></em>卫星影像底图</div>
-        <div><em class="sw-road"></em>沥青道路 / 标线</div>
-        <div><em style="background:#C63A2C"></em>跨江大桥</div>
-        <div><em style="background:#8A5BD9"></em>隧道</div>
-        <div><em style="background:#2C6D8C"></em>水系 / 驳岸</div>
-        <div><em style="background:#D3CDC1"></em>高架 / 立交</div>
-        <div><em style="background:#E5DCCB"></em>建筑</div>
-        <div><em style="background:#9DB9CD"></em>玻璃高层</div>
-        <div><em style="background:#F4C96A"></em>斜拉索 / 钢构</div>
-        <div><em style="background:#F2AE3C"></em>桥上车辆</div>
+        <div class="legend-title">图层 · 点击开关</div>
+        <button
+          v-for="it in LEGEND"
+          :key="it.id"
+          class="legend-item"
+          :class="[{ off: !layerOn(it) }, it.id === 'imagery' ? 'sw-sat' : '', it.id === 1 ? 'sw-road' : '']"
+          :title="it.id === 'imagery' ? '开关卫星影像底图' : '点击显示 / 隐藏该图层'"
+          @click="toggleLayer(it)"
+        >
+          <em :style="it.id === 'imagery' || it.id === 1 ? {} : { background: it.color }"></em>{{ it.name }}
+        </button>
       </div>
     </div>
 
@@ -194,6 +211,17 @@
           aria-label="一天中的时间"
           @input="onHourInput"
         />
+        <div class="tc-row"><span>轨迹速度</span><b>{{ speedLabel }}</b></div>
+        <input
+          class="tc-slider tc-slider-speed"
+          type="range"
+          min="0.03"
+          max="1.2"
+          step="0.01"
+          :value="cycleSpeed"
+          aria-label="太阳月亮轨迹速度"
+          @input="onSpeedInput"
+        />
         <div class="tc-actions">
           <div class="tc-cycle-text">
             <span class="toggle-name">日照循环</span>
@@ -209,6 +237,95 @@
           >
             <i></i>
           </button>
+        </div>
+      </div>
+      <div class="hud render-card">
+        <div class="bc-head">
+          <span class="time-dot" :class="{ sun: effectsOn && shadowsOn }"></span>
+          <span class="bc-name">渲染控制</span>
+          <span class="rc-tag">{{ !effectsOn ? '默认渲染' : shadowsOn ? '标准' : '无阴影' }}</span>
+        </div>
+        <div class="toggle-row slim">
+          <div class="toggle-text">
+            <span class="toggle-name">太阳阴影</span>
+            <span class="toggle-sub">{{ shadowsOn ? '建筑 / 桥梁投射实影' : '已关闭阴影 · 恢复无影渲染' }}</span>
+          </div>
+          <button class="switch" :class="{ on: shadowsOn && effectsOn }" role="switch" :aria-checked="shadowsOn && effectsOn" aria-label="开关太阳阴影" @click="setShadows(!shadowsOn)">
+            <i></i>
+          </button>
+        </div>
+        <div class="toggle-row slim">
+          <div class="toggle-text">
+            <span class="toggle-name">卫星底图瓦片</span>
+            <span class="toggle-sub">{{ basemapOn ? 'Esri 卫星影像底图' : '已关闭 · 仅三维模型' }}</span>
+          </div>
+          <button class="switch" :class="{ on: basemapOn }" role="switch" :aria-checked="basemapOn" aria-label="开关卫星底图瓦片" @click="setBasemap(!basemapOn)">
+            <i></i>
+          </button>
+        </div>
+        <div class="toggle-row slim">
+          <div class="toggle-text">
+            <span class="toggle-name">全部效果总开关</span>
+            <span class="toggle-sub">{{ effectsOn ? '夜景 / 云鸟 / 天气 / 阴影 已开启' : '全部特效已关闭 · 默认渲染' }}</span>
+          </div>
+          <button class="switch" :class="{ on: effectsOn }" role="switch" :aria-checked="effectsOn" aria-label="全部效果总开关" @click="setEffects(!effectsOn)">
+            <i></i>
+          </button>
+        </div>
+      </div>
+      <div class="hud moon-card">
+        <div class="bc-head">
+          <span class="time-dot moon" :class="{ on: theme === 'night' && effectsOn }"></span>
+          <span class="bc-name">月亮 · 亮度与色调</span>
+          <span class="tc-clock">{{ moonUi.el }}°</span>
+        </div>
+        <div class="tc-row"><span>月光亮度</span><b>{{ moonUi.strength.toFixed(2) }}×</b></div>
+        <input
+          class="tc-slider tc-slider-moon"
+          type="range"
+          min="0"
+          max="2"
+          step="0.05"
+          :value="moonUi.strength"
+          aria-label="月亮亮度"
+          @input="onMoonStrength"
+        />
+        <div class="chip-row">
+          <button
+            v-for="c in MOON_TINTS"
+            :key="c.id"
+            class="mini-chip tint-chip"
+            :class="{ active: moonUi.tint === c.id }"
+            :style="{ color: c.css }"
+            @click="setMoonTint(c)"
+          >{{ c.name }}</button>
+        </div>
+        <div class="tc-row"><span>月亮方位</span><b>{{ moonUi.az }}°</b></div>
+      </div>
+      <div class="hud wx-card">
+        <div class="bc-head">
+          <span class="time-dot wx" :class="{ on: weatherUi.weather !== 'clear' || weatherUi.event !== 'none' }"></span>
+          <span class="bc-name">天气 · 奇观场景</span>
+          <span class="rc-tag">{{ weatherUi.weatherName }}</span>
+        </div>
+        <div class="wx-grid">
+          <button
+            v-for="w in WEATHERS"
+            :key="w.id"
+            class="mini-chip"
+            :class="{ active: weatherUi.weather === w.id }"
+            @click="setWeather(w.id)"
+          >{{ w.name }}</button>
+        </div>
+        <div class="wx-sub">奇观事件</div>
+        <div class="wx-grid">
+          <button
+            v-for="e in EVENTS"
+            :key="e.id"
+            class="mini-chip event"
+            :class="{ active: weatherUi.event === e.id }"
+            @click="setWeatherEvent(e.id)"
+          >{{ e.name }}</button>
         </div>
       </div>
       <div class="hud stats-card">
@@ -266,6 +383,24 @@
       </div>
     </div>
 
+    <!-- 宇宙尺度 HUD -->
+    <div v-if="cosmosUi.active" class="cosmos-hud">
+      <div class="cosmos-head">
+        <span class="cosmos-dot"></span>
+        <span class="cosmos-title">宇宙尺度 · {{ cosmosUi.level }}</span>
+        <span class="cosmos-dist">{{ cosmosUi.dist }}</span>
+      </div>
+      <div class="cosmos-sub">{{ cosmosUi.era }} · 行星按开普勒轨道真实公转 · 当前 {{ cosmosUi.daysPerSec.toFixed(1) }} 天/秒（轨迹速度滑块可调）</div>
+      <div class="cosmos-btns">
+        <button class="mini-chip" :class="{ active: cosmosUi.preset === 'moon' }" @click="cosmosGo('moon')">地月系</button>
+        <button class="mini-chip" :class="{ active: cosmosUi.preset === 'inner' }" @click="cosmosGo('inner')">内太阳系</button>
+        <button class="mini-chip" :class="{ active: cosmosUi.preset === 'solar' }" @click="cosmosGo('solar')">太阳系</button>
+        <button class="mini-chip" :class="{ active: cosmosUi.preset === 'galaxy' }" @click="cosmosGo('galaxy')">银河系</button>
+        <button class="mini-chip back" @click="cosmosExit()">返回地球</button>
+      </div>
+      <div class="cosmos-tip">滚轮缩放：继续放大回到地球 · 缩小穿越太阳系直抵银河系（地球公转带来日出日落与四季）</div>
+    </div>
+
     <!-- 悬停桥名提示 -->
     <div
       v-if="hoverBridge || droneHover"
@@ -276,7 +411,7 @@
       <template v-else><b>无人机</b><span>点击聚焦 · 再点「起飞」</span></template>
     </div>
 
-    <div class="hud hint">左键旋转 · 右键平移 · 滚轮缩放（拉远看 3D 地球与银河）· 点击桥梁/无人机聚焦 ｜ 昼夜循环自动开灯 ｜ 数据 © OpenStreetMap contributors (ODbL)</div>
+    <div class="hud hint">左键旋转 · 右键平移 · 滚轮缩放（一路拉远：3D 地球 → 宇宙视角地月系 / 太阳系 / 银河系）· 点击桥梁/无人机聚焦 ｜ 昼夜循环自动开灯 · 天气与奇观 ｜ 数据 © OpenStreetMap contributors (ODbL)</div>
 
     <!-- 加载 / 失败提示 -->
     <div v-if="loading" class="loading-mask">
@@ -300,6 +435,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import * as Cesium from 'cesium';
 import client from '../api/client.js';
 import { createAtmosphere } from './twinAtmosphere.js';
+import { createWeather, WEATHERS, EVENTS } from './twinWeather.js';
+import { createCosmos } from './twinCosmos.js';
 
 const emit = defineEmits(['ready']);
 
@@ -313,6 +450,7 @@ const TILESET_URL = `${BASE}tiles/tileset.json`;
 const BRIDGE_INDEX_URL = `${BASE}tiles/scene_bridges.json`;
 const LAMPS_URL = `${BASE}tiles/lamps.json`;
 const DRONE_GLB = `${BASE}tiles/vehicles/drone.glb`;
+const PLANE_GLB = `${BASE}tiles/vehicles/plane.glb`;
 // 卫星影像底图（Esri World Imagery，OpenStreetMap 生态常用的高分影像瓦片源）
 const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 // 桥上车辆模型（scripts/make_vehicles.py 生成，单位为米；导出时已把车头旋转到 glTF +Z，匹配 Cesium 的 Z 向前约定）
@@ -359,6 +497,7 @@ const PRESETS = [
   { id: 'river', name: '黄浦江低空', eye: [1000, -6200, 420], tgt: [6400, 2800, 120] },
   { id: 'changjiang', name: '长江大桥', eye: [23300, 25600, 950], tgt: [25970, 23070, 60] },
   { id: 'space', name: '太空视角', space: true },
+  { id: 'cosmos', name: '宇宙视角', cosmos: true },
 ];
 const LOADS = [
   { id: 'l0', name: '仅 L0', sub: '水系 · 驳岸 · 高速骨架（配卫星底图）', sse: 600 },
@@ -375,6 +514,26 @@ const KIND_LABEL = {
   cable_ren: '斜拉桥 · 人字主塔',
   truss2: '钢桁架桥',
 };
+
+/* 图例 = 可点击图层开关：imagery=底图, 1..8=瓦片材质类别（COLOR_0.a 编码，着色器 discard）, vehicle=桥上车辆实体 */
+const LEGEND = [
+  { id: 'imagery', name: '卫星影像底图', color: '#4e9b6c' },
+  { id: 1, name: '沥青道路 / 标线', color: '#c9ced6' },
+  { id: 2, name: '跨江大桥', color: '#C63A2C' },
+  { id: 3, name: '隧道', color: '#8A5BD9' },
+  { id: 4, name: '水系 / 驳岸', color: '#2C6D8C' },
+  { id: 5, name: '高架 / 立交', color: '#D3CDC1' },
+  { id: 6, name: '建筑', color: '#E5DCCB' },
+  { id: 7, name: '玻璃高层', color: '#9DB9CD' },
+  { id: 8, name: '斜拉索 / 钢构', color: '#F4C96A' },
+  { id: 'vehicle', name: '桥上车辆', color: '#F2AE3C' },
+];
+const MOON_TINTS = [
+  { id: 'cool', name: '冷白', css: '#dbe9ff', rgb: [0.92, 0.96, 1.0] },
+  { id: 'warm', name: '暖金', css: '#ffd9a0', rgb: [1.0, 0.84, 0.62] },
+  { id: 'silver', name: '银蓝', css: '#a9c8ff', rgb: [0.66, 0.8, 1.0] },
+  { id: 'blood', name: '血色', css: '#ff8a75', rgb: [1.0, 0.45, 0.35] },
+];
 
 const rootEl = ref(null);
 const cesiumEl = ref(null);
@@ -398,6 +557,17 @@ const searchOpen = ref(false);
 const dbBridges = ref([]);
 const dbBridgeTotal = ref(0);
 const sunCycle = ref(true);
+const cycleSpeed = ref(0.18);
+const shadowsOn = ref(true);
+const basemapOn = ref(true);
+const effectsOn = ref(true);
+const layerMask = ref(0x1ff);
+const planesOn = ref(true);
+const planeCount = ref(0);
+const moonUi = reactive({ strength: 1.0, tint: 'cool', el: '–', az: '–' });
+const weatherUi = reactive({ weather: 'clear', weatherName: '晴朗', event: 'none', eventName: '无' });
+const cosmosUi = reactive({ active: false, level: '地月系', dist: '', era: '', daysPerSec: 4, preset: 'moon' });
+const speedLabel = computed(() => (cycleSpeed.value / 0.18).toFixed(1) + '×');
 const spaceUi = reactive({ inSpace: false });
 const timeUi = reactive({ hour: 14.4, label: '14:24', sunEl: '40', sunAz: '232' });
 const skyUi = reactive({ sunX: 50, sunY: 20, golden: 0 });
@@ -434,6 +604,13 @@ let droneHudT = 0;
 let droneDrag = null;
 let _invEnu = null;
 let atmosphere = null;
+let weather = null;
+let cosmos = null;
+let effectsSaved = null;
+let poolWarm = null;
+let poolLandmarks = [];
+let planeDS = null;
+let flights = [];
 
 /* ---------------- 日间 / 夜间外观参数 ---------------- */
 const THEME_CFG = {
@@ -457,12 +634,16 @@ const THEME_CFG = {
 
 function applyTheme() {
   if (!viewer) return;
-  const cfg = THEME_CFG[theme.value] || THEME_CFG.day;
+  const eff = effectsOn.value;
+  const t = eff ? theme.value : 'day';
+  const cfg = eff
+    ? THEME_CFG[t] || THEME_CFG.day
+    : { intensity: 1, color: [1, 1, 1], ibl: 1.0, bloom: false, imagery: { brightness: 1, contrast: 1, saturation: 1, gamma: 1, hue: 0 } };
   const scene = viewer.scene;
   // 光照强度/色温由 twinAtmosphere 按太阳高度与昼夜实时驱动
-  if (atmosphere) atmosphere.setTheme(theme.value);
+  if (atmosphere) atmosphere.setTheme(t);
   if (scene.postProcessStages && scene.postProcessStages.bloom) {
-    scene.postProcessStages.bloom.enabled = cfg.bloom;
+    scene.postProcessStages.bloom.enabled = eff && cfg.bloom;
   }
   // 卫星影像底图调色（ImageryLayer 独立于模型光照）
   if (imageryLayer && cfg.imagery) {
@@ -473,7 +654,7 @@ function applyTheme() {
     imageryLayer.hue = cfg.imagery.hue;
   }
   if (scene.globe) {
-    scene.globe.baseColor = Cesium.Color.fromCssColorString(theme.value === 'night' ? '#030b18' : '#0d2233');
+    scene.globe.baseColor = Cesium.Color.fromCssColorString(eff && t === 'night' ? '#030b18' : '#0d2233');
   }
   // 3D Tiles 的 PBR 模型同时受环境光（IBL）与场景平行光影响：夜间把 IBL 系数压低，城市才会真正入夜
   const fac = tileset && tileset.imageBasedLighting && tileset.imageBasedLighting.imageBasedLightingFactor;
@@ -481,7 +662,12 @@ function applyTheme() {
     fac.x = cfg.ibl;
     fac.y = cfg.ibl;
   }
-  if (nightShader) nightShader.setUniform('u_night', theme.value === 'night' ? 1.0 : 0.0);
+  if (nightShader) {
+    nightShader.setUniform('u_night', eff && t === 'night' ? 1.0 : 0.0);
+    nightShader.setUniform('u_fx', eff ? 1.0 : 0.0);
+    pushLayerMask();
+    applyMoonGlow();
+  }
   updateLampVisibility();
 }
 
@@ -511,6 +697,12 @@ function flyToSpace(duration = 2.8) {
 function goPreset(p) {
   activePreset.value = p.id;
   activeBridge.value = '';
+  if (p.cosmos) {
+    if (cosmos && cosmos.active) cosmos.exit(false);
+    enterCosmos();
+    return;
+  }
+  if (cosmos && cosmos.active) cosmos.exit(false);
   if (p.space) {
     flyToSpace();
     return;
@@ -525,6 +717,11 @@ function setLod(l) {
 }
 
 function setTheme(t) {
+  if (!effectsOn.value) {
+    // 总开关处于「默认渲染」时点击日/夜：先恢复效果再切换
+    setEffects(true).then(() => setTheme(t));
+    return;
+  }
   theme.value = t;
   if (atmosphere) {
     // 手动切换昼夜：暂停日照循环并跳到对应时刻（日间 15:24 / 夜间 21:36）
@@ -555,13 +752,17 @@ function onAtmosTime(h, el, az, sky) {
     skyUi.sunX = sky.sunX;
     skyUi.sunY = sky.sunY;
     skyUi.golden = sky.golden;
+    if (sky.moonEl != null) {
+      moonUi.el = Number(sky.moonEl).toFixed(0);
+      moonUi.az = Number(sky.moonAz || 0).toFixed(0);
+    }
   }
 }
 
 /* 黄昏暖色霞光：跟随太阳屏幕位置的径向渐变叠加（日间低太阳角自动增强，夜间关闭） */
 const skyFxStyle = computed(() => {
   const g = skyUi.golden;
-  if (theme.value !== 'day') return { opacity: 0 };
+  if (theme.value !== 'day' || !effectsOn.value || cosmosUi.active) return { opacity: 0 };
   const a = 0.10 + 0.80 * g;
   const x = skyUi.sunX.toFixed(1);
   const y = skyUi.sunY.toFixed(1);
@@ -578,7 +779,7 @@ function handleSpace(sp) {
   spaceUi.inSpace = !!sp;
   // 太空视角下地球始终以自然卫星色呈现（不受本地夜间压暗影响），返回地面后恢复主题调色
   if (!imageryLayer) return;
-  if (spaceUi.inSpace) {
+  if (spaceUi.inSpace && effectsOn.value) {
     imageryLayer.brightness = 1.03;
     imageryLayer.contrast = 1.05;
     imageryLayer.saturation = 1.06;
@@ -602,6 +803,342 @@ function onHourInput(e) {
     if (atmosphere) atmosphere.setCycle(false);
   }
   if (atmosphere) atmosphere.setHour(v);
+}
+
+/* ---------------- v6：图例图层开关 / 渲染控制 / 月亮 / 速度 / 天气 / 飞机 / 宇宙 ---------------- */
+function layerOn(it) {
+  if (it.id === 'imagery') return basemapOn.value;
+  if (it.id === 'vehicle') return vehiclesOn.value;
+  return !!(layerMask.value & (1 << (it.id - 1)));
+}
+function pushLayerMask() {
+  if (nightShader) nightShader.setUniform('u_layers', layerMask.value);
+}
+function toggleLayer(it) {
+  if (it.id === 'imagery') {
+    setBasemap(!basemapOn.value);
+    return;
+  }
+  if (it.id === 'vehicle') {
+    setVehicles(!vehiclesOn.value);
+    return;
+  }
+  layerMask.value ^= 1 << (it.id - 1);
+  pushLayerMask();
+}
+function setBasemap(on) {
+  basemapOn.value = !!on;
+  if (imageryLayer) imageryLayer.show = basemapOn.value;
+}
+function setShadows(on) {
+  shadowsOn.value = !!on;
+  if (viewer) viewer.scene.shadowMap.enabled = shadowsOn.value && effectsOn.value;
+}
+function setPlanes(on) {
+  planesOn.value = !!on;
+  if (planeDS) planeDS.show = planesOn.value;
+}
+function onSpeedInput(e) {
+  const v = Number(e.target.value);
+  if (!Number.isFinite(v)) return;
+  cycleSpeed.value = v;
+  if (atmosphere) atmosphere.setSpeed(v);
+}
+function applyMoonGlow() {
+  if (!nightShader) return;
+  const c = MOON_TINTS.find((x) => x.id === moonUi.tint) || MOON_TINTS[0];
+  const k = 0.030 * (0.25 + 0.75 * moonUi.strength) * (effectsOn.value ? 1 : 0);
+  nightShader.setUniform('u_moon', new Cesium.Cartesian3(c.rgb[0] * k, c.rgb[1] * k, c.rgb[2] * k));
+}
+function applyMoon() {
+  const c = MOON_TINTS.find((x) => x.id === moonUi.tint) || MOON_TINTS[0];
+  if (atmosphere) atmosphere.setMoon({ strength: moonUi.strength, color: c.rgb });
+  applyMoonGlow();
+}
+function onMoonStrength(e) {
+  const v = Number(e.target.value);
+  if (!Number.isFinite(v)) return;
+  moonUi.strength = v;
+  applyMoon();
+}
+function setMoonTint(c) {
+  moonUi.tint = c.id;
+  applyMoon();
+}
+/* 总效果开关：关闭 → 暂停日照、隐藏云/鸟/太阳/月亮、关阴影与 Bloom、关夜景着色器与光晕/光池、
+   底图恢复原色、关闭天气特效，整场景回到「无特效默认渲染」；重新打开时恢复之前的时刻与主题 */
+async function setEffects(on) {
+  const next = !!on;
+  if (next === effectsOn.value) return;
+  const scene = viewer ? viewer.scene : null;
+  if (next) {
+    effectsOn.value = true;
+    if (atmosphere) {
+      atmosphere.setEffects(true);
+      if (effectsSaved) {
+        sunCycle.value = effectsSaved.cycle;
+        atmosphere.setCycle(effectsSaved.cycle);
+        atmosphere.setHour(effectsSaved.hour);
+        effectsSaved = null;
+      }
+    }
+    if (weather) weather.setEnabled(true);
+    if (scene) scene.shadowMap.enabled = shadowsOn.value;
+    applyTheme();
+    return;
+  }
+  effectsOn.value = false;
+  if (weather) weather.setEnabled(false);
+  if (atmosphere) {
+    effectsSaved = { hour: atmosphere.hour, cycle: sunCycle.value, theme: theme.value };
+    sunCycle.value = false;
+    atmosphere.setCycle(false);
+    atmosphere.setEffects(false);
+    atmosphere.setHour(12.2);
+  }
+  theme.value = 'day';
+  if (scene) scene.shadowMap.enabled = false;
+  applyTheme();
+  if (atmosphere) atmosphere.setHour(12.2);
+  applyTheme();
+}
+function setWeather(id) {
+  if (!weather) return;
+  if (!effectsOn.value) setEffects(true);
+  weather.setWeather(id);
+  weatherUi.weather = id;
+  const w = WEATHERS.find((x) => x.id === id);
+  weatherUi.weatherName = w ? w.name : id;
+}
+function setWeatherEvent(id) {
+  if (!weather) return;
+  if (!effectsOn.value) setEffects(true);
+  weather.setEvent(id);
+  weatherUi.event = id;
+  const ev = EVENTS.find((x) => x.id === id);
+  weatherUi.eventName = ev ? ev.name : id;
+}
+function initWeather() {
+  if (!viewer || !rootEl.value) return;
+  weather = createWeather({
+    viewer,
+    enuToCart: (e, n, u) => enuToCart(e, n, u),
+    rootEl: rootEl.value,
+    skyBase: `${BASE}sky/`,
+    onCloudSpeed: (mul) => {
+      if (atmosphere) atmosphere.setCloudSpeedMul(mul);
+    },
+    onInfo: (st) => {
+      weatherUi.weather = st.weather;
+      weatherUi.event = st.event;
+      const w = WEATHERS.find((x) => x.id === st.weather);
+      weatherUi.weatherName = w ? w.name : st.weather;
+    },
+  });
+  window.__twinWeather = weather;
+}
+/* ---------------- 宇宙尺度 ---------------- */
+function handleCosmos(active, info) {
+  cosmosUi.active = active;
+  if (active && info) {
+    cosmosUi.level = info.level;
+    cosmosUi.dist = info.dist;
+    cosmosUi.era = info.era;
+    cosmosUi.daysPerSec = info.daysPerSec;
+  }
+}
+function initCosmos() {
+  if (!rootEl.value) return;
+  cosmos = createCosmos({
+    rootEl: rootEl.value,
+    skyBase: `${BASE}sky/`,
+    getSpeed: () => cycleSpeed.value,
+    onState: handleCosmos,
+    onExit: () => {
+      activePreset.value = 'space';
+      flyToSpace(1.1);
+    },
+  });
+  window.__twinCosmos = cosmos;
+}
+function enterCosmos(km) {
+  if (!cosmos || cosmos.active) return;
+  if (droneS.view) droneToggleView();
+  if (weatherUi.weather !== 'clear' || weatherUi.event !== 'none') {
+    // 宇宙尺度下天气叠加层无意义：暂时收起
+    weather.setWeather('clear');
+    weather.setEvent('none');
+    weatherUi.weather = 'clear';
+    weatherUi.weatherName = '晴朗';
+    weatherUi.event = 'none';
+  }
+  cosmosUi.preset = km ? '' : 'moon';
+  activePreset.value = 'cosmos';
+  activeBridge.value = '';
+  cosmos.enter(km || 4.6e5);
+}
+function cosmosExit() {
+  if (cosmos) cosmos.exit(true);
+}
+function cosmosGo(kind) {
+  const map = { moon: 4.6e5, inner: 4.2e8, solar: 6.5e9, galaxy: 5.4e17 };
+  if (!cosmos) return;
+  cosmosUi.preset = kind;
+  cosmos.zoomTo(map[kind] || map.moon);
+}
+function onCesiumWheel(e) {
+  if (!cosmos || cosmos.active) return;
+  if (!viewer || e.deltaY <= 0) return;
+  const h = viewer.camera.positionCartographic.height;
+  if (h > 2.9e7) enterCosmos();
+}
+/* ---------------- 空中航班 ---------------- */
+const FLIGHT_ROUTES = [
+  { cx: 2600, cy: 900, rx: 2100, ry: 1500, alt: 980, w: 0.045, ph: 0.0, scale: 2.3 },
+  { cx: 2600, cy: 900, rx: 2800, ry: 1900, alt: 1250, w: -0.035, ph: 2.1, scale: 2.6 },
+  { cx: 1000, cy: -1800, rx: 2600, ry: 1700, alt: 760, w: 0.052, ph: 1.1, scale: 2.2 },
+  { cx: 6200, cy: 3000, rx: 1900, ry: 1200, alt: 860, w: 0.055, ph: 3.4, scale: 2.2 },
+  { cx: 2500, cy: 1200, rx: 3200, ry: 2300, alt: 1520, w: 0.03, ph: 4.2, scale: 2.9 },
+  { cx: -2500, cy: -5200, rx: 2400, ry: 1500, alt: 820, w: 0.048, ph: 5.0, scale: 2.3 },
+];
+function flightState(f, t) {
+  const a = f.ph + t * f.w;
+  const e = f.cx + Math.cos(a) * f.rx;
+  const n = f.cy + Math.sin(a) * f.ry;
+  const tx = -Math.sin(a) * f.rx * f.w;
+  const ty = Math.cos(a) * f.ry * f.w;
+  const u = f.alt + Math.sin(a * 2 + f.ph) * 12;
+  return { e, n, u, tx, ty };
+}
+function initPlanes() {
+  if (!viewer || destroyed) return;
+  enuPlaneToCart(0, 0, 0);
+  planeDS = new Cesium.CustomDataSource('planes');
+  viewer.dataSources.add(planeDS);
+  flights = [];
+  for (let i = 0; i < FLIGHT_ROUTES.length; i += 1) {
+    const f = FLIGHT_ROUTES[i];
+    const entity = planeDS.entities.add({
+      name: 'twin-plane-' + i,
+      position: new Cesium.CallbackProperty(() => {
+        const st = flightState(f, performance.now() * 0.001);
+        return enuPlaneToCart(st.e, st.n, st.u, new Cesium.Cartesian3());
+      }, false),
+      orientation: new Cesium.CallbackProperty(() => {
+        const st = flightState(f, performance.now() * 0.001);
+        const p = enuPlaneToCart(st.e, st.n, st.u, new Cesium.Cartesian3());
+        // 实体模型 +X 指向 (sin h, cos h)：让机头（glTF +Z → 本地 +X）沿航线切线
+        const h = Math.atan2(st.tx, st.ty);
+        return Cesium.Transforms.headingPitchRollQuaternion(p, new Cesium.HeadingPitchRoll(h, 0, 0));
+      }, false),
+      model: new Cesium.ModelGraphics({
+        uri: PLANE_GLB,
+        scale: f.scale,
+        minimumPixelSize: 28,
+        maximumScale: 260,
+        shadows: Cesium.ShadowMode.DISABLED,
+      }),
+    });
+    flights.push({ entity });
+  }
+  planeCount.value = flights.length;
+  planeDS.show = planesOn.value;
+}
+/* ---------------- 夜间光池：路灯 / 地标灯光洒在路面的暖色光斑（照亮周围空间） ---------------- */
+function buildPoolGeometry(quads) {
+  const n = quads.length;
+  const pos = new Float64Array(n * 12);
+  const st = new Float32Array(n * 8);
+  const idx = new Uint32Array(n * 6);
+  const c = new Cesium.Cartesian3();
+  const uv = [0, 1, 1, 1, 1, 0, 0, 0];
+  for (let i = 0; i < n; i += 1) {
+    const q = quads[i];
+    const r = q.r;
+    const cs = [[q.e - r, q.n - r], [q.e + r, q.n - r], [q.e + r, q.n + r], [q.e - r, q.n + r]];
+    for (let k = 0; k < 4; k += 1) {
+      enuPlaneToCart(cs[k][0], cs[k][1], q.z, c);
+      const o = (i * 4 + k) * 3;
+      pos[o] = c.x;
+      pos[o + 1] = c.y;
+      pos[o + 2] = c.z;
+      st[(i * 4 + k) * 2] = uv[k * 2];
+      st[(i * 4 + k) * 2 + 1] = uv[k * 2 + 1];
+    }
+    const b = i * 4;
+    idx.set([b, b + 1, b + 2, b, b + 2, b + 3], i * 6);
+  }
+  return new Cesium.Geometry({
+    attributes: {
+      position: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.DOUBLE, componentsPerAttribute: 3, values: pos }),
+      st: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.FLOAT, componentsPerAttribute: 2, values: st }),
+    },
+    indices: idx,
+    primitiveType: Cesium.PrimitiveType.TRIANGLES,
+    boundingSphere: Cesium.BoundingSphere.fromVertices(pos),
+  });
+}
+function addPoolPrimitive(quads, imageUrl) {
+  if (!viewer || !quads.length) return null;
+  const geometry = buildPoolGeometry(quads);
+  const material = new Cesium.Material({ fabric: { type: 'Image', uniforms: { image: imageUrl } }, translucent: true });
+  const appearance = new Cesium.MaterialAppearance({ material: material, translucent: true, closed: false, flat: true, faceForward: true });
+  const prim = new Cesium.Primitive({
+    geometryInstances: new Cesium.GeometryInstance({ geometry: geometry }),
+    appearance: appearance,
+    asynchronous: false,
+    allowPicking: false,
+    releaseGeometryInstances: false,
+  });
+  prim.show = false;
+  viewer.scene.primitives.add(prim);
+  return prim;
+}
+function makePoolDataUrl(rgb) {
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 128;
+  const c = cv.getContext('2d');
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.95)`);
+  g.addColorStop(0.32, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.55)`);
+  g.addColorStop(0.68, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.16)`);
+  g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 128, 128);
+  return cv.toDataURL('image/png');
+}
+function initLightPools(arr) {
+  if (!viewer || destroyed) return;
+  try {
+    const road = [];
+    const bridge = [];
+    for (let i = 0; i < arr.length; i += 1) {
+      const L = arr[i];
+      const isBridge = L[4] === 1;
+      const z = L[2] - (isBridge ? 8.70 : 9.62) + 0.32;
+      (isBridge ? bridge : road).push({ e: L[0], n: L[1], z: z, r: isBridge ? 13.5 : 15.0 });
+    }
+    // 街灯与桥灯的光池合并为一个 Primitive（约 6 万个顶点，一次绘制）
+    poolWarm = addPoolPrimitive(road.concat(bridge), `${BASE}sky/lamp_pool.png`);
+    const LM_GLOW = [
+      { e: 2054.6, n: 1274.7, r: 150, rgb: [255, 80, 160] },
+      { e: 2630.3, n: 569.8, r: 195, rgb: [130, 190, 255] },
+      { e: 2790.9, n: 686.4, r: 175, rgb: [110, 160, 255] },
+      { e: 2638.4, n: 761.0, r: 145, rgb: [255, 205, 120] },
+    ];
+    poolLandmarks = LM_GLOW.map((g) => addPoolPrimitive([{ e: g.e, n: g.n, z: 3.0, r: g.r }], makePoolDataUrl(g.rgb)));
+  } catch (err) {
+    console.warn('[digital-twin] light pools failed', err && err.message);
+  }
+  updatePoolVisibility();
+}
+function updatePoolVisibility() {
+  const on = effectsOn.value && theme.value === 'night' && lampsOn.value;
+  if (poolWarm) poolWarm.show = on;
+  for (let i = 0; i < poolLandmarks.length; i += 1) {
+    if (poolLandmarks[i]) poolLandmarks[i].show = on;
+  }
 }
 
 /* ---------------- 桥梁聚焦 ---------------- */
@@ -974,7 +1511,8 @@ function initViewer() {
   if (scene.moon) scene.moon.show = false;
   // 真实天空大气 + 星空/云/鸟/太阳由 twinAtmosphere 接管；相机可一路拉远到太空看 3D 地球
   scene.screenSpaceCameraController.minimumZoomDistance = 12;
-  scene.screenSpaceCameraController.maximumZoomDistance = 60000000;
+  // 拉远到 3.6 万公里（太空视角）；继续向外滚轮即无缝进入「宇宙视角」（地月系 → 太阳系 → 银河系）
+  scene.screenSpaceCameraController.maximumZoomDistance = 36000000;
   // 太阳平行光投射建筑 / 道路 / 桥梁阴影（场景阴影贴图）
   scene.shadowMap.enabled = true;
   scene.shadowMap.softShadows = true;
@@ -1006,6 +1544,7 @@ function initViewer() {
   preRenderHandler = () => {
     const nowMs = performance.now();
     if (atmosphere) atmosphere.tick();
+    if (weather) weather.tick();
     if (traffic.length && trafficShown) stepTraffic(nowMs);
     if (nightShader) nightShader.setUniform('u_time', nowMs * 0.001);
     stepDrone(nowMs);
@@ -1066,6 +1605,12 @@ function initViewer() {
   };
   window.__twinSearch = { run: runSearch, choose: chooseSearch, kw: searchKw, results: searchResults };
   window.__twinLamps = () => ({ count: lampCount.value, shown: lampShown, total: lampCollection ? lampCollection.length : 0 });
+  window.__twinFx = () => ({
+    effects: effectsOn.value, shadows: shadowsOn.value, basemap: basemapOn.value, layers: layerMask.value,
+    speed: cycleSpeed.value, moon: { strength: moonUi.strength, tint: moonUi.tint, el: moonUi.el, az: moonUi.az },
+    weather: { ...weatherUi }, planes: planesOn.value, planeCount: planeCount.value, pool: !!(poolWarm && poolWarm.show),
+  });
+  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi };
 }
 
 function loadTileset() {
@@ -1156,7 +1701,14 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
   vec4 c0 = fsInput.attributes.color_0;
   vec3 inv = max(c0.rgb, vec3(0.08));
   material.diffuse = material.diffuse / inv;
-  if (u_night < 0.5) {
+  // 图层开关：COLOR_0.a = 图层号 / 100（0 = 始终显示）
+  float lid = floor(c0.a * 100.0 + 0.5);
+  if (lid >= 1.5 && lid <= 8.5) {
+    if (mod(floor(u_layers / pow(2.0, lid - 1.0)), 2.0) < 0.5) {
+      discard;
+    }
+  }
+  if (u_fx < 0.5) {
     return;
   }
   float cls = c0.r;
@@ -1164,6 +1716,8 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
   float sub = c0.b;
   float tm = u_time;
   vec3 em = vec3(0.0);
+  vec3 p = fsInput.attributes.positionMC; // glTF 模型坐标：p.y = 高度，p.xz = 水平面
+  vec3 alb = max(material.diffuse, vec3(0.02));
   if (cls < 0.22) {
     // 窗格：住宅/办公/老楼。按「楼层 + 窗格」双随机：整层点亮 + 单窗零散，整体偏暖、低饱和，避免整片 LED 墙
     vec2 cuv = fsInput.attributes.texCoord_0 * 4.0;
@@ -1195,11 +1749,9 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     float lit;
     float bright;
     if (office > 0.5) {
-      // 办公：约 1/4 楼层整层亮灯，其余楼层仅零星加班窗
       lit = max(floorOn * step(0.05, h1), step(0.95, h1));
       bright = mix(0.55, 1.0, h2);
     } else {
-      // 住宅/老楼：窗格独立开关，但受楼层亮灯概率调制（同层多户同步）
       float p = clamp(litRatio * bLit * (0.45 + 0.95 * fl), 0.0, 0.95);
       lit = step(1.0 - p, h1);
       bright = mix(0.50, 1.0, h2);
@@ -1222,33 +1774,52 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     em = tint * glassMask * litFloor * (0.28 + 0.42 * h2) * (0.40 + 0.70 * f.y) * 0.66;
     em += vec3(0.012, 0.020, 0.034) * glassMask;
   } else if (cls < 0.52) {
-    vec3 p = fsInput.attributes.positionMC;
-    vec3 alb = max(material.diffuse, vec3(0.02));
     if (sub < 0.18) {
-      // 上海中心：螺旋上升的冷白灯带 + 顶部冠部更亮
-      float spiral = sin(p.z * 0.11 + (p.x + p.y) * 0.16);
-      float band = 0.48 + 0.52 * smoothstep(-0.35, 0.85, spiral);
-      float top = 0.60 + 0.60 * smoothstep(360.0, 650.0, p.z);
-      em = mix(alb, vec3(0.68, 0.84, 1.0), 0.56) * band * top * 0.68;
+      // 上海中心：扭转玻璃幕墙（竖向铝制竖梃 + 层间带）+ 夜间螺旋冷白灯带
+      float ang = atan(p.z, p.x);
+      float h = p.y;
+      float finU = ang * 6.0 + h * 0.0046;
+      float fin = smoothstep(0.84, 0.97, abs(fract(finU) - 0.5) * 2.0);
+      float fl = smoothstep(0.90, 0.985, abs(fract(h * 0.044) - 0.5) * 2.0);
+      material.diffuse = mix(alb, vec3(0.78, 0.86, 0.95), 0.38 * fin + 0.10 * fl);
+      material.diffuse *= 0.84 + 0.16 * sin(h * 0.13 + ang * 2.0);
+      float spiral = sin(h * 0.016 + ang * 2.0);
+      float band = 0.40 + 0.60 * smoothstep(-0.45, 0.85, spiral);
+      float top = 0.50 + 0.70 * smoothstep(380.0, 630.0, h);
+      em = mix(vec3(0.10, 0.22, 0.46), vec3(0.52, 0.74, 1.0), 0.35 + 0.45 * band) * (0.22 + 0.20 * band);
+      em += vec3(0.78, 0.89, 1.0) * fin * 0.62 * (0.50 + 0.50 * smoothstep(120.0, 520.0, h));
+      em += vec3(0.36, 0.56, 0.86) * fl * 0.35;
+      em *= top;
     } else if (sub < 0.28) {
-      // 环球金融中心：竖向铝框灯带 + 蓝色玻璃微光
-      float fin = 0.62 + 0.38 * smoothstep(-0.35, 0.8, sin((p.x * 0.9 - p.y * 0.7) * 0.55));
-      float top = 0.66 + 0.52 * smoothstep(360.0, 500.0, p.z);
-      em = mix(alb, vec3(0.64, 0.82, 1.0), 0.54) * fin * top * 0.72;
+      // 环球金融中心：竖向铝框 + 蓝色玻璃 + 顶部开口光环
+      float ang = atan(p.z, p.x);
+      float h = p.y;
+      float fin = smoothstep(0.82, 0.96, abs(fract(ang * 3.8197) - 0.5) * 2.0);
+      float fl = smoothstep(0.88, 0.98, abs(fract(h * 0.22) - 0.5) * 2.0);
+      material.diffuse = mix(alb, vec3(0.80, 0.84, 0.90), 0.40 * fin + 0.14 * fl);
+      material.diffuse *= 0.90 + 0.10 * sin(h * 0.19);
+      float top = 0.55 + 0.60 * smoothstep(300.0, 492.0, h);
+      em = mix(vec3(0.06, 0.18, 0.42), vec3(0.36, 0.64, 1.0), 0.35 + 0.45 * smoothstep(120.0, 420.0, h)) * (0.20 + 0.16 * (1.0 - fin));
+      em += vec3(0.62, 0.84, 1.0) * fin * 0.62 * top;
+      em += vec3(0.30, 0.52, 0.86) * fl * 0.32;
     } else if (sub < 0.38) {
-      // 金茂大厦：金色层间泛光
-      float band = 0.46 + 0.54 * smoothstep(-0.25, 0.85, sin(p.z * 0.36 + (p.x + p.y) * 0.05));
-      em = mix(alb, vec3(1.0, 0.76, 0.42), 0.66) * (0.62 + 0.38 * band) * 0.62;
+      // 金茂大厦：金色层间灯带 + 竖向金色棱线
+      float ang = atan(p.z, p.x);
+      float h = p.y;
+      float band = smoothstep(0.78, 0.96, abs(fract(h * 0.235) - 0.5) * 2.0);
+      float rib = smoothstep(0.84, 0.97, abs(fract(ang * 2.5465) - 0.5) * 2.0);
+      material.diffuse = mix(alb, vec3(0.80, 0.68, 0.46), 0.34 * band + 0.24 * rib);
+      float top = 0.60 + 0.55 * smoothstep(280.0, 420.0, h);
+      em = vec3(1.0, 0.70, 0.34) * (0.16 + 0.40 * band + 0.22 * rib) * top;
+      em += vec3(0.55, 0.36, 0.14) * 0.30;
     } else if (sub < 0.415) {
       // 东方明珠球体：玫红呼吸灯（按球面纬度做轻微明暗，避免整球死白）
-      float pulse = 0.86 + 0.14 * sin(tm * 0.9 + p.z * 0.012);
-      float shade = 0.74 + 0.26 * smoothstep(-0.8, 0.8, sin(p.z * 0.14));
+      float pulse = 0.86 + 0.14 * sin(tm * 0.9 + p.y * 0.012);
+      float shade = 0.74 + 0.26 * smoothstep(-0.8, 0.8, sin(p.y * 0.14));
       em = mix(alb, vec3(1.0, 0.27, 0.54), 0.74) * pulse * shade * 0.86;
     } else if (sub < 0.425) {
-      // 东方明珠钢环 / 天线：冷白
       em = alb * vec3(0.82, 0.90, 1.0) * 0.72;
     } else if (sub < 0.435) {
-      // 东方明珠三根筒体与基座：暖白泛光
       em = mix(alb, vec3(0.92, 0.82, 0.92), 0.42) * 0.52;
     } else if (sub < 0.445) {
       em = alb * vec3(1.0, 0.88, 0.72) * 0.60;
@@ -1264,13 +1835,12 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       em = alb * vec3(0.78, 0.84, 0.95) * 0.24;
     }
   } else if (cls < 0.70) {
-    vec3 alb = max(material.diffuse, vec3(0.05));
     em = alb * vec3(1.0, 0.83, 0.58) * 4.2;
   } else if (cls < 0.90) {
     float blink = 0.35 + 0.65 * step(0.0, sin(tm * 2.4 + seed * 6.283));
     em = vec3(1.0, 0.10, 0.05) * blink * 3.0;
   }
-  material.emissive = em;
+  material.emissive = em + material.diffuse * u_moon;
 }
 `;
 
@@ -1279,6 +1849,9 @@ function buildNightShader() {
     uniforms: {
       u_night: { type: Cesium.UniformType.FLOAT, value: 0.0 },
       u_time: { type: Cesium.UniformType.FLOAT, value: 0.0 },
+      u_fx: { type: Cesium.UniformType.FLOAT, value: 1.0 },
+      u_layers: { type: Cesium.UniformType.FLOAT, value: 511.0 },
+      u_moon: { type: Cesium.UniformType.VEC3, value: new Cesium.Cartesian3(0.03, 0.033, 0.04) },
     },
     fragmentShaderText: NIGHT_FS,
   });
@@ -1302,8 +1875,9 @@ function makeGlowCanvas() {
 }
 
 function updateLampVisibility() {
-  if (lampCollection) lampCollection.show = theme.value === 'night' && lampsOn.value;
+  if (lampCollection) lampCollection.show = effectsOn.value && theme.value === 'night' && lampsOn.value;
   lampShown = !!(lampCollection && lampCollection.show);
+  updatePoolVisibility();
 }
 
 function setLamps(on) {
@@ -1345,6 +1919,7 @@ function initLamps() {
       }
       lampCount.value = arr.length;
       updateLampVisibility();
+      initLightPools(arr);
     })
     .catch((err) => console.warn('[digital-twin] lamps load failed', err && err.message));
 }
@@ -1875,7 +2450,11 @@ onMounted(() => {
   loadDbBridges();
   initLamps();
   initDrone();
+  initWeather();
+  initCosmos();
+  initPlanes();
   loadTileset();
+  if (rootEl.value) rootEl.value.addEventListener('wheel', onCesiumWheel, { passive: true });
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('mousemove', onDragMove);
@@ -1896,6 +2475,25 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('mousemove', onDragMove);
   window.removeEventListener('mouseup', onDragUp);
+  if (rootEl.value) rootEl.value.removeEventListener('wheel', onCesiumWheel);
+  if (weather) {
+    try {
+      weather.dispose();
+    } catch (e) {
+      /* ignore */
+    }
+    weather = null;
+  }
+  if (cosmos) {
+    try {
+      cosmos.dispose();
+    } catch (e) {
+      /* ignore */
+    }
+    cosmos = null;
+  }
+  planeDS = null;
+  flights = [];
   droneKeysClear();
   droneS.active = false;
   droneS.view = false;
@@ -3180,4 +3778,262 @@ onBeforeUnmount(() => {
     display: none;
   }
 }
+
+/* ===================== v6：图例开关 / 渲染 / 月亮 / 天气 / 宇宙 ===================== */
+.legend-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 6px;
+  padding: 8px 9px 8px 11px;
+}
+.legend-card .legend-title {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  color: var(--dim);
+  margin-bottom: 3px;
+}
+.legend-card .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 3px;
+  margin: 0 -3px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #c9dcef;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease, color 0.15s ease;
+}
+.legend-card .legend-item:hover {
+  background: rgba(56, 189, 248, 0.14);
+  color: #fff;
+}
+.legend-card .legend-item em {
+  width: 13px;
+  height: 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.legend-card .legend-item.sw-sat em {
+  height: 9px;
+  background: linear-gradient(135deg, #3f6b4a 0%, #4d7d55 28%, #8fa3b5 50%, #2f5f86 64%, #7d8b6a 100%);
+}
+.legend-card .legend-item.sw-road em {
+  height: 9px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 5px, rgba(240, 240, 236, 0.9) 5px 8px), #2e3136;
+}
+.legend-card .legend-item.off {
+  color: rgba(138, 164, 191, 0.55);
+  text-decoration: line-through;
+}
+.legend-card .legend-item.off em {
+  opacity: 0.22;
+  filter: grayscale(0.8);
+  transform: scaleY(0.55);
+}
+.plane-row {
+  margin-top: 5px;
+}
+.toggle-row.slim {
+  padding: 5px 8px;
+  margin-top: 5px;
+}
+.render-card,
+.moon-card,
+.wx-card {
+  padding: 10px 12px 10px;
+  flex-shrink: 0;
+}
+.rc-tag {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #a9d8f5;
+  background: rgba(56, 189, 248, 0.10);
+  white-space: nowrap;
+}
+.time-dot.moon {
+  background: #b9c9e6;
+  box-shadow: 0 0 8px rgba(190, 215, 255, 0.6);
+}
+.time-dot.moon.on {
+  background: #f4f1e2;
+  box-shadow: 0 0 12px rgba(235, 240, 255, 0.95);
+}
+.time-dot.wx {
+  background: #7d93ad;
+  box-shadow: 0 0 6px rgba(120, 160, 200, 0.5);
+}
+.time-dot.wx.on {
+  background: #6fd3ff;
+  box-shadow: 0 0 10px rgba(90, 200, 255, 0.9);
+}
+.tc-slider-speed {
+  margin: 8px 0 6px;
+  background: linear-gradient(90deg, #1c2f52 0%, #3f6fa8 40%, #38bdf8 75%, #a5f3fc 100%);
+}
+.tc-slider-moon {
+  margin: 8px 0 6px;
+  background: linear-gradient(90deg, #101826 0%, #3b4d68 35%, #c9d8f2 75%, #ffffff 100%);
+}
+.chip-row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 2px 0 4px;
+}
+.mini-chip {
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  background: rgba(18, 40, 66, 0.55);
+  color: #cfe2f5;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.mini-chip:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(28, 70, 108, 0.72);
+  color: #fff;
+}
+.mini-chip.active {
+  border-color: var(--acc);
+  background: rgba(56, 189, 248, 0.28);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.28);
+}
+.tint-chip {
+  flex: 1;
+  padding: 4px 2px;
+  font-weight: 600;
+}
+.tint-chip.active {
+  border-color: currentColor;
+  background: rgba(255, 255, 255, 0.10);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.18);
+}
+.wx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 4px;
+}
+.wx-grid .mini-chip {
+  padding: 4px 2px;
+}
+.wx-grid .mini-chip.event {
+  border-color: rgba(244, 201, 106, 0.26);
+}
+.wx-grid .mini-chip.event.active {
+  border-color: #f4c96a;
+  background: rgba(244, 201, 106, 0.26);
+  box-shadow: 0 0 8px rgba(244, 201, 106, 0.30);
+}
+.wx-sub {
+  margin-top: 7px;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: var(--dim);
+}
+.is-cosmos .twin-canvas,
+.is-cosmos .scene-tint,
+.is-cosmos .sky-fx {
+  opacity: 0;
+  visibility: hidden;
+}
+.is-cosmos .scene-backdrop {
+  background: #01030a !important;
+}
+.cosmos-hud {
+  position: absolute;
+  z-index: 9;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: min(760px, calc(100% - 80px));
+  padding: 10px 16px 9px;
+  border-radius: 14px;
+  background: rgba(5, 12, 26, 0.84);
+  border: 1px solid rgba(120, 170, 255, 0.34);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 24px rgba(60, 120, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.cosmos-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cosmos-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #8fbcff 55%, #2d5bd0);
+  box-shadow: 0 0 10px rgba(120, 170, 255, 0.9);
+}
+.cosmos-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #f2f7ff;
+}
+.cosmos-dist {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  color: #9fd2ff;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 170, 255, 0.35);
+  background: rgba(60, 110, 220, 0.18);
+}
+.cosmos-sub {
+  font-size: 11px;
+  color: #a8bcd8;
+  text-align: center;
+  line-height: 1.5;
+}
+.cosmos-btns {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.cosmos-btns .mini-chip {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.cosmos-btns .mini-chip.back {
+  border-color: rgba(244, 201, 106, 0.5);
+  color: #ffe7b0;
+}
+.cosmos-tip {
+  font-size: 10px;
+  color: #7f93ae;
+  text-align: center;
+}
+@media (max-width: 1100px) {
+  .title-sub {
+    display: none;
+  }
+}
+
 </style>

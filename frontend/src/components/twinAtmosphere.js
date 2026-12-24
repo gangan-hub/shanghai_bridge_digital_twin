@@ -14,7 +14,7 @@ const LON0 = 121.4737;
 const LAT0 = 31.2304;
 // 上海本地时间 -> UTC 毫秒（以 2026-09-23 秋分为基准日，日出约 05:50、日落约 17:50）
 const BASE_UTC_MS = Date.UTC(2026, 8, 23, 0, 0, 0);
-const HOURS_PER_SEC = 0.18; // 日照循环速度：约 133 s 走完一天
+const DEFAULT_HOURS_PER_SEC = 0.18; // 默认日照循环速度：约 133 s 走完一天（可由界面速度滑块调节）
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => {
@@ -48,12 +48,25 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     win: new Cesium.Cartesian2(),
     win2: new Cesium.Cartesian2(),
     enuDir: new Cesium.Cartesian3(),
+    moonI: new Cesium.Cartesian3(),
+    moonF: new Cesium.Cartesian3(),
+    moonDir: new Cesium.Cartesian3(),
+    moonPos: new Cesium.Cartesian3(),
   };
+  // 月球方向默认指向天顶对面（computeSun 每秒刷新）
+  scratch.moonDir = Cesium.Cartesian3.clone(Cesium.Cartesian3.UNIT_Z, scratch.moonDir);
   const enuFrame = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(LON0, LAT0, 0));
   Cesium.Matrix4.getMatrix3(enuFrame, scratch.m3b); // columns: east, north, up
 
   let hour = 14.4;
+  let hoursPerSec = DEFAULT_HOURS_PER_SEC;
   let cycleOn = true;
+  let effectsOn = true;
+  let cloudSpeedMul = 1;
+  let moonStrength = 1.0;
+  let moonTint = [0.92, 0.96, 1.0];
+  let moonEl = -20;
+  let moonAz = 0;
   let theme = 'day';
   let sunEl = 50;
   let sunAz = 180;
@@ -63,7 +76,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
   let flapT = 0;
   let flapFrame = 0;
   let lastSpaceCheck = 0;
-  let skyInfo = { sunX: 50, sunY: 20, golden: 0, sunFront: false };
+  let skyInfo = { sunX: 50, sunY: 20, golden: 0, sunFront: false, moonX: -99, moonY: -99, moonEl: -20, moonAz: 0, moonFront: false };
 
   /* ------------------------------ skybox & sun ------------------------------ */
   if (scene.skyBox && scene.skyBox.show === false) {
@@ -102,6 +115,68 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     height: 168,
     color: Cesium.Color.WHITE,
     disableDepthTestDistance: 0,
+  });
+
+  // 运行时程序化生成月面贴图（月海 + 环形山），避免额外静态资源
+  function makeMoonImage() {
+    const S = 256;
+    const cv = document.createElement('canvas');
+    cv.width = S;
+    cv.height = S;
+    const ctx = cv.getContext('2d');
+    const c = S / 2;
+    const R = S * 0.46;
+    const g = ctx.createRadialGradient(c - R * 0.26, c - R * 0.3, R * 0.08, c, c, R);
+    g.addColorStop(0, '#fbfaf4');
+    g.addColorStop(0.55, '#dedbd2');
+    g.addColorStop(0.86, '#b7b4ac');
+    g.addColorStop(1, '#8f8d88');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(c, c, R, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+    const r2 = rng(777);
+    for (let i = 0; i < 9; i += 1) {
+      const mx = c + (r2() - 0.5) * R * 1.2;
+      const my = c + (r2() - 0.5) * R * 1.2;
+      const mr = R * (0.16 + r2() * 0.2);
+      const mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr);
+      mg.addColorStop(0, 'rgba(105,108,120,0.52)');
+      mg.addColorStop(1, 'rgba(105,108,120,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 75; i += 1) {
+      const a = r2() * Math.PI * 2;
+      const rr = Math.sqrt(r2()) * R * 0.92;
+      const x = c + Math.cos(a) * rr;
+      const y = c + Math.sin(a) * rr;
+      const cr = R * (0.018 + r2() * 0.065);
+      ctx.fillStyle = `rgba(88,90,98,${(0.16 + r2() * 0.2).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, cr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,250,0.26)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x - cr * 0.15, y - cr * 0.15, cr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return cv.toDataURL('image/png');
+  }
+  const moonBC = new Cesium.BillboardCollection({ scene });
+  scene.primitives.add(moonBC);
+  const moonBill = moonBC.add({
+    image: makeMoonImage(),
+    width: 120,
+    height: 120,
+    color: Cesium.Color.WHITE,
+    show: false,
   });
 
   /* --------------------------------- clouds --------------------------------- */
@@ -151,7 +226,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
   }
   const cloudColor = new Cesium.Color(1, 1, 1, 0.9);
   function updateClouds(dt) {
-    const showClouds = !inSpace && sunEl > -7.5;
+    const showClouds = effectsOn && !inSpace && sunEl > -7.5;
     cloudBC.show = showClouds;
     if (!showClouds) return;
     // 颜色随太阳高度：正午纯白 → 低角度暖粉橙 → 日落后转暗蓝灰
@@ -178,8 +253,8 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     // 漂移（每帧更新位置）
     for (let i = 0; i < clouds.length; i += 1) {
       const cl = clouds[i];
-      cl.e += cl.vx * dt;
-      cl.n += cl.vn * dt;
+      cl.e += cl.vx * dt * cloudSpeedMul;
+      cl.n += cl.vn * dt * cloudSpeedMul;
       // 绕云场中心越界回卷
       const dx = cl.e - CLOUD_C.e;
       const dn = cl.n - CLOUD_C.n;
@@ -245,7 +320,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     }
   }
   function updateBirds(dt) {
-    const showBirds = !inSpace && sunEl > 0.5;
+    const showBirds = effectsOn && !inSpace && sunEl > 0.5;
     birdBC.show = showBirds;
     if (!showBirds) return;
     flapT += dt;
@@ -310,6 +385,18 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     const up = R[6] * sx + R[7] * sy + R[8] * sz;
     sunEl = Cesium.Math.toDegrees(Math.asin(clamp(up, -1, 1)));
     sunAz = (Cesium.Math.toDegrees(Math.atan2(east, north)) + 360) % 360;
+    // 月球方向：Simon1994 月球星历（地心惯性系）与太阳共用同一惯性->固定旋转矩阵
+    const moonI = Cesium.Simon1994PlanetaryPositions.computeMoonPositionInEarthInertialFrame(scratch.time, scratch.moonI);
+    Cesium.Matrix3.multiplyByVector(rot, moonI, scratch.moonF);
+    Cesium.Cartesian3.normalize(scratch.moonF, scratch.moonDir);
+    const mx = scratch.moonDir.x;
+    const my = scratch.moonDir.y;
+    const mz = scratch.moonDir.z;
+    const me = R[0] * mx + R[1] * my + R[2] * mz;
+    const mn = R[3] * mx + R[4] * my + R[5] * mz;
+    const mu = R[6] * mx + R[7] * my + R[8] * mz;
+    moonEl = Cesium.Math.toDegrees(Math.asin(clamp(mu, -1, 1)));
+    moonAz = (Cesium.Math.toDegrees(Math.atan2(me, mn)) + 360) % 360;
   }
 
   function applySunAndAtmosphere() {
@@ -318,7 +405,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     Cesium.Cartesian3.multiplyByScalar(scratch.sunDir, D, scratch.sunPos);
     Cesium.Cartesian3.add(camera.positionWC, scratch.sunPos, scratch.sunPos);
     sunBill.position = scratch.sunPos;
-    const showSun = sunEl > -3.0;
+    const showSun = effectsOn && sunEl > -3.0;
     sunBill.show = showSun;
     if (showSun) {
       const warm = 1 - smooth(1.5, 16, sunEl); // 1 低角度 → 0 高角度
@@ -348,15 +435,51 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
       skyInfo.sunFront = false;
     }
     skyInfo.golden = clamp(1 - smooth(1.0, 16.0, sunEl), 0, 1);
+    skyInfo.moonEl = moonEl;
+    skyInfo.moonAz = moonAz;
 
-    // 平行光：白天太阳色温/强度随高度变化，夜间切换为冷色月光补光
+    // 月亮精灵：夜间（太阳落到地平线下）才出现，位置与月相同步；亮度/色调由面板控制
+    const MD = 5.0e6;
+    Cesium.Cartesian3.multiplyByScalar(scratch.moonDir, MD, scratch.moonPos);
+    Cesium.Cartesian3.add(camera.positionWC, scratch.moonPos, scratch.moonPos);
+    moonBill.position = scratch.moonPos;
+    const showMoon = effectsOn && !inSpace && moonEl > -2.0 && sunEl < 2.0;
+    moonBill.show = showMoon;
+    if (showMoon) {
+      const mh = clamp(Math.sin(Cesium.Math.toRadians(moonEl)) * 0.65 + 0.5, 0.3, 1.0);
+      const mb = 0.45 + 0.55 * clamp(moonStrength, 0, 2);
+      moonBill.color = new Cesium.Color(
+        clamp(moonTint[0] * mb, 0, 1),
+        clamp(moonTint[1] * mb, 0, 1),
+        clamp(moonTint[2] * mb, 0, 1),
+        clamp(mh * (0.45 + 0.5 * clamp(moonStrength, 0, 1.6)), 0, 1)
+      );
+      const msz = 88 + 58 * clamp(moonStrength, 0, 2) * (0.65 + 0.35 * mh) * (1 - 0.55 * clamp(sunEl / 6, 0, 1));
+      moonBill.width = msz;
+      moonBill.height = msz;
+      const mw = Cesium.SceneTransforms.worldToWindowCoordinates(scene, scratch.moonPos, scratch.win);
+      if (mw) {
+        const cw = scene.canvas.clientWidth || 1;
+        const ch = scene.canvas.clientHeight || 1;
+        skyInfo.moonX = clamp((mw.x / cw) * 100, -25, 125);
+        skyInfo.moonY = clamp((mw.y / ch) * 100, -25, 125);
+        skyInfo.moonFront = true;
+      } else {
+        skyInfo.moonFront = false;
+      }
+    } else {
+      skyInfo.moonFront = false;
+    }
+
+    // 平行光：白天太阳色温/强度随高度变化，夜间按「月亮亮度/色调」补光
     const light = scene.light;
     if (light && light.color) {
       if (theme === 'night') {
-        light.intensity = 0.15;
-        light.color.red = 0.55;
-        light.color.green = 0.68;
-        light.color.blue = 1.0;
+        const ms = clamp(moonStrength, 0, 2);
+        light.intensity = 0.07 + 0.17 * ms;
+        light.color.red = clamp(moonTint[0], 0, 1);
+        light.color.green = clamp(moonTint[1], 0, 1);
+        light.color.blue = clamp(moonTint[2], 0, 1);
       } else {
         const dayF = smooth(-5, 7, sunEl);
         const high = smooth(5, 26, sunEl);
@@ -434,6 +557,18 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     get hour() {
       return hour;
     },
+    get hoursPerSec() {
+      return hoursPerSec;
+    },
+    get moonEl() {
+      return moonEl;
+    },
+    get moonAz() {
+      return moonAz;
+    },
+    get sky() {
+      return skyInfo;
+    },
     get sunEl() {
       return sunEl;
     },
@@ -453,6 +588,21 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     setCycle(on) {
       cycleOn = !!on;
     },
+    setSpeed(v) {
+      hoursPerSec = clamp(Number(v) || DEFAULT_HOURS_PER_SEC, 0.01, 3.0);
+    },
+    setMoon(opt) {
+      if (opt && opt.strength != null) moonStrength = clamp(Number(opt.strength), 0, 2);
+      if (opt && Array.isArray(opt.color)) moonTint = opt.color.slice(0, 3).map((x) => clamp(Number(x), 0, 1));
+      applySunAndAtmosphere();
+    },
+    setEffects(on) {
+      effectsOn = !!on;
+      applySunAndAtmosphere();
+    },
+    setCloudSpeedMul(m) {
+      cloudSpeedMul = clamp(Number(m) || 1, 0.2, 6);
+    },
     setTheme(t) {
       theme = t;
       applySunAndAtmosphere();
@@ -465,7 +615,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
       if (!(dt > 0)) dt = 0.016;
       if (dt > 0.2) dt = 0.2;
 
-      if (cycleOn) hour = (hour + dt * HOURS_PER_SEC) % 24;
+      if (cycleOn) hour = (hour + dt * hoursPerSec) % 24;
       applyClock();
       acc += dt;
       const force = acc >= 0.09;
@@ -490,6 +640,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
       disposed = true;
       try {
         if (scene.primitives.contains(sunBC)) scene.primitives.remove(sunBC);
+        if (scene.primitives.contains(moonBC)) scene.primitives.remove(moonBC);
         if (scene.primitives.contains(cloudBC)) scene.primitives.remove(cloudBC);
         if (scene.primitives.contains(birdBC)) scene.primitives.remove(birdBC);
       } catch (e) {

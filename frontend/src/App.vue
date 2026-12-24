@@ -51,7 +51,7 @@
           :model-url="modelUrl"
           @bridge-click-with-index="handleBridgeClickWithIndex"
         />
-        <ShanghaiLinkMap v-else-if="viewMode === 'linkmap'" @back="viewMode = 'map'" />
+        <DigitalTwinScene v-else-if="viewMode === 'linkmap'" @back="viewMode = 'map'" />
         <!-- 模板风格网格叠层（仅暗色底图时显示） -->
         <div
           v-if="viewMode === 'map' && mapMode === 'dark'"
@@ -471,7 +471,7 @@ import client from "./api/client";
 import { useAuthStore } from "./stores/auth";
 import CesiumMap from "./components/CesiumMap.vue";
 import TrafficInference from "./components/TrafficInference.vue";
-import ShanghaiLinkMap from "./components/ShanghaiLinkMap.vue";
+import DigitalTwinScene from "./components/DigitalTwinScene.vue";
 
 const auth = useAuthStore();
 const viewMode = ref('map');

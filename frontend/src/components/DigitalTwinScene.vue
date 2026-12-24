@@ -5,9 +5,10 @@
     <div
       ref="cesiumEl"
       class="twin-canvas"
-      :class="{ pickable: !!hoverBridge }"
+      :class="{ pickable: !!hoverBridge || droneUi.active, 'drone-view': droneUi.view, 'drone-pick': droneUi.pick }"
       @mousemove="onPointerMove"
       @mouseleave="clearHover"
+      @mousedown="onCanvasDown"
       @click="onCanvasClick"
     ></div>
     <div class="scene-tint"></div>
@@ -20,7 +21,7 @@
         <span class="title-tag">3D TILES 1.1</span>
       </div>
       <div class="title-sub">
-        OSM 真实地理坐标 + 卫星影像底图 · 四级 LOD · 69,908 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 1.7 万棵树 · 桥上动态车流
+        OSM 真实地理坐标 + 卫星影像底图 · 四级 LOD · 69,908 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 1.7 万棵树 · 桥上动态车流 · 夜景灯光 / 路灯 / 无人机巡航
       </div>
     </div>
 
@@ -55,6 +56,30 @@
     <!-- 左侧：视角 + 桥梁聚焦 + LOD 策略 + 图例 -->
     <div class="left-col" :class="{ collapsed: leftCollapsed }">
       <div class="hud left-panel">
+        <div class="panel-title">搜索 · 桥梁 / 坐标 / 地标</div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.5" y2="16.5" /></svg>
+          <input
+            v-model="searchKw"
+            class="search-input"
+            type="text"
+            placeholder="桥名 / 序号 / 经纬度 / 地标…"
+            @input="runSearch()"
+            @keyup.enter="runSearch(true)"
+            @focus="onSearchFocus"
+          />
+          <button v-if="searchKw" class="search-clear" title="清空" @click="clearSearch">×</button>
+        </div>
+        <div v-if="searchOpen && searchResults.length" class="search-drop">
+          <button v-for="(r, i) in searchResults" :key="i" class="search-item" @click="chooseSearch(r)">
+            <span class="si-label">{{ r.label }}</span>
+            <span class="si-sub">{{ r.sub }}</span>
+          </button>
+        </div>
+        <div v-else-if="searchOpen && searchKw && !searchResults.length" class="search-empty">
+          未找到匹配项（支持桥名 / 数据库序号 "296" / 经纬度 "121.4997,31.2397"）
+        </div>
+        <div class="panel-divider"></div>
         <div class="panel-title">视角</div>
         <div class="preset-grid">
           <button
@@ -101,6 +126,22 @@
             :aria-checked="vehiclesOn"
             aria-label="显示或隐藏桥上车辆"
             @click="setVehicles(!vehiclesOn)"
+          >
+            <i></i>
+          </button>
+        </div>
+        <div class="toggle-row lamp-row">
+          <div class="toggle-text">
+            <span class="toggle-name">夜间路灯</span>
+            <span class="toggle-sub">{{ lampsOn ? lampCount + ' 盏 · 夜间自动点亮' : '已关闭' }}</span>
+          </div>
+          <button
+            class="switch"
+            :class="{ on: lampsOn }"
+            role="switch"
+            :aria-checked="lampsOn"
+            aria-label="显示或隐藏夜间路灯"
+            @click="setLamps(!lampsOn)"
           >
             <i></i>
           </button>
@@ -156,18 +197,50 @@
         <div v-if="currentBridge.towerH" class="bc-row"><span>主塔高度</span><b>{{ currentBridge.towerH }} m</b></div>
         <div class="bc-row"><span>走廊全长</span><b>{{ ((currentBridge.half * 2) / 1000).toFixed(2) }} km</b></div>
       </div>
+      <div class="hud drone-card" :class="{ live: droneUi.active }">
+        <div class="bc-head">
+          <span class="dc-dot"></span>
+          <span class="dc-name">无人机巡航</span>
+          <span class="dc-state">{{ droneUi.stateText }}</span>
+        </div>
+        <div class="dc-hud">
+          <div><span>高度</span><b>{{ droneUi.alt }} m</b></div>
+          <div><span>速度</span><b>{{ droneUi.spd }} m/s</b></div>
+          <div><span>航向</span><b>{{ droneUi.yaw }}°</b></div>
+        </div>
+        <div v-if="!droneUi.active" class="dc-btns">
+          <button class="dc-btn primary" @click="droneActivate">放出无人机</button>
+          <button class="dc-btn" @click="droneToggleView">无人机视角</button>
+        </div>
+        <template v-else>
+          <div class="dc-btns">
+            <button class="dc-btn primary" :disabled="droneUi.mode === 'flying' || droneUi.mode === 'landing'" @click="droneTakeoff">起飞</button>
+            <button class="dc-btn" :disabled="droneUi.mode === 'docked' || droneUi.mode === 'landed' || droneUi.mode === 'landing'" @click="droneLandHere">降落</button>
+          </div>
+          <div class="dc-btns">
+            <button class="dc-btn" :class="{ active: droneUi.pick }" @click="droneArmPick">指定点降落</button>
+            <button class="dc-btn" :class="{ active: droneUi.view }" @click="droneToggleView">{{ droneUi.view ? '退出视角' : '无人机视角' }}</button>
+          </div>
+          <div class="dc-btns">
+            <button class="dc-btn danger" @click="droneClose">关闭（保持当前视角）</button>
+          </div>
+          <div class="dc-msg">{{ droneUi.msg }}</div>
+          <div class="dc-keys">W/S 前后 · A/D 左右 · Q/E 升降 · ←/→ 转向 · ↑/↓ 俯仰 · 无人机视角下鼠标拖拽旋转</div>
+        </template>
+      </div>
     </div>
 
     <!-- 悬停桥名提示 -->
     <div
-      v-if="hoverBridge"
+      v-if="hoverBridge || droneHover"
       class="pick-tip"
       :style="{ transform: 'translate(' + (tip.x + 16) + 'px,' + (tip.y - 14) + 'px)' }"
     >
-      <b>{{ hoverBridge.name }}</b><span>点击聚焦</span>
+      <template v-if="hoverBridge"><b>{{ hoverBridge.name }}</b><span>点击聚焦</span></template>
+      <template v-else><b>无人机</b><span>点击聚焦 · 再点「起飞」</span></template>
     </div>
 
-    <div class="hud hint">左键旋转 · 右键平移 · 滚轮缩放 · 点击桥梁聚焦 ｜ 数据 © OpenStreetMap contributors (ODbL)</div>
+    <div class="hud hint">左键旋转 · 右键平移 · 滚轮缩放 · 点击桥梁/无人机聚焦 ｜ 夜间自动点亮楼宇窗灯与路灯 ｜ 数据 © OpenStreetMap contributors (ODbL)</div>
 
     <!-- 加载 / 失败提示 -->
     <div v-if="loading" class="loading-mask">
@@ -189,6 +262,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import * as Cesium from 'cesium';
+import client from '../api/client.js';
 
 const emit = defineEmits(['ready']);
 
@@ -200,9 +274,11 @@ const KY = 110873.43266206376; // m / deg lat
 const BASE = import.meta.env.BASE_URL || '/';
 const TILESET_URL = `${BASE}tiles/tileset.json`;
 const BRIDGE_INDEX_URL = `${BASE}tiles/scene_bridges.json`;
+const LAMPS_URL = `${BASE}tiles/lamps.json`;
+const DRONE_GLB = `${BASE}tiles/vehicles/drone.glb`;
 // 卫星影像底图（Esri World Imagery，OpenStreetMap 生态常用的高分影像瓦片源）
 const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-// 桥上车辆模型（scripts/make_vehicles.py 生成，单位为米，车头朝 +X）
+// 桥上车辆模型（scripts/make_vehicles.py 生成，单位为米；导出时已把车头旋转到 glTF +Z，匹配 Cesium 的 Z 向前约定）
 const VEHICLE_TYPES = [
   { file: 'car.glb', weight: 28, vmin: 14, vmax: 21 },
   { file: 'car_taxi.glb', weight: 14, vmin: 14, vmax: 21 },
@@ -241,7 +317,7 @@ const ypEye = [
 const PRESETS = [
   { id: 'bird', name: '全景鸟瞰', eye: [-16500, -20000, 14500], tgt: [500, 500, 0] },
   { id: 'yangpu', name: '杨浦大桥', eye: ypEye, tgt: [yp.cx, yp.cy, 85] },
-  { id: 'lujiazui', name: '陆家嘴三件套', eye: [1150, 1550, 480], tgt: [2680, 720, 280] },
+  { id: 'lujiazui', name: '陆家嘴三件套', eye: [980, 1700, 470], tgt: [2540, 850, 250] },
   { id: 'nanpu', name: '南浦 · 卢浦', eye: [-2800, -7600, 900], tgt: [1800, -3300, 60] },
   { id: 'river', name: '黄浦江低空', eye: [1000, -6200, 420], tgt: [6400, 2800, 120] },
   { id: 'changjiang', name: '长江大桥', eye: [23300, 25600, 950], tgt: [25970, 23070, 60] },
@@ -257,7 +333,7 @@ const KIND_LABEL = {
   cable_H: '斜拉桥 · H 型主塔',
   cable_A: '斜拉桥 · A 型主塔',
   cable_H_double: '双层斜拉桥',
-  arch: '钢箱拱桥',
+  arch: '提篮式钢箱拱桥',
   cable_ren: '斜拉桥 · 人字主塔',
   truss2: '钢桁架桥',
 };
@@ -274,7 +350,19 @@ const activeLod = ref('auto');
 const leftCollapsed = ref(false);
 const rightCollapsed = ref(false);
 const vehiclesOn = ref(true);
+const lampsOn = ref(true);
+const lampCount = ref(0);
 const trafficCount = ref(0);
+const droneHover = ref(false);
+const searchKw = ref('');
+const searchResults = ref([]);
+const searchOpen = ref(false);
+const dbBridges = ref([]);
+const dbBridgeTotal = ref(0);
+const droneUi = reactive({
+  active: false, mode: 'docked', view: false, pick: false,
+  alt: '0.0', spd: '0.0', yaw: '0', stateText: '待命', msg: '点击场景中的无人机可先聚焦，再点「起飞」',
+});
 const bridges = ref([]);
 const hoverBridge = ref(null);
 const activeBridge = ref('');
@@ -294,6 +382,15 @@ let trafficDS = null;
 let traffic = [];
 let trafficShown = true;
 let lastTrafficT = 0;
+let nightShader = null;
+let lampCollection = null;
+let lampShown = true;
+let droneDS = null;
+let droneEntity = null;
+let droneLastT = 0;
+let droneHudT = 0;
+let droneDrag = null;
+let _invEnu = null;
 
 /* ---------------- 日间 / 夜间外观参数 ---------------- */
 const THEME_CFG = {
@@ -346,6 +443,8 @@ function applyTheme() {
     fac.x = cfg.ibl;
     fac.y = cfg.ibl;
   }
+  if (nightShader) nightShader.setUniform('u_night', theme.value === 'night' ? 1.0 : 0.0);
+  updateLampVisibility();
 }
 
 function flyTo(eye, tgt, duration = 1.6) {
@@ -476,11 +575,14 @@ function onPointerMove(e) {
   const rect = rootEl.value.getBoundingClientRect();
   tip.x = e.clientX - rect.left;
   tip.y = e.clientY - rect.top;
-  hoverBridge.value = pickBridge(tip.x, tip.y);
+  const d = pickDrone(tip.x, tip.y);
+  droneHover.value = !!d;
+  hoverBridge.value = d ? null : pickBridge(tip.x, tip.y);
 }
 
 function clearHover() {
   hoverBridge.value = null;
+  droneHover.value = false;
 }
 
 function onCanvasClick(e) {
@@ -488,6 +590,16 @@ function onCanvasClick(e) {
   const rect = rootEl.value.getBoundingClientRect();
   const mx = e.clientX - rect.left;
   const my = e.clientY - rect.top;
+  if (droneS.pick) {
+    pickLandingPoint(mx, my);
+    return;
+  }
+  if (pickDrone(mx, my)) {
+    droneFocus();
+    droneS.msg = '已聚焦无人机 · 点「起飞」或按空格起飞，再点「无人机视角」可切换为机上视角';
+    droneSetUi();
+    return;
+  }
   const b = pickBridge(mx, my);
   if (b) {
     hoverBridge.value = b;
@@ -758,6 +870,7 @@ function initViewer() {
     intensity: THEME_CFG[theme.value].intensity,
     color: new Cesium.Color(c0[0], c0[1], c0[2], 1),
   });
+  nightShader = buildNightShader();
   preRenderHandler = () => {
     const d = camera.directionWC;
     const c = scene.light.direction;
@@ -765,7 +878,10 @@ function initViewer() {
     c.y = d.y;
     c.z = d.z + 0.35;
     Cesium.Cartesian3.normalize(c, c);
-    if (traffic.length && trafficShown) stepTraffic(performance.now());
+    const nowMs = performance.now();
+    if (traffic.length && trafficShown) stepTraffic(nowMs);
+    if (nightShader) nightShader.setUniform('u_time', nowMs * 0.001);
+    stepDrone(nowMs);
   };
   scene.preRender.addEventListener(preRenderHandler);
 
@@ -795,10 +911,26 @@ function initViewer() {
       },
     });
   };
+  window.__twinDrone = {
+    state: droneS,
+    activate: droneActivate,
+    focus: droneFocus,
+    takeoff: droneTakeoff,
+    land: droneLandHere,
+    armPick: droneArmPick,
+    toggleView: droneToggleView,
+    close: droneClose,
+    keys: droneKeys,
+    dock: DOCK,
+    ui: droneUi,
+  };
+  window.__twinSearch = { run: runSearch, choose: chooseSearch, kw: searchKw, results: searchResults };
+  window.__twinLamps = () => ({ count: lampCount.value, shown: lampShown, total: lampCollection ? lampCollection.length : 0 });
 }
 
 function loadTileset() {
   Cesium.Cesium3DTileset.fromUrl(TILESET_URL, {
+    customShader: nightShader,
     maximumScreenSpaceError: LOADS.find((l) => l.id === activeLod.value)?.sse ?? 16,
     maximumMemoryUsage: 1024,
     cullWithChildrenBounds: true,
@@ -871,11 +1003,742 @@ function startStatsLoop() {
   viewer.scene.postRender.addEventListener(postRenderHandler);
 }
 
+/* ============================================================================
+ * 夜景灯光：统一 CustomShader（楼宇窗灯 / 玻璃幕墙 / 地标泛光 / 斜拉索与桥塔 / 路灯灯头 / 航空障碍灯）
+ *   COLOR_0 = (class, seed, sub, 1)：class 0.15 窗格 · 0.30 幕墙 · 0.45 地标/桥构 · 0.60 灯头 · 0.80 障碍灯 · 1.0 无
+ *   着色器先把 material.diffuse 除以 COLOR_0.rgb 还原贴图原色，因此白天观感完全不受 COLOR_0 影响；
+ *   夜间（u_night=1）再按窗格坐标 / 高度 / 时间生成自发光，与夜间 Bloom 叠加出城市灯火。
+ * ========================================================================== */
+const NIGHT_FS = `
+void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
+{
+  vec4 c0 = fsInput.attributes.color_0;
+  vec3 inv = max(c0.rgb, vec3(0.08));
+  material.diffuse = material.diffuse / inv;
+  if (u_night < 0.5) {
+    return;
+  }
+  float cls = c0.r;
+  float seed = c0.g;
+  float sub = c0.b;
+  float tm = u_time;
+  vec3 em = vec3(0.0);
+  if (cls < 0.22) {
+    // 窗格：住宅/办公/老楼。按「楼层 + 窗格」双随机：整层点亮 + 单窗零散，整体偏暖、低饱和，避免整片 LED 墙
+    vec2 cuv = fsInput.attributes.texCoord_0 * 4.0;
+    vec2 id = floor(cuv);
+    vec2 f = fract(cuv);
+    vec3 lo = vec3(0.20, 0.26, 0.0);
+    vec3 hi = vec3(0.80, 0.74, 0.0);
+    float litRatio = 0.22;
+    float gain = 0.80;
+    float office = 0.0;
+    if (sub > 0.55) {
+      lo = vec3(0.28, 0.29, 0.0);
+      hi = vec3(0.72, 0.69, 0.0);
+      litRatio = 0.18;
+      gain = 0.82;
+    } else if (sub > 0.33) {
+      lo = vec3(0.15, 0.23, 0.0);
+      hi = vec3(0.85, 0.77, 0.0);
+      litRatio = 0.26;
+      gain = 0.92;
+      office = 1.0;
+    }
+    float mask = step(lo.x, f.x) * step(f.x, hi.x) * step(lo.y, f.y) * step(f.y, hi.y);
+    float bLit = mix(0.62, 1.32, fract(seed * 13.7));
+    float fl = fract(sin((id.y + 1.0) * 12.9898 + seed * 78.233) * 43758.5453);
+    float h1 = fract(sin(dot(id + vec2(seed * 37.0, seed * 17.0), vec2(127.1, 311.7))) * 43758.5453);
+    float h2 = fract(sin(dot(id + vec2(seed * 11.0, seed * 5.0), vec2(269.5, 183.3))) * 43758.5453);
+    float floorOn = step(1.0 - clamp(litRatio * bLit, 0.0, 0.92), fl);
+    float lit;
+    float bright;
+    if (office > 0.5) {
+      // 办公：约 1/4 楼层整层亮灯，其余楼层仅零星加班窗
+      lit = max(floorOn * step(0.05, h1), step(0.95, h1));
+      bright = mix(0.55, 1.0, h2);
+    } else {
+      // 住宅/老楼：窗格独立开关，但受楼层亮灯概率调制（同层多户同步）
+      float p = clamp(litRatio * bLit * (0.45 + 0.95 * fl), 0.0, 0.95);
+      lit = step(1.0 - p, h1);
+      bright = mix(0.50, 1.0, h2);
+    }
+    vec3 warm = mix(vec3(1.0, 0.56, 0.26), vec3(1.0, 0.80, 0.52), h2);
+    vec3 tint = mix(warm, vec3(0.74, 0.85, 1.0), step(0.87, h2));
+    float grad = mix(0.70, 1.0, smoothstep(0.0, 0.9, f.y));
+    em = tint * mask * lit * bright * grad * gain;
+  } else if (cls < 0.38) {
+    // 玻璃幕墙：以整层为单位亮灯（同层贯通），大多数楼层为暗蓝色反光
+    vec2 cuv = fsInput.attributes.texCoord_0 * 4.0;
+    vec2 id = floor(cuv);
+    vec2 f = fract(cuv);
+    float bLit = mix(0.60, 1.35, fract(seed * 13.7));
+    float fl = fract(sin((id.y + 1.0) * 12.9898 + seed * 78.233) * 43758.5453);
+    float h2 = fract(sin(dot(id + vec2(seed * 5.0, seed * 3.0), vec2(269.5, 183.3))) * 43758.5453);
+    float litFloor = step(1.0 - clamp(0.20 * bLit, 0.0, 0.6), fl);
+    float glassMask = step(0.03, f.x) * step(f.x, 0.96) * step(0.04, f.y) * step(f.y, 0.82);
+    vec3 tint = mix(vec3(0.74, 0.85, 1.0), vec3(1.0, 0.84, 0.60), step(0.62, h2));
+    em = tint * glassMask * litFloor * (0.28 + 0.42 * h2) * (0.40 + 0.70 * f.y) * 0.66;
+    em += vec3(0.012, 0.020, 0.034) * glassMask;
+  } else if (cls < 0.52) {
+    vec3 p = fsInput.attributes.positionMC;
+    vec3 alb = max(material.diffuse, vec3(0.02));
+    if (sub < 0.18) {
+      // 上海中心：螺旋上升的冷白灯带 + 顶部冠部更亮
+      float spiral = sin(p.z * 0.11 + (p.x + p.y) * 0.16);
+      float band = 0.48 + 0.52 * smoothstep(-0.35, 0.85, spiral);
+      float top = 0.60 + 0.60 * smoothstep(360.0, 650.0, p.z);
+      em = mix(alb, vec3(0.68, 0.84, 1.0), 0.56) * band * top * 0.68;
+    } else if (sub < 0.28) {
+      // 环球金融中心：竖向铝框灯带 + 蓝色玻璃微光
+      float fin = 0.62 + 0.38 * smoothstep(-0.35, 0.8, sin((p.x * 0.9 - p.y * 0.7) * 0.55));
+      float top = 0.66 + 0.52 * smoothstep(360.0, 500.0, p.z);
+      em = mix(alb, vec3(0.64, 0.82, 1.0), 0.54) * fin * top * 0.72;
+    } else if (sub < 0.38) {
+      // 金茂大厦：金色层间泛光
+      float band = 0.46 + 0.54 * smoothstep(-0.25, 0.85, sin(p.z * 0.36 + (p.x + p.y) * 0.05));
+      em = mix(alb, vec3(1.0, 0.76, 0.42), 0.66) * (0.62 + 0.38 * band) * 0.62;
+    } else if (sub < 0.415) {
+      // 东方明珠球体：玫红呼吸灯（按球面纬度做轻微明暗，避免整球死白）
+      float pulse = 0.86 + 0.14 * sin(tm * 0.9 + p.z * 0.012);
+      float shade = 0.74 + 0.26 * smoothstep(-0.8, 0.8, sin(p.z * 0.14));
+      em = mix(alb, vec3(1.0, 0.27, 0.54), 0.74) * pulse * shade * 0.86;
+    } else if (sub < 0.425) {
+      // 东方明珠钢环 / 天线：冷白
+      em = alb * vec3(0.82, 0.90, 1.0) * 0.72;
+    } else if (sub < 0.435) {
+      // 东方明珠三根筒体与基座：暖白泛光
+      em = mix(alb, vec3(0.92, 0.82, 0.92), 0.42) * 0.52;
+    } else if (sub < 0.445) {
+      em = alb * vec3(1.0, 0.88, 0.72) * 0.60;
+    } else if (sub < 0.515) {
+      em = mix(alb, vec3(1.0, 0.95, 0.86), 0.38) * 1.15;
+    } else if (sub < 0.525) {
+      em = alb * vec3(0.88, 0.94, 1.0) * 1.05;
+    } else if (sub < 0.545) {
+      em = alb * vec3(1.0, 0.88, 0.72) * 0.95;
+    } else if (sub < 0.575) {
+      em = alb * vec3(0.72, 0.82, 0.95) * 0.42;
+    } else {
+      em = alb * vec3(0.78, 0.84, 0.95) * 0.24;
+    }
+  } else if (cls < 0.70) {
+    vec3 alb = max(material.diffuse, vec3(0.05));
+    em = alb * vec3(1.0, 0.83, 0.58) * 4.2;
+  } else if (cls < 0.90) {
+    float blink = 0.35 + 0.65 * step(0.0, sin(tm * 2.4 + seed * 6.283));
+    em = vec3(1.0, 0.10, 0.05) * blink * 3.0;
+  }
+  material.emissive = em;
+}
+`;
+
+function buildNightShader() {
+  return new Cesium.CustomShader({
+    uniforms: {
+      u_night: { type: Cesium.UniformType.FLOAT, value: 0.0 },
+      u_time: { type: Cesium.UniformType.FLOAT, value: 0.0 },
+    },
+    fragmentShaderText: NIGHT_FS,
+  });
+}
+
+/* ---------------- 夜间路灯：光晕精灵（tiles/lamps.json，仅夜间显示，可开关） ---------------- */
+function makeGlowCanvas() {
+  const cv = document.createElement('canvas');
+  cv.width = 48;
+  cv.height = 48;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+  g.addColorStop(0.0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.16, 'rgba(255,244,214,0.95)');
+  g.addColorStop(0.40, 'rgba(255,206,120,0.42)');
+  g.addColorStop(0.72, 'rgba(255,180,80,0.12)');
+  g.addColorStop(1.0, 'rgba(255,170,60,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 48, 48);
+  return cv.toDataURL('image/png');
+}
+
+function updateLampVisibility() {
+  if (lampCollection) lampCollection.show = theme.value === 'night' && lampsOn.value;
+  lampShown = !!(lampCollection && lampCollection.show);
+}
+
+function setLamps(on) {
+  lampsOn.value = !!on;
+  updateLampVisibility();
+}
+
+function initLamps() {
+  if (!viewer || destroyed) return;
+  enuPlaneToCart(0, 0, 0);
+  lampCollection = new Cesium.BillboardCollection({ scene: viewer.scene });
+  lampCollection.show = false;
+  viewer.scene.primitives.add(lampCollection);
+  const img = makeGlowCanvas();
+  fetch(LAMPS_URL)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+    .then((d) => {
+      if (destroyed || !lampCollection) return;
+      const arr = (d && d.lamps) || [];
+      const warm = Cesium.Color.fromCssColorString('#FFD7A0');
+      const cool = Cesium.Color.fromCssColorString('#E6F0FF');
+      const pos = new Cesium.Cartesian3();
+      // 同一张光晕贴图按 (尺寸, 颜色) 复用少量图集条目；路灯数量大时按距离中心截取，避免图集膨胀
+      const MAX_HALO = 9000;
+      refs: for (let i = 0; i < arr.length; i += 1) {
+        const L = arr[i];
+        enuPlaneToCart(L[0], L[1], L[2] + 0.18, pos);
+        const isBridge = L[4] === 1;
+        lampCollection.add({
+          position: Cesium.Cartesian3.clone(pos),
+          image: img,
+          color: isBridge ? warm : (i % 4 === 0 ? cool : warm),
+          width: isBridge ? 12 : 9,
+          height: isBridge ? 12 : 9,
+          sizeInMeters: true,
+          scaleByDistance: new Cesium.NearFarScalar(50, 1.3, 3200, 0.55),
+          distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0.0, 5600.0),
+        });
+      }
+      lampCount.value = arr.length;
+      updateLampVisibility();
+    })
+    .catch((err) => console.warn('[digital-twin] lamps load failed', err && err.message));
+}
+
+/* ---------------- 无人机：陆家嘴停机坪 · 聚焦 · 起飞 · 键盘/鼠标飞行 · 指定点降落 · 关闭 ---------------- */
+const DOCK = { e: 2715.0, n: 976.0, u: 3.0, yaw: 2.25 };
+const DRONE_FLOOR = 2.3;
+const DRONE_CEIL = 1300.0;
+const droneS = {
+  e: DOCK.e, n: DOCK.n, u: DOCK.u, yaw: DOCK.yaw, pitch: -0.16,
+  vf: 0, vr: 0, vu: 0, mode: 'docked', view: false, pick: false,
+  tgt: null, active: false, msg: '',
+};
+const droneKeys = Object.create(null);
+const _projCart = new Cesium.Cartesian3();
+
+function droneKeysClear() {
+  for (const k in droneKeys) droneKeys[k] = false;
+}
+
+function droneStateText() {
+  const m = droneS.mode;
+  if (m === 'flying') return '飞行中';
+  if (m === 'landing') return '进场降落';
+  if (m === 'landed') return '已降落';
+  return '停泊待命';
+}
+
+function droneSetUi() {
+  droneUi.active = droneS.active;
+  droneUi.mode = droneS.mode;
+  droneUi.view = droneS.view;
+  droneUi.pick = droneS.pick;
+  droneUi.alt = droneS.u.toFixed(1);
+  droneUi.spd = Math.hypot(droneS.vf, droneS.vr, droneS.vu).toFixed(1);
+  droneUi.yaw = String(Math.round((((droneS.yaw * 180) / Math.PI) % 360 + 360) % 360));
+  droneUi.stateText = droneStateText();
+  droneUi.msg = droneS.msg;
+}
+
+function initDrone() {
+  if (!viewer || destroyed) return;
+  enuPlaneToCart(0, 0, 0);
+  droneDS = new Cesium.CustomDataSource('drone');
+  viewer.dataSources.add(droneDS);
+  droneEntity = droneDS.entities.add({
+    name: 'twin-drone',
+    position: new Cesium.CallbackProperty(() => enuPlaneToCart(droneS.e, droneS.n, droneS.u, new Cesium.Cartesian3()), false),
+    orientation: new Cesium.CallbackProperty(() => {
+      const p = enuPlaneToCart(droneS.e, droneS.n, droneS.u, new Cesium.Cartesian3());
+      // heading 顺时针自北起算：模型 +X（机头）指向 (sin h, cos h) => h = π/2 − yaw（yaw 为自东逆时针）
+      return Cesium.Transforms.headingPitchRollQuaternion(p, new Cesium.HeadingPitchRoll(Math.PI / 2 - droneS.yaw, 0, 0));
+    }, false),
+    model: new Cesium.ModelGraphics({
+      uri: DRONE_GLB,
+      scale: 3.2,
+      minimumPixelSize: 20,
+      maximumScale: 90,
+      shadows: Cesium.ShadowMode.DISABLED,
+    }),
+  });
+  droneDS.show = false;
+  droneSetUi();
+}
+
+function projectPlanePoint(e, n, u) {
+  if (!viewer) return null;
+  const cart = enuPlaneToCart(e, n, u, _projCart);
+  const cam = viewer.camera;
+  Cesium.Cartesian3.subtract(cart, cam.positionWC, _toPoint);
+  if (Cesium.Cartesian3.dot(_toPoint, cam.directionWC) <= 0) return null;
+  const w = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, cart, _proj);
+  if (!w || !isFinite(w.x) || !isFinite(w.y)) return null;
+  return { x: w.x, y: w.y };
+}
+
+function pickDrone(mx, my) {
+  if (!viewer || !droneS.active) return false;
+  const w = projectPlanePoint(droneS.e, droneS.n, droneS.u + 0.4);
+  if (!w) return false;
+  return Math.hypot(mx - w.x, my - w.y) <= 28;
+}
+
+function cartToEnu(cart) {
+  if (!enuFrame) enuPlaneToCart(0, 0, 0);
+  if (!_invEnu) _invEnu = Cesium.Matrix4.inverseTransformation(enuFrame, new Cesium.Matrix4());
+  const p = Cesium.Matrix4.multiplyByPoint(_invEnu, cart, new Cesium.Cartesian3());
+  return { e: p.x, n: p.y, u: p.z };
+}
+
+function vecToEnu(v) {
+  if (!enuFrame) enuPlaneToCart(0, 0, 0);
+  if (!_invEnu) _invEnu = Cesium.Matrix4.inverseTransformation(enuFrame, new Cesium.Matrix4());
+  const p = Cesium.Matrix4.multiplyByPointAsVector(_invEnu, v, new Cesium.Cartesian3());
+  return { e: p.x, n: p.y, u: p.z };
+}
+
+function droneActivate() {
+  if (!droneDS) return;
+  droneS.active = true;
+  droneS.mode = 'docked';
+  droneS.e = DOCK.e;
+  droneS.n = DOCK.n;
+  droneS.u = DOCK.u;
+  droneS.yaw = DOCK.yaw;
+  droneS.pitch = -0.16;
+  droneS.vf = droneS.vr = droneS.vu = 0;
+  droneS.tgt = null;
+  droneS.pick = false;
+  droneS.view = false;
+  droneS.msg = '无人机已停放在陆家嘴中心绿地停机坪 · 点击无人机聚焦';
+  droneDS.show = true;
+  if (droneEntity) droneEntity.show = true;
+  droneSetUi();
+}
+
+function droneFocus(duration = 1.25) {
+  if (!droneS.active || !viewer) return;
+  const cz = cartToEnu(viewer.camera.positionWC);
+  let dx = cz.e - droneS.e;
+  let dy = cz.n - droneS.n;
+  const dl = Math.hypot(dx, dy) || 1;
+  dx /= dl;
+  dy /= dl;
+  const eyeH = Math.max(droneS.u + 9.0, Math.min(cz.u, droneS.u + 40));
+  flyTo([droneS.e + dx * 17, droneS.n + dy * 17, eyeH], [droneS.e, droneS.n, droneS.u + 0.8], duration);
+}
+
+function droneTakeoff() {
+  if (!droneS.active) return;
+  if (droneS.mode === 'flying' || droneS.mode === 'landing') return;
+  droneS.mode = 'flying';
+  droneS.tgt = null;
+  droneS.vu = 3.5;
+  droneS.msg = droneS.view
+    ? '无人机视角飞行中 · W/S 前后 A/D 左右 Q/E 升降 · 鼠标拖拽旋转'
+    : '已起飞 · W/S 前后 A/D 左右 Q/E 升降 · ←/→ 转向 ↑/↓ 俯仰';
+  droneSetUi();
+}
+
+function groundUnder(e, n) {
+  try {
+    const w = projectPlanePoint(e, n, 2.4);
+    if (w) {
+      const win = new Cesium.Cartesian2(w.x, w.y);
+      const pk = viewer.scene.pick(win);
+      if (!(pk && pk.id === droneEntity)) {
+        const cart = viewer.scene.pickPosition(win);
+        if (cart) {
+          const en = cartToEnu(cart);
+          if (isFinite(en.u)) return Math.max(DRONE_FLOOR, Math.min(en.u, 900));
+        }
+      }
+    }
+  } catch (err) {
+    /* pickPosition may be unavailable on some GPUs: fall back to the street datum */
+  }
+  return DRONE_FLOOR;
+}
+
+function droneLandHere() {
+  if (!droneS.active) return;
+  if (droneS.mode === 'docked' || droneS.mode === 'landed') return;
+  const g = groundUnder(droneS.e, droneS.n);
+  droneS.tgt = { e: droneS.e, n: droneS.n, u: g };
+  droneS.mode = 'landing';
+  droneS.pick = false;
+  droneS.msg = '原地降落中…';
+  droneSetUi();
+}
+
+function droneArmPick() {
+  if (!droneS.active) return;
+  droneS.pick = !droneS.pick;
+  if (droneS.pick) {
+    if (droneS.mode === 'docked' || droneS.mode === 'landed') {
+      // 先升空悬停，才能飞往指定点
+      droneS.mode = 'flying';
+      droneS.vu = 3.0;
+    }
+    droneS.msg = '请在地面或楼顶点击选择降落点（Esc 取消）';
+  } else {
+    droneS.msg = '已取消选择降落点';
+  }
+  droneSetUi();
+}
+
+function pickLandingPoint(mx, my) {
+  const win = new Cesium.Cartesian2(mx, my);
+  let cart = null;
+  try {
+    // 无人机视角下相机就在机身里：点击若先命中自身模型则忽略，改用地表椭球求交
+    const pk = viewer.scene.pick(win);
+    if (!(pk && pk.id === droneEntity)) cart = viewer.scene.pickPosition(win);
+  } catch (err) {
+    cart = null;
+  }
+  if (!cart) {
+    try {
+      cart = viewer.camera.pickEllipsoid(win, viewer.scene.globe.ellipsoid);
+    } catch (err) {
+      cart = null;
+    }
+  }
+  if (!cart) {
+    droneS.msg = '未拾取到位置，请点击地面 / 桥面 / 楼顶';
+    droneSetUi();
+    return;
+  }
+  const en = cartToEnu(cart);
+  if (!isFinite(en.e) || Math.hypot(en.e - droneS.e, en.n - droneS.n) > 4000) {
+    droneS.msg = '降落点超出 4 km 范围，请重新选择';
+    droneSetUi();
+    return;
+  }
+  droneS.tgt = { e: en.e, n: en.n, u: Math.max(DRONE_FLOOR, Math.min(en.u, 900)) };
+  droneS.pick = false;
+  droneS.mode = 'landing';
+  droneS.msg = '前往指定点降落…';
+  droneSetUi();
+}
+
+function droneToggleView() {
+  if (!viewer) return;
+  if (!droneS.view) {
+    // 从当前相机视角直接接管：无人机瞬移到相机位置，沿相机朝向继续飞行
+    const cam = viewer.camera;
+    const cp = cartToEnu(cam.positionWC);
+    const cd = vecToEnu(cam.directionWC);
+    if (!droneS.active) {
+      droneS.active = true;
+      if (droneDS) droneDS.show = true;
+    }
+    droneS.e = cp.e;
+    droneS.n = cp.n;
+    droneS.u = Math.max(DRONE_FLOOR, Math.min(DRONE_CEIL, cp.u));
+    droneS.yaw = Math.atan2(cd.n, cd.e);
+    droneS.pitch = Math.max(-1.25, Math.min(0.45, Math.asin(Math.max(-1, Math.min(1, cd.u)))));
+    droneS.vf = droneS.vr = droneS.vu = 0;
+    droneS.view = true;
+    droneS.pick = false;
+    if (droneS.mode !== 'landing') droneS.mode = 'flying';
+    // 第一人称视角：相机就在机身位置，隐藏自身模型，避免双面材质内壁挡住画面
+    if (droneEntity) droneEntity.show = false;
+    droneS.msg = '无人机视角已开启 · 从当前视角继续飞行（W/S/A/D/Q/E，鼠标拖拽旋转）';
+    viewer.scene.screenSpaceCameraController.enableInputs = false;
+  } else {
+    droneS.view = false;
+    droneS.vf = droneS.vr = droneS.vu = 0;
+    if (droneEntity) droneEntity.show = droneS.active;
+    droneS.msg = '已退出无人机视角 · 相机保持当前位置';
+    viewer.scene.screenSpaceCameraController.enableInputs = true;
+  }
+  droneSetUi();
+}
+
+function droneClose() {
+  droneS.active = false;
+  droneS.view = false;
+  droneS.pick = false;
+  droneS.mode = 'docked';
+  droneS.vf = droneS.vr = droneS.vu = 0;
+  droneS.tgt = null;
+  droneS.e = DOCK.e;
+  droneS.n = DOCK.n;
+  droneS.u = DOCK.u;
+  droneS.yaw = DOCK.yaw;
+  if (droneDS) droneDS.show = false;
+  if (droneEntity) droneEntity.show = true;
+  if (viewer) viewer.scene.screenSpaceCameraController.enableInputs = true;
+  droneS.msg = '无人机已关闭 · 当前视角保持不变';
+  droneSetUi();
+}
+
+function applyDroneCamera() {
+  const cam = viewer.camera;
+  const pos = enuPlaneToCart(droneS.e, droneS.n, droneS.u, new Cesium.Cartesian3());
+  const ce = Math.cos(droneS.yaw) * Math.cos(droneS.pitch);
+  const cn = Math.sin(droneS.yaw) * Math.cos(droneS.pitch);
+  const cu = Math.sin(droneS.pitch);
+  const F = enuFrame;
+  const dir = new Cesium.Cartesian3(
+    F[0] * ce + F[4] * cn + F[8] * cu,
+    F[1] * ce + F[5] * cn + F[9] * cu,
+    F[2] * ce + F[6] * cn + F[10] * cu,
+  );
+  Cesium.Cartesian3.normalize(dir, dir);
+  const up = new Cesium.Cartesian3(F[8], F[9], F[10]);
+  cam.setView({ destination: pos, orientation: { direction: dir, up } });
+}
+
+function stepDrone(nowMs) {
+  if (!droneS.active || !viewer) {
+    droneLastT = nowMs;
+    return;
+  }
+  const dt = Math.min(0.06, Math.max(0.001, (nowMs - (droneLastT || nowMs)) / 1000));
+  droneLastT = nowMs;
+  const k = droneKeys;
+  if (droneS.mode === 'flying') {
+    const rot = dt * 1.6;
+    if (k.ArrowLeft) droneS.yaw += rot;
+    if (k.ArrowRight) droneS.yaw -= rot;
+    if (k.ArrowUp) droneS.pitch = Math.min(0.55, droneS.pitch + dt * 0.9);
+    if (k.ArrowDown) droneS.pitch = Math.max(-1.25, droneS.pitch - dt * 0.9);
+    const fIn = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
+    const rIn = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
+    const uIn = ((k.KeyE || k.Space) ? 1 : 0) - ((k.KeyQ || k.ShiftLeft || k.KeyC) ? 1 : 0);
+    const kk = Math.min(1, dt * 4.0);
+    droneS.vf += (fIn * 34.0 - droneS.vf) * kk;
+    droneS.vr += (rIn * 18.0 - droneS.vr) * kk;
+    droneS.vu += (uIn * 13.0 - droneS.vu) * kk;
+    const cy = Math.cos(droneS.yaw);
+    const sy = Math.sin(droneS.yaw);
+    droneS.e += (cy * droneS.vf + sy * droneS.vr) * dt;
+    droneS.n += (sy * droneS.vf - cy * droneS.vr) * dt;
+    droneS.u = Math.max(DRONE_FLOOR, Math.min(DRONE_CEIL, droneS.u + droneS.vu * dt));
+  } else if (droneS.mode === 'landing' && droneS.tgt) {
+    const t = droneS.tgt;
+    const dx = t.e - droneS.e;
+    const dy = t.n - droneS.n;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 0.25) {
+      const hSpd = Math.min(38.0, Math.max(3.0, dist * 0.9));
+      const st = Math.min(dist, hSpd * dt);
+      droneS.e += (dx / dist) * st;
+      droneS.n += (dy / dist) * st;
+      const ty = Math.atan2(dy, dx);
+      let dyaw = ty - droneS.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      droneS.yaw += dyaw * Math.min(1, dt * 3.0);
+      if (droneS.u > t.u + 1.2) droneS.u = Math.max(t.u + 1.2, droneS.u - 4.0 * dt);
+    } else if (droneS.u > t.u + 0.06) {
+      droneS.u = Math.max(t.u, droneS.u - Math.max(2.6, (droneS.u - t.u) * 2.4) * dt);
+    } else {
+      droneS.u = t.u;
+      droneS.mode = 'landed';
+      droneS.vf = droneS.vr = droneS.vu = 0;
+      droneS.tgt = null;
+      droneS.msg = '已降落指定位置 · 可再次起飞或关闭';
+    }
+  }
+  if (droneS.view && droneS.mode !== 'docked') applyDroneCamera();
+  if (nowMs - droneHudT > 110) {
+    droneHudT = nowMs;
+    droneUi.alt = droneS.u.toFixed(1);
+    droneUi.spd = Math.hypot(droneS.vf, droneS.vr, droneS.vu).toFixed(1);
+    droneUi.yaw = String(Math.round((((droneS.yaw * 180) / Math.PI) % 360 + 360) % 360));
+    droneUi.mode = droneS.mode;
+    droneUi.stateText = droneStateText();
+    droneUi.msg = droneS.msg;
+    droneUi.pick = droneS.pick;
+    droneUi.view = droneS.view;
+    droneUi.active = droneS.active;
+  }
+}
+
+function isTyping(e) {
+  const t = e && e.target;
+  return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+}
+
+function onKeyDown(e) {
+  if (isTyping(e)) return;
+  if (e.code === 'Escape') {
+    if (droneS.pick) {
+      droneS.pick = false;
+      droneS.msg = '已取消选择降落点';
+      droneSetUi();
+    }
+    return;
+  }
+  if (!droneS.active) return;
+  if ((e.code === 'Space' || e.code === 'Enter') && (droneS.mode === 'docked' || droneS.mode === 'landed')) {
+    e.preventDefault();
+    droneTakeoff();
+    return;
+  }
+  droneKeys[e.code] = true;
+  if (droneS.view && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(e.code) >= 0) {
+    e.preventDefault();
+  }
+}
+
+function onKeyUp(e) {
+  droneKeys[e.code] = false;
+  if (droneS.view && (e.code === 'Space' || e.code.indexOf('Arrow') === 0)) e.preventDefault();
+}
+
+function onCanvasDown(e) {
+  if (!droneS.active || !droneS.view || e.button !== 0) return;
+  droneDrag = { x: e.clientX, y: e.clientY };
+}
+
+function onDragMove(e) {
+  if (!droneDrag || !droneS.view) return;
+  const dx = e.clientX - droneDrag.x;
+  const dy = e.clientY - droneDrag.y;
+  droneDrag.x = e.clientX;
+  droneDrag.y = e.clientY;
+  droneS.yaw -= dx * 0.0026;
+  droneS.pitch = Math.max(-1.25, Math.min(0.5, droneS.pitch - dy * 0.0020));
+}
+
+function onDragUp() {
+  droneDrag = null;
+}
+
+/* ---------------- 场景内搜索框：数据库桥梁（/api/bridges）+ 三维桥梁 + 地标 + 经纬度 ---------------- */
+const POI = [
+  { name: '东方明珠广播电视塔', keys: '东方明珠 明珠 电视塔 pearl tower', e: 2054.6, n: 1274.7, eye: [1180, 2060, 250], tgt: [2054.6, 1274.7, 190] },
+  { name: '上海中心大厦', keys: '上海中心 中心大厦 shanghai tower 第一高楼', e: 2630.3, n: 569.8, eye: [1780, 1330, 280], tgt: [2630.3, 569.8, 260] },
+  { name: '上海环球金融中心', keys: '环球金融中心 环球 开瓶器 swfc', e: 2790.9, n: 686.4, eye: [1820, 1320, 250], tgt: [2790.9, 686.4, 220] },
+  { name: '金茂大厦', keys: '金茂 金茂大厦 jinmao', e: 2638.4, n: 761.0, eye: [1800, 1420, 215], tgt: [2638.4, 761.0, 180] },
+  { name: '陆家嘴中心绿地', keys: '陆家嘴 中心绿地 公园 停机坪 无人机', e: 2715.0, n: 976.0, eye: [2080, 1600, 175], tgt: [2715.0, 976.0, 40] },
+  { name: '外滩', keys: '外滩 万国建筑博览群 bund 黄浦江', e: 1730.0, n: 1130.0, eye: [1150, 1760, 170], tgt: [1830.0, 900.0, 30] },
+  { name: '人民广场', keys: '人民广场 市政府 南京路', e: 0.0, n: 60.0, eye: [360, -660, 250], tgt: [0.0, 60.0, 10] },
+  { name: '豫园', keys: '豫园 城隍庙', e: 1743.0, n: -320.0, eye: [1330, -760, 190], tgt: [1743.0, -320.0, 12] },
+];
+
+async function loadDbBridges() {
+  try {
+    const { data } = await client.get('/bridges', { params: { page: 1, pageSize: 2000 } });
+    const recs = (data && data.records) || [];
+    recs.forEach((r, i) => {
+      r._displayIdx = i + 1;
+    });
+    dbBridges.value = recs;
+    dbBridgeTotal.value = (data && data.total) || recs.length;
+  } catch (e) {
+    console.warn('[digital-twin] bridge database search unavailable:', e && e.message);
+  }
+}
+
+function runSearch(commit) {
+  const kw = String(searchKw.value || '').trim();
+  if (!kw) {
+    searchResults.value = [];
+    searchOpen.value = false;
+    return;
+  }
+  const low = kw.toLowerCase();
+  const out = [];
+  const cm = kw.match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,，\s]\s*(-?\d{1,2}(?:\.\d+)?)$/);
+  if (cm) {
+    const lon = Number(cm[1]);
+    const lat = Number(cm[2]);
+    if (lon > 120.8 && lon < 122.3 && lat > 30.5 && lat < 32.0) {
+      out.push({ type: 'coord', label: `坐标 ${lon.toFixed(5)}, ${lat.toFixed(5)}`, sub: 'WGS84 经纬度 · 聚焦该坐标', lon, lat });
+    }
+  }
+  for (let i = 0; i < POI.length; i += 1) {
+    const p = POI[i];
+    if (p.name.toLowerCase().indexOf(low) >= 0 || p.keys.toLowerCase().indexOf(low) >= 0) {
+      out.push({ type: 'poi', label: p.name, sub: '地标 / 片区 · 飞行聚焦', poi: p });
+    }
+  }
+  for (let i = 0; i < bridges.value.length; i += 1) {
+    const b = bridges.value[i];
+    if (String(b.name || '').toLowerCase().indexOf(low) >= 0 || String(b.key || '').toLowerCase().indexOf(low) >= 0) {
+      out.push({ type: 'bridge3d', label: b.name, sub: '三维场景桥梁 · 聚焦桥体', bridge: b });
+    }
+  }
+  let nDb = 0;
+  for (let i = 0; i < dbBridges.value.length && nDb < 10; i += 1) {
+    const r = dbBridges.value[i];
+    const nm = String(r.name || '');
+    if (String(r._displayIdx) === kw || nm.toLowerCase().indexOf(low) >= 0 || String(r.code || '').toLowerCase().indexOf(low) >= 0) {
+      const lon = Number(r.lon);
+      const lat = Number(r.lat);
+      const coordTxt = Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) > 1 ? ` · ${lon.toFixed(4)}, ${lat.toFixed(4)}` : '';
+      out.push({ type: 'db', label: nm || `桥梁 #${r._displayIdx}`, sub: `数据库坐标 · #${r._displayIdx}${r.district ? ' · ' + r.district : ''}${coordTxt}`, rec: r });
+      nDb += 1;
+    }
+  }
+  searchResults.value = out.slice(0, 16);
+  searchOpen.value = true;
+  if (commit && out.length) chooseSearch(out[0]);
+}
+
+function onSearchFocus() {
+  if (searchResults.value.length) searchOpen.value = true;
+}
+
+function clearSearch() {
+  searchKw.value = '';
+  searchResults.value = [];
+  searchOpen.value = false;
+}
+
+function chooseSearch(r) {
+  searchOpen.value = false;
+  if (!viewer) return;
+  if (r.type === 'coord') {
+    const e = (r.lon - LON0) * KX;
+    const n = (r.lat - LAT0) * KY;
+    activePreset.value = '';
+    activeBridge.value = '';
+    flyTo([e - 220, n - 340, 210], [e, n, 8], 1.8);
+  } else if (r.type === 'poi') {
+    activePreset.value = '';
+    activeBridge.value = '';
+    flyTo(r.poi.eye, r.poi.tgt, 1.8);
+  } else if (r.type === 'bridge3d') {
+    focusBridge(r.bridge);
+  } else if (r.type === 'db') {
+    const rec = r.rec;
+    const lon = Number(rec.lon);
+    const lat = Number(rec.lat);
+    if (Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) > 1) {
+      const e = (lon - LON0) * KX;
+      const n = (lat - LAT0) * KY;
+      activePreset.value = '';
+      activeBridge.value = '';
+      flyTo([e - 240, n - 360, 225], [e, n, 8], 1.8);
+    }
+  }
+  // keep the chosen keyword in the box (like the map view search) but collapse the list
+  if (r.type !== 'coord') searchKw.value = r.label;
+  else searchKw.value = r.label;
+}
+
 onMounted(() => {
   initViewer();
   startStatsLoop();
   loadBridgeIndex();
+  loadDbBridges();
+  initLamps();
+  initDrone();
   loadTileset();
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('mousemove', onDragMove);
+  window.addEventListener('mouseup', onDragUp);
   if (window.ResizeObserver && cesiumEl.value) {
     resizeObserver = new ResizeObserver(() => {
       if (viewer && !destroyed) viewer.resize();
@@ -888,6 +1751,13 @@ onBeforeUnmount(() => {
   destroyed = true;
   traffic = [];
   trafficShown = false;
+  window.removeEventListener('keydown', onKeyDown);
+  window.removeEventListener('keyup', onKeyUp);
+  window.removeEventListener('mousemove', onDragMove);
+  window.removeEventListener('mouseup', onDragUp);
+  droneKeysClear();
+  droneS.active = false;
+  droneS.view = false;
   if (window.__twinTraffic) window.__twinTraffic = null;
   if (trafficDS) {
     trafficDS = null;
@@ -1562,6 +2432,490 @@ onBeforeUnmount(() => {
 .loading-msg code {
   color: var(--acc);
   font-family: "JetBrains Mono", Consolas, monospace;
+}
+
+/* ---------- 场景内搜索框 ---------- */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(10, 26, 46, 0.78);
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.search-box:focus-within {
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+}
+.search-box svg {
+  flex-shrink: 0;
+  color: var(--acc);
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #f1f7ff;
+  font-size: 12px;
+  font-family: inherit;
+}
+.search-input::placeholder {
+  color: rgba(138, 164, 191, 0.8);
+}
+.search-clear {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(138, 164, 191, 0.25);
+  color: #dbe7f5;
+  font-size: 13px;
+  cursor: pointer;
+}
+.search-clear:hover {
+  background: rgba(56, 189, 248, 0.4);
+}
+.search-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: -2px 0 2px;
+  max-height: 206px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.search-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  background: rgba(16, 36, 60, 0.7);
+  color: var(--txt);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.search-item:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(28, 70, 108, 0.8);
+}
+.si-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f1f7ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.si-sub {
+  font-size: 10px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.search-empty {
+  margin: -2px 0 4px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--dim);
+  background: rgba(16, 36, 60, 0.6);
+  border: 1px dashed rgba(56, 189, 248, 0.22);
+}
+
+/* 路灯开关（夜间自动点亮提示） */
+.lamp-row {
+  margin-top: 5px;
+  border-color: rgba(56, 189, 248, 0.26);
+}
+.lamp-row .toggle-name {
+  color: #cfe8ff;
+}
+
+/* ---------- 无人机巡航面板 ---------- */
+.drone-card {
+  padding: 10px 12px 11px;
+  border-color: rgba(56, 189, 248, 0.35);
+  flex-shrink: 0;
+}
+.drone-card.live {
+  border-color: rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.14), 0 8px 28px rgba(2, 10, 22, 0.28);
+}
+.dc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+  flex-shrink: 0;
+}
+.drone-card.live .dc-dot {
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+.dc-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #eaf6ff;
+  letter-spacing: 0.5px;
+}
+.dc-state {
+  margin-left: auto;
+  font-size: 10px;
+  color: #9fd8ff;
+  white-space: nowrap;
+}
+.dc-hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 2px 0 7px;
+}
+.dc-hud div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(16, 36, 60, 0.6);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+}
+.dc-hud span {
+  font-size: 9.5px;
+  color: var(--dim);
+}
+.dc-hud b {
+  font-size: 11.5px;
+  color: #dff3ff;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.dc-btns {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.dc-btn {
+  flex: 1;
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(18, 40, 66, 0.62);
+  color: var(--txt);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.dc-btn:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.8);
+  background: rgba(28, 70, 108, 0.8);
+}
+.dc-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.dc-btn.primary {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 84, 66, 0.55);
+  color: #d9ffee;
+}
+.dc-btn.primary:hover:not(:disabled) {
+  background: rgba(22, 120, 92, 0.75);
+}
+.dc-btn.active {
+  border-color: #f4c96a;
+  background: rgba(244, 201, 106, 0.22);
+  color: #fff3d6;
+}
+.dc-btn.danger {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #ffd9d9;
+  background: rgba(90, 26, 26, 0.5);
+}
+.dc-btn.danger:hover {
+  background: rgba(127, 32, 32, 0.7);
+  border-color: rgba(248, 113, 113, 0.85);
+}
+.dc-msg {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #ffe2a8;
+}
+.dc-keys {
+  margin-top: 5px;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+/* 无人机视角 / 选点降落 光标 */
+.twin-canvas.drone-view {
+  cursor: grab;
+}
+.twin-canvas.drone-pick {
+  cursor: crosshair;
+}
+
+/* ---------- 场景内搜索框 ---------- */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(10, 26, 46, 0.78);
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.search-box:focus-within {
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+}
+.search-box svg {
+  flex-shrink: 0;
+  color: var(--acc);
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #f1f7ff;
+  font-size: 12px;
+  font-family: inherit;
+}
+.search-input::placeholder {
+  color: rgba(138, 164, 191, 0.8);
+}
+.search-clear {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(138, 164, 191, 0.25);
+  color: #dbe7f5;
+  font-size: 13px;
+  cursor: pointer;
+}
+.search-clear:hover {
+  background: rgba(56, 189, 248, 0.4);
+}
+.search-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: -2px 0 2px;
+  max-height: 206px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.search-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  background: rgba(16, 36, 60, 0.7);
+  color: var(--txt);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.search-item:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(28, 70, 108, 0.8);
+}
+.si-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f1f7ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.si-sub {
+  font-size: 10px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.search-empty {
+  margin: -2px 0 4px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--dim);
+  background: rgba(16, 36, 60, 0.6);
+  border: 1px dashed rgba(56, 189, 248, 0.22);
+}
+
+/* 路灯开关（夜间自动点亮提示） */
+.lamp-row {
+  margin-top: 5px;
+  border-color: rgba(56, 189, 248, 0.26);
+}
+.lamp-row .toggle-name {
+  color: #cfe8ff;
+}
+
+/* ---------- 无人机巡航面板 ---------- */
+.drone-card {
+  padding: 10px 12px 11px;
+  border-color: rgba(56, 189, 248, 0.35);
+  flex-shrink: 0;
+}
+.drone-card.live {
+  border-color: rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.14), 0 8px 28px rgba(2, 10, 22, 0.28);
+}
+.dc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+  flex-shrink: 0;
+}
+.drone-card.live .dc-dot {
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+.dc-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #eaf6ff;
+  letter-spacing: 0.5px;
+}
+.dc-state {
+  margin-left: auto;
+  font-size: 10px;
+  color: #9fd8ff;
+  white-space: nowrap;
+}
+.dc-hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 2px 0 7px;
+}
+.dc-hud div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(16, 36, 60, 0.6);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+}
+.dc-hud span {
+  font-size: 9.5px;
+  color: var(--dim);
+}
+.dc-hud b {
+  font-size: 11.5px;
+  color: #dff3ff;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.dc-btns {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.dc-btn {
+  flex: 1;
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(18, 40, 66, 0.62);
+  color: var(--txt);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.dc-btn:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.8);
+  background: rgba(28, 70, 108, 0.8);
+}
+.dc-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.dc-btn.primary {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 84, 66, 0.55);
+  color: #d9ffee;
+}
+.dc-btn.primary:hover:not(:disabled) {
+  background: rgba(22, 120, 92, 0.75);
+}
+.dc-btn.active {
+  border-color: #f4c96a;
+  background: rgba(244, 201, 106, 0.22);
+  color: #fff3d6;
+}
+.dc-btn.danger {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #ffd9d9;
+  background: rgba(90, 26, 26, 0.5);
+}
+.dc-btn.danger:hover {
+  background: rgba(127, 32, 32, 0.7);
+  border-color: rgba(248, 113, 113, 0.85);
+}
+.dc-msg {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #ffe2a8;
+}
+.dc-keys {
+  margin-top: 5px;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+/* 无人机视角 / 选点降落 光标 */
+.twin-canvas.drone-view {
+  cursor: grab;
+}
+.twin-canvas.drone-pick {
+  cursor: crosshair;
 }
 
 @media (max-width: 1100px) {

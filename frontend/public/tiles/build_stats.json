@@ -1,7 +1,7 @@
 {
  "root": {
-  "tris": 218537,
-  "bytes": 11218376
+  "tris": 237377,
+  "bytes": 12320352
  },
  "L1": [
   {
@@ -57,8 +57,8 @@
   },
   {
    "tile": "L1_1_1",
-   "tris": 101204,
-   "bytes": 5922992,
+   "tris": 121124,
+   "bytes": 7088048,
    "features": {
     "road_trunk_link": 689,
     "road_primary": 3936,
@@ -68,8 +68,8 @@
   },
   {
    "tile": "L1_1_2",
-   "tris": 83520,
-   "bytes": 4890940,
+   "tris": 125520,
+   "bytes": 7345460,
    "features": {
     "road_primary": 3727,
     "road_motorway_link": 1115,
@@ -98,8 +98,8 @@
   },
   {
    "tile": "L1_2_1",
-   "tris": 68990,
-   "bytes": 4070824,
+   "tris": 75050,
+   "bytes": 4426440,
    "features": {
     "road_trunk_link": 318,
     "road_primary": 3436,
@@ -109,8 +109,8 @@
   },
   {
    "tile": "L1_2_2",
-   "tris": 38552,
-   "bytes": 2261072,
+   "tris": 96872,
+   "bytes": 5668680,
    "features": {
     "road_primary_link": 165,
     "road_primary": 1792,
@@ -143,7 +143,7 @@
   {
    "tile": "L2_0_0_1_1",
    "tris": 8098,
-   "bytes": 489164,
+   "bytes": 512352,
    "features": {
     "piers": 24,
     "road_secondary": 163,
@@ -155,7 +155,7 @@
   {
    "tile": "L2_0_1_0_0",
    "tris": 876,
-   "bytes": 63884,
+   "bytes": 66268,
    "features": {
     "piers": 3,
     "road_tertiary": 29,
@@ -175,7 +175,7 @@
   {
    "tile": "L2_0_1_1_0",
    "tris": 10930,
-   "bytes": 648568,
+   "bytes": 682316,
    "features": {
     "piers": 40,
     "road_secondary": 261,
@@ -186,7 +186,7 @@
   {
    "tile": "L2_0_1_1_1",
    "tris": 18848,
-   "bytes": 1117040,
+   "bytes": 1188548,
    "features": {
     "road_secondary": 482,
     "piers": 78,
@@ -198,7 +198,7 @@
   {
    "tile": "L2_0_2_1_0",
    "tris": 5886,
-   "bytes": 359500,
+   "bytes": 384928,
    "features": {
     "road_tertiary": 137,
     "road_secondary": 247,
@@ -208,7 +208,7 @@
   {
    "tile": "L2_0_2_1_1",
    "tris": 8774,
-   "bytes": 539676,
+   "bytes": 591020,
    "features": {
     "road_tertiary": 409,
     "road_secondary": 371,
@@ -218,7 +218,7 @@
   {
    "tile": "L2_0_3_0_0",
    "tris": 3420,
-   "bytes": 206300,
+   "bytes": 315884,
    "features": {
     "piers": 2
    }
@@ -226,7 +226,7 @@
   {
    "tile": "L2_0_3_1_0",
    "tris": 6742,
-   "bytes": 402700,
+   "bytes": 442848,
    "features": {
     "piers": 27,
     "road_secondary": 241,
@@ -238,7 +238,7 @@
   {
    "tile": "L2_1_0_0_0",
    "tris": 574,
-   "bytes": 48920,
+   "bytes": 57064,
    "features": {
     "piers": 9,
     "road_tertiary": 19
@@ -247,7 +247,7 @@
   {
    "tile": "L2_1_0_0_1",
    "tris": 12790,
-   "bytes": 761352,
+   "bytes": 821016,
    "features": {
     "piers": 48,
     "road_secondary": 132,
@@ -259,7 +259,7 @@
   {
    "tile": "L2_1_0_1_0",
    "tris": 2216,
-   "bytes": 142060,
+   "bytes": 143480,
    "features": {
     "road_secondary": 55,
     "road_tertiary": 62,
@@ -271,7 +271,7 @@
   {
    "tile": "L2_1_0_1_1",
    "tris": 13252,
-   "bytes": 799388,
+   "bytes": 835692,
    "features": {
     "road_secondary": 407,
     "road_tertiary": 558,
@@ -283,7 +283,7 @@
   {
    "tile": "L2_1_1_0_0",
    "tris": 30386,
-   "bytes": 1805404,
+   "bytes": 1974836,
    "features": {
     "piers": 98,
     "road_tertiary": 946,
@@ -296,7 +296,7 @@
   {
    "tile": "L2_1_1_0_1",
    "tris": 47528,
-   "bytes": 2412548,
+   "bytes": 2648536,
    "features": {
     "piers": 137,
     "road_secondary": 592,
@@ -308,7 +308,7 @@
   {
    "tile": "L2_1_1_1_0",
    "tris": 48140,
-   "bytes": 2701416,
+   "bytes": 2968444,
    "features": {
     "road_tertiary": 1220,
     "road_secondary": 1342,
@@ -320,15 +320,15 @@
   },
   {
    "tile": "L2_1_1_1_1",
-   "tris": 561196,
-   "bytes": 28751400,
+   "tris": 681406,
+   "bytes": 47938856,
    "features": {
     "piers": 487,
     "road_tertiary": 2225,
     "road_secondary_link": 73,
     "road_secondary": 1840,
     "road_tertiary_link": 21,
-    "buildings": 2330,
+    "buildings": 2332,
     "trees": 412,
     "tunnel": 98,
     "bridge_xupu": 1
@@ -336,8 +336,8 @@
   },
   {
    "tile": "L2_1_2_0_0",
-   "tris": 38298,
-   "bytes": 2139224,
+   "tris": 50746,
+   "bytes": 3279548,
    "features": {
     "road_secondary": 789,
     "piers": 82,
@@ -351,7 +351,7 @@
   {
    "tile": "L2_1_2_0_1",
    "tris": 17152,
-   "bytes": 1033376,
+   "bytes": 1079920,
    "features": {
     "piers": 54,
     "road_secondary": 712,
@@ -362,15 +362,15 @@
   },
   {
    "tile": "L2_1_2_1_0",
-   "tris": 307126,
-   "bytes": 16126836,
+   "tris": 494242,
+   "bytes": 34514276,
    "features": {
     "road_tertiary": 1788,
     "road_secondary": 1603,
     "piers": 394,
     "road_secondary_link": 23,
     "road_tertiary_link": 23,
-    "buildings": 1367,
+    "buildings": 1357,
     "trees": 253,
     "tunnel": 31,
     "bridge_nanpu": 1,
@@ -380,7 +380,7 @@
   {
    "tile": "L2_1_2_1_1",
    "tris": 49974,
-   "bytes": 2551172,
+   "bytes": 2706840,
    "features": {
     "road_secondary": 764,
     "road_tertiary": 888,
@@ -393,7 +393,7 @@
   {
    "tile": "L2_1_3_0_0",
    "tris": 7126,
-   "bytes": 433780,
+   "bytes": 456648,
    "features": {
     "road_secondary": 343,
     "road_tertiary": 260,
@@ -411,7 +411,7 @@
   {
    "tile": "L2_2_0_0_1",
    "tris": 4224,
-   "bytes": 262288,
+   "bytes": 271392,
    "features": {
     "road_tertiary": 192,
     "road_secondary": 134,
@@ -424,7 +424,7 @@
   {
    "tile": "L2_2_1_0_0",
    "tris": 34562,
-   "bytes": 2009776,
+   "bytes": 2152644,
    "features": {
     "road_tertiary_link": 28,
     "piers": 126,
@@ -436,15 +436,15 @@
   },
   {
    "tile": "L2_2_1_0_1",
-   "tris": 343681,
-   "bytes": 18152328,
+   "tris": 487409,
+   "bytes": 35322608,
    "features": {
     "piers": 363,
     "road_secondary": 1490,
     "road_tertiary": 1701,
     "road_secondary_link": 51,
     "road_tertiary_link": 31,
-    "buildings": 1416,
+    "buildings": 1433,
     "trees": 213,
     "tunnel": 36
    }
@@ -452,7 +452,7 @@
   {
    "tile": "L2_2_1_1_0",
    "tris": 12082,
-   "bytes": 723292,
+   "bytes": 748396,
    "features": {
     "road_secondary": 333,
     "piers": 24,
@@ -464,7 +464,7 @@
   {
    "tile": "L2_2_1_1_1",
    "tris": 15314,
-   "bytes": 912612,
+   "bytes": 1007476,
    "features": {
     "road_secondary": 370,
     "piers": 38,
@@ -476,15 +476,15 @@
   },
   {
    "tile": "L2_2_2_0_0",
-   "tris": 506984,
-   "bytes": 24465252,
+   "tris": 776900,
+   "bytes": 48395876,
    "features": {
     "road_tertiary": 1668,
     "road_tertiary_link": 44,
     "road_secondary": 1395,
     "piers": 253,
     "road_secondary_link": 36,
-    "buildings": 1336,
+    "buildings": 1327,
     "trees": 191,
     "tunnel": 131,
     "landmark": 4,
@@ -495,7 +495,7 @@
   {
    "tile": "L2_2_2_0_1",
    "tris": 51644,
-   "bytes": 2319316,
+   "bytes": 2369384,
    "features": {
     "road_tertiary": 498,
     "road_secondary": 286,
@@ -508,7 +508,7 @@
   {
    "tile": "L2_2_2_1_0",
    "tris": 30466,
-   "bytes": 1302752,
+   "bytes": 1308016,
    "features": {
     "road_secondary": 100,
     "road_tertiary": 52,
@@ -518,8 +518,8 @@
   },
   {
    "tile": "L2_2_2_1_1",
-   "tris": 14018,
-   "bytes": 744540,
+   "tris": 27050,
+   "bytes": 1702372,
    "features": {
     "road_secondary": 211,
     "piers": 17,
@@ -548,7 +548,7 @@
   {
    "tile": "L2_3_1_0_1",
    "tris": 7380,
-   "bytes": 435960,
+   "bytes": 440584,
    "features": {
     "road_tertiary": 390,
     "road_secondary": 202,
@@ -579,7 +579,7 @@
   {
    "tile": "L2_3_2_0_0",
    "tris": 9274,
-   "bytes": 546788,
+   "bytes": 582456,
    "features": {
     "road_secondary": 179,
     "road_tertiary": 340,
@@ -590,7 +590,7 @@
   {
    "tile": "L2_3_2_0_1",
    "tris": 2978,
-   "bytes": 185192,
+   "bytes": 195576,
    "features": {
     "road_secondary": 80,
     "road_tertiary": 82,
@@ -615,8 +615,8 @@
    }
   }
  ],
- "total_bytes": 147912300,
- "total_tris": 2805158,
+ "total_bytes": 238909372,
+ "total_tris": 3696748,
  "yangpu_tile": {
   "box": [
    6452.122,
@@ -641,9 +641,13 @@
   "objects": 43,
   "bytes": 4285588
  },
+ "lamps": {
+  "road": 15346,
+  "bridge": 782
+ },
  "counts": {
   "L1_tiles": 13,
   "L2_tiles": 41
  },
- "built_at": "2026-12-24 19:43:29"
+ "built_at": "2026-12-24 20:26:56"
 }

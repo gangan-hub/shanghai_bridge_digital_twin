@@ -6,6 +6,32 @@
 
 面向上海市约 332 座桥隧的数字孪生管理平台：Cesium 三维地图 + 路网拓扑连线 + GNN 交通流量推演 + 桥隧拥堵蔓延模型，支持 Excel 台账数据一键入库与同步。
 
+## 三维场景效果（v12）
+
+| 柔和暖白底图 · 全景鸟瞰（连续渐变着色高程地面） | 柔和暖白 · 城市近景（深色沥青路面，不再发光发白） |
+|---|---|
+| ![鸟瞰](./docs/images/v12-bird-light.jpg) | ![城市](./docs/images/v12-city-light.jpg) |
+| **高架 / 桥面 / 节点桥沥青统一归「道路路面」层 · 关闭后路面全部隐藏** | **关闭「高架 / 立交」层 · 高架桥面 + 侧板 + 桥墩整体隐藏** |
+| ![关路面](./docs/images/v12-road-off.jpg) | ![关高架](./docs/images/v12-viaduct-off.jpg) |
+| **纯浅色底图 · 浅蓝** | **纯浅色底图 · 浅黄** |
+| ![浅蓝](./docs/images/v12-sky.jpg) | ![浅黄](./docs/images/v12-sand.jpg) |
+| **纯浅色底图 · 浅紫** | **普通地图瓦片 · 高德中文街道图（关闭高程地面后可见）** |
+| ![浅紫](./docs/images/v12-lilac.jpg) | ![普通地图](./docs/images/v12-map-basemap.jpg) |
+| **隧道透视 · 龙耀路隧道双管盾构洞口（端墙 + 敞口引道）** | **隧道透视 · 金沙江路地道箱涵洞口与引道** |
+| ![盾构洞口](./docs/images/v12-tunnel-xray.jpg) | ![箱涵洞口](./docs/images/v12-tunnel-box.jpg) |
+| **洞口与道路衔接（端墙 / 挡墙顶与地面齐平 · 不穿出地面）** | **地面高程平滑着色特写（无 500 m 拼布色块）** |
+| ![洞口衔接](./docs/images/v12-tunnel-portal.jpg) | ![地面特写](./docs/images/v12-ground-zoom.jpg) |
+| **夜间 · 杨浦大桥主桥面路灯全部点亮（新增 74 盏主桥灯）** | **夜间 · 陆家嘴（标线发光 / 路灯光锥）** |
+| ![杨浦夜景](./docs/images/v12-yangpu-night.jpg) | ![夜景](./docs/images/v12-night-lujiazui.jpg) |
+
+- **路面图层显隐彻底修复**：① 根因一 —— `road_mw / road_main / road_minor / road_bridge` 材质自带 `emissive=0.85`，GLB 写入 `emissiveFactor=0.85 + emissiveTexture`，白天整条路发光成灰白带（关闭总效果时更明显）；v12 去掉全部静态 emissive，夜间路面/标线改由着色器 `u_night` 驱动（白 / 黄标线自然亮、沥青底色保持深色）。② 根因二 —— 「沥青道路」图层只含地面 `road_*`，高架桥面 `viaduct_side`、高架墩、桥梁铺装 `road_bridge`、节点桥沥青 `nb_asphalt` 分散在层 2 / 5，关掉道路层后仍残留成片「路面」；v12 把**所有铺装面**统一归层 1（含桥面 `road_bridge`、节点桥 `nb_asphalt`），并为高架桥面新增 `road_mw_elev / road_main_elev / road_minor_elev` + `viaduct_side` + `viaduct_pier` 使用 **双层「与」图层编码**（`COLOR_0.a = (10·A+B)/100`，如 `0.15` = 层 1 且 层 5），着色器按「两层同时打开才显示」判定 —— 关「道路路面」或关「高架 / 立交」任一开关，高架桥面、侧板、桥墩整体消失，不再残留灰色路带。
+- **路网重建：连通、干净、合理高程**（`scripts/build_model.py`、`scripts/citylib.py`）：以 83,312 条 OSM way 为输入，30 m 网格索引 + 并查集做端点连通分量过滤（端点 4.5 m 内视为相接），仅保留 `≥3 条路 或 总长 ≥1200 m` 的连通网络 → **保留 70,016 条 / 删除 13,296 条孤立碎段（489 km）**，残存 247 个连通分量；端点落在其它道路上的路段沿切线**延伸半幅宽 + 0.4 m（≤9 m）**填满路口（28,198 个路口融合补片）；单行双幅路（`oneway` 的 motorway / trunk / primary / secondary 及其 `_link`，共 42,335 条）按 **0.55 倍半幅宽**绘制不再重叠成双倍宽；高架 / 匝道按 3D 剖面 `_profile()` 生成，**高位置与地面道路之间用 smoothstep 坡道过渡**（`ez0/ez1` 取 22 m 内相邻高架标高，坡长 `tp = 150 m / 0.4L / 0.35L`）；节点桥模型覆盖的 241 条 OSM 路带写入 `tiles/node_road_skip.json`，城市瓦片与分层模型**跳过重复几何**（消除「一座桥两层路带」交叉）。
+- **隧道整体埋入地下 + 真实洞口与引道衔接**（`scripts/tunnellib.py`）：取消旧洞门环框（曾高出地面约 +1.7 m），封闭段管顶在洞口处为 `Z_GROUND − 0.42`（陆地内部 −1.3、过江段河床下 −1.2，最深管底 −17.30 m），洞口前 30 m 内高程用 smoothstep 由洞口标高缓入陆地标高、过江下弯在离洞口 26 m 内渐弱到 0；两端新增**洞门端墙**（`tn_portal`，顶面 `Z_GROUND − 0.03`，盾构为圆洞 + 0.45 m 外凸洞门环、箱涵为矩形洞门）与**敞口引道**（U 形槽：`road_bridge` 铺装面由洞内车道板标高 smoothstep 抬升至地表 `Z_GROUND` 与道路平接 + 两侧挡土墙顶 `Z_GROUND − 0.02`）。数值审计 `models/layers/tunnels.glb` 全部 9 种材质 **max Z = 2.08 m = Z_GROUND（洞门环 v12.1 由 2.35 修正到 ≤2.02），无任何部分穿出地面**；285 条隧道（71 盾构 / 214 箱涵，265.3 km）全部重建。
+- **高程地面平滑着色（消除 500 m 一块一块色斑）**（`scripts/build_ground.py` v12）：删除按 500 m 单元硬分类的 urban / green / farm / hill 四种材质，陆地顶面合并为单一材质 `g_land`，顶点色 `COLOR_0 = (0.97, kind, greenness, 0)`：`greenness` 由 5,363 个 OSM 用地多边形按权重（park/forest 1.0 · grass 0.9 · garden 0.85 · wetland 0.82 · farmland 0.62 · sand 0.18）在 **125 m 细网格**栅格化 → **σ=1.6 格（≈200 m）高斯模糊** → 在 DEM 节点双线性采样，三角形内连续插值；辅以 15 km 外乡村基线绿度 + DEM>15 m 山体绿度。河流 / 海 / 岸坡 / 外边界侧壁 / 底板保持独立顶点组（`g_water / g_bank / g_wall / g_bottom`），河道边界清晰不糊。`ground.glb` 142,210 三角形 / 5.2 MB，`ground.json` 新增 `kinds` 与 `greenness`（min 0 / mean 0.39 / max 1.0）元数据。
+- **底图九选一 + 白色底图不再刺眼**（`DigitalTwinScene.vue`）：`BASEMAPS` 扩为 **暖白（默认）/ 浅蓝 / 浅黄 / 浅紫 / 暗海蓝（5 套离线自建纯色瓦片）+ 普通地图（高德中文街道瓦片 `webrd0{s}.is.autonavi.com ... style=8`）+ 卫星影像（Esri）**；暖白纯色瓦片底色由 `#f3f5f9` 压柔到 `#e6ebf2`，并修正「白得发白」的真正根因 —— 场景日光强度 3.0 + IBL 把 0.8+ 的浅色反照率推到过曝纯白：着色器把浅色系色板按 **0.42 反照率系数**折算到线性 PBR 受光范围，渲出恰好是柔和浅色；`u_mapstyle` 扩展为 `0 暖白 / 1 暗海蓝 / 2 卫星 / 3 浅蓝 / 4 浅黄 / 5 浅紫 / 6 普通地图`，各自一套 城市底色↔绿地色（由 `greenness` 平滑混合）/ 河湖 / 海 / 岸坡 / 侧壁 / 底板 配色；地球底色随底图风格变化（浅色底图加载前不再闪深蓝）。
+- **杨浦大桥路灯点亮**（`scripts/bridges.py`）：主桥面此前只有引道段 11 盏灯，桥面灯塔缺失；v12 在主桥面双侧每 34 m 补一盏（`_pole_lamp` 同时生成灯杆 + 灯头几何并写入 `lamps.json`），桥梁灯由 782 盏增至 **856 盏**，`build_lamp_lod.py` 重建光锥 LOD（8+20 瓦片 / 322,360 三角形），夜景主桥两侧光锥连成暖色灯带。
+- **产物**：root.glb 371,941 tri · L1 13 瓦片 740,650 tri · L2 41 瓦片 3,888,701 tri（合计 5,001,292 tri / 358.6 MB）；节点桥 285 座重建 + 5 座跨江大桥复用（合并 517,696 tri / 28.7 MB）；隧道独立模型 35 个；分层模型 9 类 5,158,260 tri。验证脚本 `v12probe3~7.js`（`D:/APPdata/tools/pw/`，截图 `_verify/v12/`，控制台 error 0）。
+
 ## 三维场景效果（v11）
 
 | 暗蓝科技风 · 纯色底图（无网格，闭合高程地面） | 暖白风格 · 同一机位 |

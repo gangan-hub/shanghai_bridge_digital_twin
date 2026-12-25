@@ -556,24 +556,42 @@ const DRONE_GLB = `${BASE}tiles/vehicles/drone.glb`;
 const PLANE_GLB = `${BASE}tiles/vehicles/plane.glb`;
 // 卫星影像底图（Esri World Imagery，OpenStreetMap 生态常用的高分影像瓦片源）
 const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+// v12: 普通地图瓦片（高德中文街道图 style=8；服务端已带 CORS 头，四个子域轮询更稳）
+const MAP_TILE_URL = 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}';
+const MAP_TILE_SUB = ['1', '2', '3', '4'];
 
-/* ---------------- v11 自建纯色瓦片底图（默认底图）：暗海蓝科技风 / 暖白纸感 ----------------
+/* ---------------- v12 自建纯色瓦片底图（默认底图）----------------
    在浏览器里按瓦片实时绘制 256×256 的纯色瓦片：只保留纯色底 + 极柔和的中心光晕，不再画网格 / 定位点 / 角标，
-   整幅底图是一张干净纯粹的色面；不请求任何外网瓦片服务，离线可用。卫星影像是可切换的第三套底图。 */
+   整幅底图是一张干净纯粹的色面；不请求任何外网瓦片服务，离线可用。
+   浅色系（暖白 / 浅蓝 / 浅黄 / 浅紫）均为纯浅色底图，暖白已从刺眼的 #f3f5f9 压柔到 #e6ebf2；
+   普通地图走高德中文街道瓦片（在线），卫星影像走 Esri World Imagery（在线）。 */
 const BASEMAPS = [
+  { id: 'light', name: '暖白', sub: '自建纯色瓦片 · 柔和暖白（不刺眼）' },
+  { id: 'sky', name: '浅蓝', sub: '自建纯色瓦片 · 清透浅蓝' },
+  { id: 'sand', name: '浅黄', sub: '自建纯色瓦片 · 柔和浅黄' },
+  { id: 'lilac', name: '浅紫', sub: '自建纯色瓦片 · 淡雅浅紫' },
   { id: 'tech', name: '暗海蓝', sub: '自建纯色瓦片 · 纯色暗海蓝' },
-  { id: 'light', name: '暖白', sub: '自建纯色瓦片 · 纯净暖白' },
-  { id: 'sat', name: '卫星影像', sub: 'Esri World Imagery 卫星影像' },
+  { id: 'map', name: '普通地图', sub: '高德中文街道地图瓦片（在线）' },
+  { id: 'sat', name: '卫星影像', sub: 'Esri World Imagery 卫星影像（在线）' },
 ];
 const SOLID_STYLE = {
   tech: { base: '#0b1b31', glow: 'rgba(38,104,168,0.16)' },
-  light: { base: '#f3f5f9', glow: 'rgba(255,255,255,0.55)' },
+  light: { base: '#e6ebf2', glow: 'rgba(255,255,255,0.34)' },
+  sky: { base: '#d5e6f6', glow: 'rgba(255,255,255,0.36)' },
+  sand: { base: '#f2ead4', glow: 'rgba(255,255,255,0.36)' },
+  lilac: { base: '#e7e1f4', glow: 'rgba(255,255,255,0.36)' },
 };
 /* 底图调色（ImageryLayer 亮度/对比/饱和/伽马/色相）：自建纯色瓦片按日/夜分别给定 */
 const SOLID_LOOK = {
   tech: { day: { brightness: 1.0, contrast: 1.02, saturation: 1.0, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.70, contrast: 1.03, saturation: 0.95, gamma: 1.02, hue: 0.0 } },
   light: { day: { brightness: 1.0, contrast: 1.0, saturation: 0.96, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.24, contrast: 1.04, saturation: 0.5, gamma: 1.1, hue: 0.55 } },
+  sky: { day: { brightness: 1.0, contrast: 1.0, saturation: 0.98, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.24, contrast: 1.04, saturation: 0.52, gamma: 1.1, hue: 0.52 } },
+  sand: { day: { brightness: 1.0, contrast: 1.0, saturation: 0.98, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.24, contrast: 1.04, saturation: 0.5, gamma: 1.1, hue: 0.58 } },
+  lilac: { day: { brightness: 1.0, contrast: 1.0, saturation: 0.98, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.24, contrast: 1.04, saturation: 0.52, gamma: 1.1, hue: 0.50 } },
+  map: { day: { brightness: 1.0, contrast: 0.97, saturation: 0.90, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.26, contrast: 1.05, saturation: 0.42, gamma: 1.12, hue: 0.52 } },
 };
+/* 着色器地表重着色编码（u_mapstyle）：0 暖白 · 1 暗海蓝 · 2 卫星（保持 GLB 原色）· 3 浅蓝 · 4 浅黄 · 5 浅紫 · 6 普通地图 */
+const MAPSTYLE_CODE = { light: 0, tech: 1, sat: 2, sky: 3, sand: 4, lilac: 5, map: 6 };
 function drawSolidTile(styleId, canvas) {
   const s = SOLID_STYLE[styleId] || SOLID_STYLE.tech;
   const W = 256;
@@ -686,7 +704,7 @@ const KIND_LABEL = {
    ground/veg/lamps/vehicle=实体或独立模型图层 */
 const LEGEND = [
   { id: 'imagery', name: '底图 · 纯色瓦片 / 卫星', color: '#4e9b6c' },
-  { id: 1, name: '沥青道路 / 标线 / 路口', color: '#c9ced6' },
+  { id: 1, name: '道路路面 · 桥面铺装 / 标线', color: '#c9ced6' },
   { id: 2, name: '桥梁 · 跨江 / 节点桥', color: '#C63A2C' },
   { id: 3, name: '隧道 · 盾构 / 地道', color: '#8A5BD9' },
   { id: 4, name: '水系 / 驳岸', color: '#2C6D8C' },
@@ -732,7 +750,7 @@ const sunCycle = ref(true);
 const cycleSpeed = ref(0.07);
 const shadowsOn = ref(true);
 const basemapOn = ref(true);
-const basemapStyle = ref('tech');
+const basemapStyle = ref('light');   // v12: 默认柔和暖白底图（已压暗不刺眼）
 const vegOn = ref(true);
 const groundOn = ref(true);
 const nodesOn = ref(true);          // v11: 数据库桥隧节点标注（序号 + 名称 + 点位）总开关
@@ -860,7 +878,10 @@ function applyTheme() {
   // 底图调色（ImageryLayer 独立于模型光照）：卫星影像走 THEME_CFG，自建纯色瓦片走 SOLID_LOOK
   applyImageryLook(t, !eff);
   if (scene.globe) {
-    scene.globe.baseColor = Cesium.Color.fromCssColorString(eff && t === 'night' ? '#030b18' : '#0d2233');
+    // 底图瓦片加载前 / 失败时的地球底色：与当前底图风格一致（浅色底图不再先闪一块深蓝，普通地图在瓦片未到时也是浅色）
+    const st = SOLID_STYLE[basemapStyle.value];
+    const lightBase = basemapStyle.value === 'map' ? '#e8edf3' : (st ? st.base : '#0d2233');
+    scene.globe.baseColor = Cesium.Color.fromCssColorString(eff && t === 'night' ? '#030b18' : lightBase);
   }
   // 3D Tiles 的 PBR 模型同时受环境光（IBL）与场景平行光影响：夜间把 IBL 系数压低，城市才会真正入夜
   const fac = tileset && tileset.imageBasedLighting && tileset.imageBasedLighting.imageBasedLightingFactor;
@@ -871,7 +892,7 @@ function applyTheme() {
   if (nightShader) {
     nightShader.setUniform('u_night', eff && t === 'night' ? 1.0 : 0.0);
     nightShader.setUniform('u_fx', eff ? 1.0 : 0.0);
-    nightShader.setUniform('u_mapstyle', basemapStyle.value === 'tech' ? 1.0 : basemapStyle.value === 'light' ? 0.0 : 2.0);
+    nightShader.setUniform('u_mapstyle', MAPSTYLE_CODE[basemapStyle.value] ?? 0);
     pushLayerMask();
     applyMoonGlow();
   }
@@ -1091,7 +1112,7 @@ function setBasemap(on) {
   basemapOn.value = !!on;
   if (imageryLayer) imageryLayer.show = basemapOn.value;
 }
-/* v10: 底图三套 —— 自建纯色瓦片（暗蓝科技 / 白色）+ 卫星影像；切换时只重建 ImageryLayer */
+/* v12: 底图多套 —— 自建纯色瓦片（暖白 / 浅蓝 / 浅黄 / 浅紫 / 暗海蓝）+ 普通地图瓦片 + 卫星影像；切换时只重建 ImageryLayer */
 function buildBasemapLayer(id) {
   if (id === 'sat') {
     const p = new Cesium.UrlTemplateImageryProvider({
@@ -1101,6 +1122,18 @@ function buildBasemapLayer(id) {
     });
     p.errorEvent.addEventListener((err) => {
       console.warn('[digital-twin] imagery tile failed', err && err.message ? err.message : err);
+    });
+    return viewer.imageryLayers.addImageryProvider(p);
+  }
+  if (id === 'map') {
+    const p = new Cesium.UrlTemplateImageryProvider({
+      url: MAP_TILE_URL,
+      subdomains: MAP_TILE_SUB,
+      maximumLevel: 18,
+      credit: new Cesium.Credit('高德地图'),
+    });
+    p.errorEvent.addEventListener((err) => {
+      console.warn('[digital-twin] map tile failed', err && err.message ? err.message : err);
     });
     return viewer.imageryLayers.addImageryProvider(p);
   }
@@ -2415,72 +2448,113 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
   if (cls < 0.90) {
     material.diffuse = material.diffuse / inv;
   }
-  // 图层开关：COLOR_0.a = 图层号 / 100（0 = 始终显示）。
-  // 光锥 (cls 0.90) 的 a 是透明度渐变，不参与图层 discard；其余模型（旧编码 cls<0.90 的道路/桥梁/隧道/水系/
-  // 高架/建筑，以及新管线 cls>=0.925 的三件套 / 地标 / 地面）都按层号位掩码 discard。地面层与用地斑块
-  // 的 a=1.0（lid=100）不在 1.5..8.5 内，由独立的 ground 开关控制。
+  // 图层开关：COLOR_0.a 编码（v12）——
+  //   单层：a = 层号/100（0.01..0.08）；
+  //   双层「与」要求：a = (10*A + B)/100（如 0.15 = 层 1 道路路面 且 层 5 高架，用于高架桥面 / 高架侧板，任一关闭即隐藏）；
+  //   0 或 1 表示始终显示（地面 slab 为 0；光锥 cls 0.90 的 a 是透明度渐变，不参与 discard）。
   float lid = floor(c0.a * 100.0 + 0.5);
-  if (lid >= 1.5 && lid <= 8.5 && !(cls > 0.895 && cls < 0.925)) {
-    if (mod(floor(u_layers / pow(2.0, lid - 1.0)), 2.0) < 0.5) {
-      discard;
+  if (!(cls > 0.895 && cls < 0.925)) {
+    if (lid >= 1.0 && lid <= 8.5) {
+      if (mod(floor(u_layers / pow(2.0, lid - 1.0)), 2.0) < 0.5) {
+        discard;
+      }
+    } else if (lid >= 11.0 && lid <= 88.5) {
+      float la = floor(lid / 10.0);
+      float lb = lid - la * 10.0;
+      if (lb >= 1.0 && lb <= 8.5) {
+        if (mod(floor(u_layers / pow(2.0, la - 1.0)), 2.0) < 0.5 ||
+            mod(floor(u_layers / pow(2.0, lb - 1.0)), 2.0) < 0.5) {
+          discard;
+        }
+      }
     }
   }
-  // v11 自建底图风格：地表（闭合高程地面 g_* / 用地斑块 lu_*，cls 0.965–0.97）按 COLOR_0.g 的「地表种类」统一重着色，
-  // 不再绘制任何程序化网格（纯色面）：
-  //   kind: 1.0 陆地 · 0.95 绿地 · 0.90 农田 · 0.85 水面 · 0.80 河床 · 0.70 海 · 0.60 岸坡 · 0.50 山体 · 0.30 侧壁 · 0.15 底板
-  //   u_mapstyle: 0 = 暖白纸感 · 1 = 暗海蓝科技风 · 2 = 卫星影像（保持 GLB 原色）
-  if (cls > 0.96 && cls < 0.98 && u_mapstyle < 1.5) {
+  // v12 自建底图风格：地表（闭合高程地面 g_land / g_water / g_bank / g_wall / g_bottom，cls 0.97）按 COLOR_0.g 的
+  // 「地表种类」统一重着色；陆地色由 COLOR_0.b 的连续 greenness 在 城市底色 ↔ 绿地色 之间平滑插值（整座城市连续过渡，
+  // 不再有 500 m 拼布色块）。
+  //   kind: 1.0 陆地 · 0.85 河流 · 0.70 海 · 0.60 岸坡 · 0.30 外边界侧壁 · 0.15 底板
+  //   u_mapstyle: 0 暖白 · 1 暗海蓝 · 2 卫星(保持 GLB 原色) · 3 浅蓝 · 4 浅黄 · 5 浅紫 · 6 普通地图
+  if (cls > 0.96 && cls < 0.98 && abs(u_mapstyle - 2.0) > 0.5) {
     float kind = c0.g;
-    vec3 c;
+    float gv = clamp(c0.b, 0.0, 1.0);
+    vec3 urban; vec3 green; vec3 waterc; vec3 sea; vec3 bank; vec3 wall; vec3 bottom;
+    float nf = 0.16;
     if (u_mapstyle < 0.5) {
-      // 暖白风格：纸面浅暖灰陆地 / 柔绿 / 淡麦田 / 清透湖蓝水面 / 深一点的河床与海，边界侧壁为冷灰
-      vec3 land = vec3(0.925, 0.930, 0.938);
-      vec3 green = vec3(0.800, 0.880, 0.770);
-      vec3 farm = vec3(0.910, 0.905, 0.830);
-      vec3 waterc = vec3(0.560, 0.760, 0.900);
-      vec3 bed = vec3(0.380, 0.590, 0.740);
-      vec3 sea = vec3(0.300, 0.520, 0.700);
-      vec3 bank = vec3(0.760, 0.840, 0.870);
-      vec3 hill = vec3(0.690, 0.810, 0.640);
-      vec3 wall = vec3(0.660, 0.710, 0.780);
-      vec3 bottom = vec3(0.520, 0.580, 0.660);
-      if (kind > 0.975) c = land;
-      else if (kind > 0.925) c = green;
-      else if (kind > 0.875) c = farm;
-      else if (kind > 0.825) c = waterc;
-      else if (kind > 0.750) c = bed;
-      else if (kind > 0.650) c = sea;
-      else if (kind > 0.550) c = bank;
-      else if (kind > 0.400) c = hill;
-      else if (kind > 0.220) c = wall;
-      else c = bottom;
-      c *= mix(1.0, 0.16, u_night);
-      material.diffuse = c;
+      // 暖白（柔和纸感：底图已压柔到 #e6ebf2，地表不再过曝）
+      urban = vec3(0.835, 0.858, 0.892);
+      green = vec3(0.705, 0.822, 0.690);
+      waterc = vec3(0.525, 0.715, 0.865);
+      sea = vec3(0.415, 0.605, 0.790);
+      bank = vec3(0.745, 0.812, 0.842);
+      wall = vec3(0.610, 0.660, 0.735);
+      bottom = vec3(0.470, 0.530, 0.615);
+      nf = 0.22;
+    } else if (u_mapstyle < 1.5) {
+      // 暗海蓝科技风
+      urban = vec3(0.045, 0.098, 0.170);
+      green = vec3(0.050, 0.190, 0.185);
+      waterc = vec3(0.055, 0.300, 0.470);
+      sea = vec3(0.022, 0.130, 0.260);
+      bank = vec3(0.085, 0.290, 0.390);
+      wall = vec3(0.030, 0.090, 0.165);
+      bottom = vec3(0.018, 0.050, 0.100);
+      nf = 0.62;
+    } else if (u_mapstyle < 3.5) {
+      // 浅蓝
+      urban = vec3(0.760, 0.862, 0.962);
+      green = vec3(0.575, 0.790, 0.800);
+      waterc = vec3(0.365, 0.665, 0.925);
+      sea = vec3(0.255, 0.520, 0.825);
+      bank = vec3(0.660, 0.805, 0.915);
+      wall = vec3(0.520, 0.665, 0.845);
+      bottom = vec3(0.380, 0.520, 0.725);
+      nf = 0.24;
+    } else if (u_mapstyle < 4.5) {
+      // 浅黄
+      urban = vec3(0.930, 0.888, 0.765);
+      green = vec3(0.735, 0.810, 0.560);
+      waterc = vec3(0.505, 0.745, 0.805);
+      sea = vec3(0.415, 0.640, 0.745);
+      bank = vec3(0.865, 0.815, 0.685);
+      wall = vec3(0.760, 0.690, 0.565);
+      bottom = vec3(0.605, 0.545, 0.435);
+      nf = 0.24;
+    } else if (u_mapstyle < 5.5) {
+      // 浅紫
+      urban = vec3(0.855, 0.822, 0.935);
+      green = vec3(0.690, 0.730, 0.860);
+      waterc = vec3(0.535, 0.690, 0.915);
+      sea = vec3(0.420, 0.565, 0.835);
+      bank = vec3(0.790, 0.770, 0.905);
+      wall = vec3(0.650, 0.600, 0.795);
+      bottom = vec3(0.500, 0.450, 0.655);
+      nf = 0.24;
     } else {
-      // 暗海蓝科技风：深蓝陆地块 / 墨绿公园 / 深青农田 / 发亮的湖蓝与河床 / 更深的江海底，岸坡与侧壁用冷青蓝收边
-      vec3 land = vec3(0.045, 0.098, 0.170);
-      vec3 green = vec3(0.050, 0.190, 0.185);
-      vec3 farm = vec3(0.040, 0.125, 0.155);
-      vec3 waterc = vec3(0.055, 0.300, 0.470);
-      vec3 bed = vec3(0.030, 0.185, 0.330);
-      vec3 sea = vec3(0.022, 0.130, 0.260);
-      vec3 bank = vec3(0.085, 0.290, 0.390);
-      vec3 hill = vec3(0.060, 0.230, 0.195);
-      vec3 wall = vec3(0.030, 0.090, 0.165);
-      vec3 bottom = vec3(0.018, 0.050, 0.100);
-      if (kind > 0.975) c = land;
-      else if (kind > 0.925) c = green;
-      else if (kind > 0.875) c = farm;
-      else if (kind > 0.825) c = waterc;
-      else if (kind > 0.750) c = bed;
-      else if (kind > 0.650) c = sea;
-      else if (kind > 0.550) c = bank;
-      else if (kind > 0.400) c = hill;
-      else if (kind > 0.220) c = wall;
-      else c = bottom;
-      c *= mix(1.0, 0.62, u_night);
-      material.diffuse = c;
+      // 普通地图底图上的高程地面（与中文街道图协调的清爽浅色）
+      urban = vec3(0.822, 0.845, 0.872);
+      green = vec3(0.690, 0.822, 0.645);
+      waterc = vec3(0.560, 0.765, 0.905);
+      sea = vec3(0.450, 0.665, 0.855);
+      bank = vec3(0.760, 0.832, 0.862);
+      wall = vec3(0.640, 0.700, 0.765);
+      bottom = vec3(0.500, 0.560, 0.645);
+      nf = 0.24;
     }
+    vec3 c;
+    if (kind > 0.93) c = mix(urban, green, smoothstep(0.06, 0.94, gv));
+    else if (kind > 0.78) c = waterc;
+    else if (kind > 0.65) c = sea;
+    else if (kind > 0.45) c = bank;
+    else if (kind > 0.22) c = wall;
+    else c = bottom;
+    c *= mix(1.0, nf, u_night);
+    // 浅色系（暖白/浅蓝/浅黄/浅紫/普通地图）：色板按 sRGB 设计色给出，但场景日光强度 3.0 + IBL≈1.0 会把 0.8+ 的
+    // 反照率直接推到过曝纯白（这就是「白色地图太白」的根因）。这里乘 0.42 反照率系数把设计色折算到线性 PBR 受光
+    // 范围，受光后恰好回到柔和的浅色；暗海蓝科技风本身已是低反照率，保持 1.0。
+    if (u_mapstyle < 0.5 || u_mapstyle > 1.5) {
+      c *= 0.42;
+    }
+    material.diffuse = c;
   }
   if (u_fx < 0.5) {
     return;
@@ -2492,8 +2566,14 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
   vec3 p = fsInput.attributes.positionMC; // glTF 模型坐标：p.y = 高度，p.xz = 水平面
   vec3 alb = max(material.diffuse, vec3(0.02));
   if (cls >= 0.90) {
-    // v7 真实贴图模型（三件套玻璃幕墙 / 路灯光锥）：白天无自发光，夜间点亮 GLB 静态 emissive
-    em = material.emissive * u_night;
+    if (cls > 0.99 && cls < 1.01) {
+      // v12 道路贴图材质（cls=1.0，去掉静态 emissive 后不再白天发灰）：夜间用自身反照率自发光，白/黄标线自然最亮，
+      // 沥青底色很暗 —— 等效于被路灯照亮的湿亮路面 + 发光标线；白天 u_night=0 完全不自发光。
+      em = material.diffuse * vec3(1.0, 0.86, 0.68) * (0.85 * u_night);
+    } else {
+      // v7 真实贴图模型（三件套玻璃幕墙 / 路灯光锥）：白天无自发光，夜间点亮 GLB 静态 emissive
+      em = material.emissive * u_night;
+    }
   } else if (cls < 0.22) {
     // 窗格：住宅/办公/老楼。按「楼层 + 窗格」双随机：整层点亮 + 单窗零散，整体偏暖、低饱和，避免整片 LED 墙
     vec2 cuv = fsInput.attributes.texCoord_0 * 4.0;

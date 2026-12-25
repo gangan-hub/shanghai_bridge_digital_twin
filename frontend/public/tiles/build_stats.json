@@ -1,13 +1,13 @@
 {
  "root": {
-  "tris": 237209,
-  "bytes": 17931600
+  "tris": 371941,
+  "bytes": 28896784
  },
  "L1": [
   {
    "tile": "L1_0_0",
-   "tris": 1958,
-   "bytes": 196800,
+   "tris": 3126,
+   "bytes": 312448,
    "features": {
     "road_motorway_link": 38,
     "road_primary": 105,
@@ -16,8 +16,8 @@
   },
   {
    "tile": "L1_0_1",
-   "tris": 14094,
-   "bytes": 1239900,
+   "tris": 23230,
+   "bytes": 1961916,
    "features": {
     "road_primary": 787,
     "road_motorway_link": 262,
@@ -27,8 +27,8 @@
   },
   {
    "tile": "L1_0_2",
-   "tris": 4086,
-   "bytes": 380308,
+   "tris": 6020,
+   "bytes": 555172,
    "features": {
     "road_primary": 171,
     "road_motorway_link": 38,
@@ -37,8 +37,8 @@
   },
   {
    "tile": "L1_0_3",
-   "tris": 5502,
-   "bytes": 490708,
+   "tris": 7768,
+   "bytes": 693540,
    "features": {
     "road_motorway_link": 83,
     "road_primary": 116,
@@ -47,40 +47,40 @@
   },
   {
    "tile": "L1_1_0",
-   "tris": 13294,
-   "bytes": 1167156,
+   "tris": 19986,
+   "bytes": 1705996,
    "features": {
-    "road_primary": 670,
+    "road_primary": 666,
     "road_primary_link": 17,
     "road_motorway_link": 137
    }
   },
   {
    "tile": "L1_1_1",
-   "tris": 120932,
-   "bytes": 10131212,
+   "tris": 210522,
+   "bytes": 17291124,
    "features": {
-    "road_trunk_link": 689,
-    "road_primary": 3936,
-    "road_motorway_link": 1256,
+    "road_trunk_link": 687,
+    "road_primary": 3915,
+    "road_motorway_link": 1255,
     "road_primary_link": 160
    }
   },
   {
    "tile": "L1_1_2",
-   "tris": 125296,
-   "bytes": 10078764,
+   "tris": 197276,
+   "bytes": 15781288,
    "features": {
-    "road_primary": 3727,
-    "road_motorway_link": 1115,
-    "road_trunk_link": 452,
+    "road_primary": 3724,
+    "road_motorway_link": 1111,
+    "road_trunk_link": 450,
     "road_primary_link": 192
    }
   },
   {
    "tile": "L1_1_3",
-   "tris": 2572,
-   "bytes": 250348,
+   "tris": 3594,
+   "bytes": 352812,
    "features": {
     "road_primary": 120,
     "road_trunk_link": 24,
@@ -89,8 +89,8 @@
   },
   {
    "tile": "L1_2_0",
-   "tris": 1372,
-   "bytes": 134024,
+   "tris": 2482,
+   "bytes": 228500,
    "features": {
     "road_primary": 129,
     "road_primary_link": 48
@@ -98,30 +98,30 @@
   },
   {
    "tile": "L1_2_1",
-   "tris": 75034,
-   "bytes": 6431580,
+   "tris": 137844,
+   "bytes": 11400600,
    "features": {
-    "road_trunk_link": 318,
-    "road_primary": 3436,
-    "road_motorway_link": 1088,
-    "road_primary_link": 248
+    "road_trunk_link": 315,
+    "road_primary": 3411,
+    "road_motorway_link": 1086,
+    "road_primary_link": 247
    }
   },
   {
    "tile": "L1_2_2",
-   "tris": 96776,
-   "bytes": 7292472,
+   "tris": 121780,
+   "bytes": 9237136,
    "features": {
     "road_primary_link": 165,
-    "road_primary": 1792,
-    "road_trunk_link": 334,
+    "road_primary": 1779,
+    "road_trunk_link": 331,
     "road_motorway_link": 263
    }
   },
   {
    "tile": "L1_3_1",
-   "tris": 2016,
-   "bytes": 204364,
+   "tris": 3876,
+   "bytes": 358724,
    "features": {
     "road_primary": 234,
     "road_trunk_link": 3,
@@ -130,8 +130,8 @@
   },
   {
    "tile": "L1_3_2",
-   "tris": 2362,
-   "bytes": 226236,
+   "tris": 3146,
+   "bytes": 312900,
    "features": {
     "road_primary": 84,
     "road_primary_link": 1,
@@ -142,268 +142,226 @@
  "L2": [
   {
    "tile": "L2_0_0_1_1",
-   "tris": 16190,
-   "bytes": 1359280,
+   "tris": 15886,
+   "bytes": 1288088,
    "features": {
     "piers": 24,
-    "road_secondary": 163,
-    "road_tertiary": 413,
+    "road_secondary": 161,
+    "road_tertiary": 409,
     "road_tertiary_link": 2,
-    "road_residential": 52,
-    "road_service": 26,
-    "road_unclassified": 17,
-    "road_track": 1,
-    "road_pedestrian": 4,
+    "road_unclassified": 1,
+    "road_residential": 1,
     "tunnel": 1
    }
   },
   {
    "tile": "L2_0_1_0_0",
-   "tris": 1518,
-   "bytes": 152000,
+   "tris": 1432,
+   "bytes": 155276,
    "features": {
     "piers": 3,
     "road_tertiary": 29,
-    "road_secondary": 13,
-    "road_residential": 7,
-    "road_service": 1
+    "road_secondary": 13
    }
   },
   {
    "tile": "L2_0_1_0_1",
-   "tris": 5864,
-   "bytes": 497112,
+   "tris": 6880,
+   "bytes": 571324,
    "features": {
     "road_secondary": 66,
-    "road_tertiary": 233,
-    "road_service": 9,
-    "road_residential": 7,
-    "road_tertiary_link": 1,
-    "road_unclassified": 1
+    "road_tertiary": 232,
+    "road_residential": 1,
+    "road_tertiary_link": 1
    }
   },
   {
    "tile": "L2_0_1_1_0",
-   "tris": 30166,
-   "bytes": 2530708,
+   "tris": 20516,
+   "bytes": 1646260,
    "features": {
     "piers": 40,
-    "road_secondary": 261,
-    "road_tertiary": 465,
-    "road_residential": 143,
-    "road_unclassified": 106,
-    "road_service": 42,
+    "road_secondary": 259,
+    "road_tertiary": 459,
     "road_tertiary_link": 2,
-    "road_track": 4
+    "road_residential": 3,
+    "road_unclassified": 2
    }
   },
   {
    "tile": "L2_0_1_1_1",
-   "tris": 44240,
-   "bytes": 3703656,
+   "tris": 35204,
+   "bytes": 2823572,
    "features": {
     "road_secondary": 482,
     "piers": 78,
-    "road_tertiary": 775,
-    "road_residential": 133,
-    "road_unclassified": 209,
+    "road_tertiary": 767,
     "road_tertiary_link": 6,
-    "road_road": 1,
-    "road_service": 22,
-    "road_track": 17,
-    "road_pedestrian": 2,
-    "road_living_street": 2,
-    "road_secondary_link": 5
+    "road_unclassified": 3,
+    "road_residential": 1,
+    "road_secondary_link": 5,
+    "road_service": 1
    }
   },
   {
    "tile": "L2_0_2_1_0",
-   "tris": 21466,
-   "bytes": 1857100,
+   "tris": 10992,
+   "bytes": 925328,
    "features": {
     "road_tertiary": 137,
     "road_secondary": 247,
     "piers": 15,
-    "road_unclassified": 136,
-    "road_residential": 143,
-    "road_service": 38,
-    "road_living_street": 3,
-    "road_track": 4
+    "road_unclassified": 2,
+    "road_residential": 5
    }
   },
   {
    "tile": "L2_0_2_1_1",
-   "tris": 17548,
-   "bytes": 1487512,
+   "tris": 17782,
+   "bytes": 1448948,
    "features": {
-    "road_tertiary": 409,
+    "road_tertiary": 407,
     "road_secondary": 371,
     "piers": 16,
-    "road_residential": 58,
-    "road_unclassified": 46,
-    "road_service": 13
+    "road_residential": 1
    }
   },
   {
    "tile": "L2_0_3_0_0",
    "tris": 3420,
-   "bytes": 315884,
+   "bytes": 315888,
    "features": {
     "piers": 2
    }
   },
   {
    "tile": "L2_0_3_1_0",
-   "tris": 16634,
-   "bytes": 1372576,
+   "tris": 15224,
+   "bytes": 1225088,
    "features": {
     "piers": 27,
     "road_secondary": 241,
-    "road_tertiary": 194,
-    "road_service": 42,
-    "road_residential": 34,
+    "road_tertiary": 193,
+    "road_residential": 4,
     "road_secondary_link": 5,
-    "road_unclassified": 6,
-    "road_track": 2,
-    "road_pedestrian": 12,
+    "road_unclassified": 3,
+    "road_pedestrian": 3,
+    "road_service": 7,
     "tunnel": 1
    }
   },
   {
    "tile": "L2_1_0_0_0",
-   "tris": 1726,
-   "bytes": 178920,
+   "tris": 844,
+   "bytes": 114556,
    "features": {
     "piers": 9,
-    "road_tertiary": 19,
-    "road_residential": 6,
-    "road_service": 10,
-    "road_unclassified": 7
+    "road_tertiary": 19
    }
   },
   {
    "tile": "L2_1_0_0_1",
-   "tris": 51656,
-   "bytes": 4445420,
+   "tris": 21438,
+   "bytes": 1773508,
    "features": {
     "piers": 48,
-    "road_secondary": 132,
-    "road_tertiary": 568,
+    "road_secondary": 131,
+    "road_tertiary": 559,
     "road_tertiary_link": 4,
-    "road_unclassified": 231,
-    "road_residential": 386,
-    "road_service": 142,
-    "road_track": 46,
-    "road_pedestrian": 3,
-    "road_secondary_link": 2
+    "road_residential": 9,
+    "road_unclassified": 2,
+    "road_secondary_link": 2,
+    "road_track": 3
    }
   },
   {
    "tile": "L2_1_0_1_0",
-   "tris": 8410,
-   "bytes": 746224,
+   "tris": 3502,
+   "bytes": 324120,
    "features": {
     "road_secondary": 55,
-    "road_tertiary": 62,
-    "road_residential": 57,
-    "road_service": 27,
-    "road_unclassified": 35,
+    "road_tertiary": 60,
     "piers": 2,
-    "road_track": 8,
-    "road_pedestrian": 1,
     "road_secondary_link": 2,
     "road_tertiary_link": 1
    }
   },
   {
    "tile": "L2_1_0_1_1",
-   "tris": 50228,
-   "bytes": 4305048,
+   "tris": 25732,
+   "bytes": 2112024,
    "features": {
-    "road_secondary": 407,
-    "road_tertiary": 558,
-    "road_pedestrian": 19,
+    "road_secondary": 403,
+    "road_tertiary": 551,
     "piers": 35,
-    "road_unclassified": 212,
-    "road_service": 72,
-    "road_residential": 364,
-    "road_track": 28,
+    "road_unclassified": 3,
+    "road_residential": 1,
     "road_tertiary_link": 7,
-    "road_living_street": 3,
+    "road_service": 1,
     "road_secondary_link": 2
    }
   },
   {
    "tile": "L2_1_1_0_0",
-   "tris": 79446,
-   "bytes": 6719716,
+   "tris": 57572,
+   "bytes": 4577372,
    "features": {
     "piers": 98,
-    "road_tertiary": 946,
-    "road_secondary": 1081,
-    "road_service": 177,
-    "road_unclassified": 452,
+    "road_tertiary": 928,
+    "road_secondary": 1080,
     "road_tertiary_link": 6,
-    "road_residential": 201,
+    "road_residential": 4,
     "road_secondary_link": 8,
-    "road_pedestrian": 22,
-    "road_living_street": 2,
-    "road_track": 28,
+    "road_unclassified": 3,
+    "road_service": 8,
     "tunnel": 4
    }
   },
   {
    "tile": "L2_1_1_0_1",
-   "tris": 116232,
-   "bytes": 7178748,
+   "tris": 109026,
+   "bytes": 6082704,
    "features": {
     "piers": 137,
-    "road_secondary": 592,
-    "road_tertiary": 872,
-    "road_residential": 222,
-    "road_service": 77,
-    "road_unclassified": 284,
+    "road_secondary": 589,
+    "road_tertiary": 866,
     "road_tertiary_link": 4,
-    "road_track": 1,
-    "road_road": 2,
-    "road_living_street": 3,
+    "road_unclassified": 8,
+    "road_service": 1,
+    "road_residential": 5,
     "tunnel": 8
    }
   },
   {
    "tile": "L2_1_1_1_0",
-   "tris": 98968,
-   "bytes": 8174100,
+   "tris": 79638,
+   "bytes": 6178384,
    "features": {
-    "road_tertiary": 1220,
-    "road_secondary": 1342,
-    "road_residential": 463,
+    "road_tertiary": 1215,
+    "road_secondary": 1341,
     "piers": 142,
     "road_tertiary_link": 8,
-    "road_unclassified": 350,
     "road_secondary_link": 21,
-    "road_service": 63,
-    "road_pedestrian": 19,
-    "road_track": 49,
+    "road_residential": 3,
+    "road_unclassified": 8,
+    "road_track": 3,
     "tunnel": 3
    }
   },
   {
    "tile": "L2_1_1_1_1",
-   "tris": 808580,
-   "bytes": 61145576,
+   "tris": 868290,
+   "bytes": 63670424,
    "features": {
-    "piers": 487,
-    "road_tertiary": 2225,
+    "piers": 476,
+    "road_tertiary": 2182,
     "road_secondary_link": 73,
-    "road_secondary": 1840,
-    "road_residential": 174,
-    "road_tertiary_link": 21,
-    "road_service": 130,
-    "road_pedestrian": 17,
-    "road_unclassified": 83,
-    "road_living_street": 3,
-    "road_track": 14,
+    "road_secondary": 1815,
+    "road_tertiary_link": 20,
+    "road_residential": 6,
+    "road_unclassified": 3,
+    "road_service": 2,
+    "road_pedestrian": 3,
     "buildings": 2332,
     "tunnel": 87,
     "bridge_xupu": 1
@@ -411,19 +369,16 @@
   },
   {
    "tile": "L2_1_2_0_0",
-   "tris": 106024,
-   "bytes": 8803500,
+   "tris": 79276,
+   "bytes": 6212908,
    "features": {
     "road_secondary": 789,
-    "piers": 82,
-    "road_tertiary": 1099,
-    "road_residential": 421,
-    "road_service": 135,
-    "road_unclassified": 424,
+    "piers": 81,
+    "road_tertiary": 1089,
+    "road_residential": 8,
     "road_secondary_link": 2,
-    "road_track": 33,
-    "road_living_street": 5,
-    "road_pedestrian": 11,
+    "road_unclassified": 13,
+    "road_service": 4,
     "road_tertiary_link": 11,
     "tunnel": 6,
     "bridge_minpu": 1
@@ -431,36 +386,31 @@
   },
   {
    "tile": "L2_1_2_0_1",
-   "tris": 53040,
-   "bytes": 4465968,
+   "tris": 36048,
+   "bytes": 2881332,
    "features": {
     "piers": 54,
-    "road_residential": 336,
-    "road_unclassified": 207,
     "road_secondary": 712,
-    "road_tertiary": 728,
-    "road_service": 40,
+    "road_tertiary": 712,
+    "road_unclassified": 6,
+    "road_residential": 7,
     "road_secondary_link": 7,
-    "road_tertiary_link": 6,
-    "road_track": 3
+    "road_tertiary_link": 6
    }
   },
   {
    "tile": "L2_1_2_1_0",
-   "tris": 564126,
-   "bytes": 45944908,
+   "tris": 555028,
+   "bytes": 44395684,
    "features": {
-    "road_tertiary": 1788,
-    "road_secondary": 1603,
-    "piers": 394,
+    "road_tertiary": 1780,
+    "road_secondary": 1600,
+    "piers": 388,
     "road_secondary_link": 23,
-    "road_residential": 550,
-    "road_service": 188,
     "road_tertiary_link": 23,
-    "road_unclassified": 130,
-    "road_living_street": 6,
-    "road_track": 31,
-    "road_pedestrian": 20,
+    "road_residential": 10,
+    "road_service": 3,
+    "road_unclassified": 2,
     "buildings": 1357,
     "tunnel": 21,
     "bridge_nanpu": 1,
@@ -469,150 +419,126 @@
   },
   {
    "tile": "L2_1_2_1_1",
-   "tris": 79708,
-   "bytes": 6046544,
+   "tris": 75204,
+   "bytes": 5147408,
    "features": {
     "road_secondary": 764,
-    "road_tertiary": 888,
-    "piers": 108,
-    "road_track": 5,
-    "road_service": 142,
+    "road_tertiary": 886,
+    "piers": 106,
     "road_tertiary_link": 17,
-    "road_residential": 353,
     "road_secondary_link": 6,
-    "road_unclassified": 123,
-    "road_pedestrian": 2,
+    "road_service": 12,
+    "road_residential": 6,
+    "road_unclassified": 2,
     "tunnel": 9
    }
   },
   {
    "tile": "L2_1_3_0_0",
-   "tris": 17824,
-   "bytes": 1515908,
+   "tris": 14290,
+   "bytes": 1168228,
    "features": {
     "road_secondary": 343,
-    "road_tertiary": 260,
-    "road_residential": 96,
+    "road_tertiary": 258,
     "piers": 15,
-    "road_service": 29,
-    "road_unclassified": 52,
-    "road_track": 1,
-    "road_pedestrian": 4
+    "road_unclassified": 1,
+    "road_residential": 2
    }
   },
   {
    "tile": "L2_1_3_1_0",
-   "tris": 1096,
-   "bytes": 123620,
+   "tris": 214,
+   "bytes": 60348,
    "features": {
-    "road_secondary": 2,
-    "road_unclassified": 18,
-    "road_service": 5
+    "road_secondary": 2
    }
   },
   {
    "tile": "L2_2_0_0_1",
-   "tris": 10156,
-   "bytes": 862648,
+   "tris": 9670,
+   "bytes": 774268,
    "features": {
     "road_tertiary": 192,
     "road_secondary": 134,
     "piers": 4,
-    "road_residential": 79,
-    "road_unclassified": 8,
     "road_secondary_link": 2,
     "road_tertiary_link": 1,
-    "road_track": 6,
     "tunnel": 2
    }
   },
   {
    "tile": "L2_2_1_0_0",
-   "tris": 90744,
-   "bytes": 7488136,
+   "tris": 72188,
+   "bytes": 5491340,
    "features": {
     "road_tertiary_link": 28,
     "piers": 126,
     "road_secondary": 788,
-    "road_tertiary": 1251,
-    "road_residential": 363,
-    "road_service": 111,
-    "road_unclassified": 438,
-    "road_pedestrian": 13,
+    "road_tertiary": 1245,
+    "road_unclassified": 14,
     "road_secondary_link": 11,
-    "road_track": 20,
+    "road_residential": 2,
     "tunnel": 11
    }
   },
   {
    "tile": "L2_2_1_0_1",
-   "tris": 486431,
-   "bytes": 43102280,
+   "tris": 493251,
+   "bytes": 42809952,
    "features": {
-    "piers": 363,
-    "road_secondary": 1490,
-    "road_tertiary": 1701,
-    "road_residential": 279,
-    "road_secondary_link": 51,
-    "road_service": 96,
-    "road_unclassified": 167,
+    "piers": 348,
+    "road_secondary": 1466,
+    "road_tertiary": 1662,
+    "road_secondary_link": 50,
     "road_tertiary_link": 31,
-    "road_track": 7,
-    "road_living_street": 12,
-    "road_pedestrian": 2,
+    "road_residential": 6,
+    "road_service": 2,
     "buildings": 1433,
     "tunnel": 28
    }
   },
   {
    "tile": "L2_2_1_1_0",
-   "tris": 30300,
-   "bytes": 2560596,
+   "tris": 25536,
+   "bytes": 2078056,
    "features": {
     "road_secondary": 333,
-    "piers": 24,
-    "road_tertiary": 536,
-    "road_unclassified": 195,
-    "road_residential": 76,
-    "road_service": 46,
+    "piers": 23,
+    "road_tertiary": 534,
+    "road_unclassified": 9,
+    "road_residential": 1,
     "road_secondary_link": 8,
-    "road_track": 6,
     "road_tertiary_link": 1
    }
   },
   {
    "tile": "L2_2_1_1_1",
-   "tris": 32760,
-   "bytes": 2732852,
+   "tris": 30166,
+   "bytes": 2419868,
    "features": {
     "road_secondary": 370,
     "piers": 38,
-    "road_tertiary": 588,
-    "road_residential": 95,
-    "road_service": 20,
-    "road_unclassified": 156,
+    "road_tertiary": 587,
+    "road_residential": 4,
+    "road_unclassified": 4,
     "road_secondary_link": 5,
-    "road_pedestrian": 2,
+    "road_service": 2,
     "road_tertiary_link": 2,
     "tunnel": 2
    }
   },
   {
    "tile": "L2_2_2_0_0",
-   "tris": 971254,
-   "bytes": 63112072,
+   "tris": 1024980,
+   "bytes": 65599936,
    "features": {
-    "road_tertiary": 1668,
+    "road_tertiary": 1644,
     "road_tertiary_link": 44,
-    "road_secondary": 1395,
-    "piers": 253,
-    "road_residential": 173,
-    "road_living_street": 7,
-    "road_service": 130,
+    "road_secondary": 1381,
+    "piers": 243,
     "road_secondary_link": 36,
-    "road_pedestrian": 11,
-    "road_unclassified": 32,
-    "road_track": 3,
+    "road_residential": 12,
+    "road_pedestrian": 3,
     "buildings": 1327,
     "tunnel": 91,
     "landmark": 4,
@@ -622,185 +548,153 @@
   },
   {
    "tile": "L2_2_2_0_1",
-   "tris": 51670,
-   "bytes": 3510804,
+   "tris": 54612,
+   "bytes": 3303660,
    "features": {
-    "road_service": 54,
-    "road_tertiary": 498,
-    "road_secondary": 286,
-    "road_unclassified": 49,
-    "road_residential": 194,
-    "piers": 25,
-    "road_track": 7,
-    "road_tertiary_link": 5,
+    "road_tertiary": 493,
+    "road_secondary": 285,
+    "road_residential": 3,
+    "piers": 24,
+    "road_unclassified": 2,
+    "road_tertiary_link": 3,
     "road_secondary_link": 10,
     "tunnel": 5
    }
   },
   {
    "tile": "L2_2_2_1_0",
-   "tris": 29808,
-   "bytes": 1713224,
+   "tris": 30848,
+   "bytes": 1618548,
    "features": {
     "road_secondary": 100,
-    "road_unclassified": 37,
-    "road_residential": 81,
-    "road_service": 14,
-    "road_tertiary": 52,
-    "road_pedestrian": 2,
+    "road_tertiary": 51,
+    "road_service": 3,
     "piers": 4,
+    "road_residential": 5,
+    "road_unclassified": 2,
     "tunnel": 4
    }
   },
   {
    "tile": "L2_2_2_1_1",
-   "tris": 40358,
-   "bytes": 3290480,
+   "tris": 32768,
+   "bytes": 2590904,
    "features": {
-    "road_secondary": 211,
+    "road_secondary": 209,
     "piers": 17,
-    "road_residential": 137,
-    "road_tertiary": 187,
-    "road_unclassified": 80,
-    "road_service": 19,
-    "road_track": 4,
+    "road_tertiary": 184,
+    "road_residential": 2,
+    "road_unclassified": 3,
     "tunnel": 1,
     "bridge_changjiang": 1
    }
   },
   {
    "tile": "L2_2_3_0_0",
-   "tris": 1716,
-   "bytes": 177864,
+   "tris": 180,
+   "bytes": 57896,
    "features": {
-    "road_tertiary": 4,
-    "road_residential": 24,
-    "road_unclassified": 5,
-    "road_service": 6
+    "road_tertiary": 4
    }
   },
   {
    "tile": "L2_2_3_1_0",
-   "tris": 3480,
-   "bytes": 319828,
+   "tris": 2784,
+   "bytes": 264760,
    "features": {
     "road_secondary": 43,
-    "road_tertiary": 58,
-    "road_residential": 15,
-    "road_unclassified": 13,
-    "road_track": 3,
-    "road_service": 2
-   }
-  },
-  {
-   "tile": "L2_3_1_0_0",
-   "tris": 220,
-   "bytes": 34400,
-   "features": {
-    "road_unclassified": 2,
-    "road_service": 1,
-    "road_residential": 2
+    "road_tertiary": 57,
+    "road_residential": 1
    }
   },
   {
    "tile": "L2_3_1_0_1",
-   "tris": 18930,
-   "bytes": 1576224,
+   "tris": 15456,
+   "bytes": 1235124,
    "features": {
-    "road_tertiary": 390,
-    "road_secondary": 202,
-    "road_service": 45,
-    "road_unclassified": 106,
-    "road_residential": 43,
-    "piers": 4,
-    "road_track": 3
+    "road_tertiary": 386,
+    "road_secondary": 201,
+    "road_unclassified": 9,
+    "road_residential": 4,
+    "road_service": 9,
+    "piers": 4
    }
   },
   {
    "tile": "L2_3_1_1_0",
-   "tris": 8794,
-   "bytes": 736332,
+   "tris": 8326,
+   "bytes": 679496,
    "features": {
-    "road_secondary": 65,
-    "road_tertiary": 198,
+    "road_secondary": 64,
+    "road_tertiary": 193,
     "road_tertiary_link": 6,
-    "road_unclassified": 42,
-    "road_residential": 16,
-    "road_service": 3,
-    "road_pedestrian": 2,
-    "road_track": 1,
+    "road_unclassified": 9,
+    "road_residential": 1,
     "road_secondary_link": 2,
     "tunnel": 1
    }
   },
   {
    "tile": "L2_3_1_1_1",
-   "tris": 10966,
-   "bytes": 918796,
+   "tris": 7670,
+   "bytes": 625056,
    "features": {
-    "road_secondary": 84,
-    "road_tertiary": 201,
-    "road_residential": 32,
-    "road_unclassified": 71,
-    "road_service": 15,
-    "road_track": 1
+    "road_secondary": 83,
+    "road_tertiary": 187,
+    "road_residential": 8,
+    "road_unclassified": 5,
+    "road_service": 1
    }
   },
   {
    "tile": "L2_3_2_0_0",
-   "tris": 22408,
-   "bytes": 1904236,
+   "tris": 16270,
+   "bytes": 1341936,
    "features": {
     "road_secondary": 179,
-    "road_tertiary": 340,
-    "road_unclassified": 100,
+    "road_tertiary": 325,
+    "road_unclassified": 10,
     "piers": 10,
-    "road_residential": 74,
     "road_tertiary_link": 2,
-    "road_service": 65,
-    "road_track": 11
+    "road_residential": 8,
+    "road_track": 1,
+    "road_service": 4
    }
   },
   {
    "tile": "L2_3_2_0_1",
-   "tris": 9846,
-   "bytes": 860080,
+   "tris": 6708,
+   "bytes": 586464,
    "features": {
     "road_secondary": 80,
-    "road_residential": 78,
-    "road_track": 2,
-    "road_tertiary": 82,
+    "road_tertiary": 81,
     "piers": 10,
-    "road_unclassified": 55,
-    "road_service": 5
+    "road_unclassified": 10,
+    "road_residential": 20
    }
   },
   {
    "tile": "L2_3_2_1_0",
-   "tris": 8162,
-   "bytes": 720616,
+   "tris": 3806,
+   "bytes": 344532,
    "features": {
-    "road_tertiary": 127,
+    "road_tertiary": 117,
     "road_secondary": 32,
-    "road_residential": 6,
-    "road_service": 35,
-    "road_unclassified": 26,
-    "road_track": 53,
-    "road_pedestrian": 1
+    "road_unclassified": 2,
+    "road_service": 2
    }
   },
   {
    "tile": "L2_3_3_0_0",
-   "tris": 172,
-   "bytes": 45376,
+   "tris": 44,
+   "bytes": 33156,
    "features": {
-    "road_tertiary": 2,
-    "road_unclassified": 3
+    "road_tertiary": 2
    }
   }
  ],
- "total_bytes": 364892344,
- "total_tris": 4724788,
+ "total_bytes": 376042664,
+ "total_tris": 5001292,
  "yangpu_tile": {
   "box": [
    6452.122,
@@ -826,12 +720,12 @@
   "bytes": 4285588
  },
  "lamps": {
-  "road": 15346,
-  "bridge": 782
+  "road": 15262,
+  "bridge": 856
  },
  "counts": {
   "L1_tiles": 13,
-  "L2_tiles": 42
+  "L2_tiles": 41
  },
- "built_at": "2026-12-25 19:59:26"
+ "built_at": "2026-12-25 22:52:31"
 }

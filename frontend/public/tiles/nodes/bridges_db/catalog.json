@@ -120,7 +120,7 @@
    "bytes": 75328,
    "len": 19.8,
    "width": 6.5,
-   "deck_z": 5.66
+   "deck_z": 5.74
   },
   {
    "idx": 11,
@@ -235,12 +235,12 @@
    "name": "龙茗路淀浦河桥",
    "type": "梁桥",
    "file": "nb_0021_龙茗路淀浦河桥.glb",
-   "tris": 3792,
-   "verts": 4060,
-   "bytes": 211820,
-   "len": 72.9,
-   "width": 5.6,
-   "deck_z": 9.58
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60320,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.35
   },
   {
    "idx": 22,
@@ -295,12 +295,12 @@
    "name": "新泾港桥",
    "type": "梁桥",
    "file": "nb_0027_新泾港桥.glb",
-   "tris": 1176,
-   "verts": 1352,
-   "bytes": 72080,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 4.96
+   "tris": 1432,
+   "verts": 1606,
+   "bytes": 85304,
+   "len": 27.2,
+   "width": 11.5,
+   "deck_z": 2.08
   },
   {
    "idx": 28,
@@ -415,12 +415,12 @@
    "name": "常和路桥",
    "type": "梁桥",
    "file": "nb_0038_常和路桥.glb",
-   "tris": 844,
-   "verts": 978,
-   "bytes": 53152,
-   "len": 15.5,
-   "width": 5.6,
-   "deck_z": 3.27
+   "tris": 1756,
+   "verts": 1974,
+   "bytes": 103940,
+   "len": 32.5,
+   "width": 15.0,
+   "deck_z": 2.08
   },
   {
    "idx": 39,
@@ -487,12 +487,12 @@
    "name": "莲花路立交桥",
    "type": "梁桥",
    "file": "nb_0046_莲花路立交桥.glb",
-   "tris": 1176,
-   "verts": 1352,
-   "bytes": 72096,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 5.53
+   "tris": 1432,
+   "verts": 1606,
+   "bytes": 85328,
+   "len": 27.2,
+   "width": 11.5,
+   "deck_z": 2.08
   },
   {
    "idx": 48,
@@ -573,22 +573,22 @@
    "file": "nb_0057_虹梅路立交桥.glb",
    "tris": 3136,
    "verts": 3446,
-   "bytes": 179364,
+   "bytes": 179368,
    "len": 56.0,
    "width": 11.5,
-   "deck_z": 8.63
+   "deck_z": 8.18
   },
   {
    "idx": 58,
    "name": "桂果路桥",
    "type": "梁桥",
    "file": "nb_0058_桂果路桥.glb",
-   "tris": 1464,
-   "verts": 1584,
-   "bytes": 84816,
-   "len": 29.2,
-   "width": 5.6,
-   "deck_z": 3.68
+   "tris": 1588,
+   "verts": 1778,
+   "bytes": 94076,
+   "len": 30.5,
+   "width": 11.5,
+   "deck_z": 2.08
   },
   {
    "idx": 59,
@@ -667,24 +667,24 @@
    "name": "钦江路桥",
    "type": "梁桥",
    "file": "nb_0065_钦江路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66680,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 1068,
+   "verts": 1194,
+   "bytes": 64472,
+   "len": 19.8,
+   "width": 6.5,
+   "deck_z": 2.08
   },
   {
    "idx": 66,
    "name": "桂平支路桥",
    "type": "梁桥",
    "file": "nb_0066_桂平支路桥.glb",
-   "tris": 1536,
-   "verts": 1684,
-   "bytes": 89680,
-   "len": 30.1,
-   "width": 5.6,
-   "deck_z": 3.67
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60368,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.38
   },
   {
    "idx": 67,
@@ -696,7 +696,7 @@
    "bytes": 179404,
    "len": 55.8,
    "width": 8.0,
-   "deck_z": 5.27
+   "deck_z": 6.98
   },
   {
    "idx": 68,
@@ -715,12 +715,12 @@
    "name": "百花街桥",
    "type": "梁桥",
    "file": "nb_0069_百花街桥.glb",
-   "tris": 1910,
-   "verts": 2086,
-   "bytes": 110252,
-   "len": 36.4,
-   "width": 5.6,
-   "deck_z": 3.94
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60356,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.39
   },
   {
    "idx": 70,
@@ -799,36 +799,36 @@
    "name": "怒江路桥",
    "type": "梁桥",
    "file": "nb_0076_怒江路桥.glb",
-   "tris": 1176,
-   "verts": 1352,
-   "bytes": 72104,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 9.24
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60388,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.42
   },
   {
    "idx": 77,
    "name": "红祁河桥",
    "type": "梁桥",
    "file": "nb_0077_红祁河桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66660,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 1000,
+   "verts": 1222,
+   "bytes": 64780,
+   "len": 12.5,
+   "width": 16.0,
+   "deck_z": 3.97
   },
   {
    "idx": 78,
    "name": "华泾港桥",
    "type": "梁桥",
    "file": "nb_0078_华泾港桥.glb",
-   "tris": 992,
-   "verts": 1136,
-   "bytes": 61240,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.52
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60380,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.38
   },
   {
    "idx": 79,
@@ -847,12 +847,12 @@
    "name": "桂林西街桥",
    "type": "梁桥",
    "file": "nb_0080_桂林西街桥.glb",
-   "tris": 1910,
-   "verts": 2086,
-   "bytes": 110272,
-   "len": 36.4,
-   "width": 5.6,
-   "deck_z": 4.03
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60360,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.4
   },
   {
    "idx": 81,
@@ -871,12 +871,12 @@
    "name": "新河南浜桥",
    "type": "梁桥",
    "file": "nb_0082_新河南浜桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66668,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60364,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.33
   },
   {
    "idx": 83,
@@ -919,12 +919,12 @@
    "name": "桂林东街桥",
    "type": "梁桥",
    "file": "nb_0086_桂林东街桥.glb",
-   "tris": 1192,
-   "verts": 1310,
-   "bytes": 70612,
-   "len": 23.0,
-   "width": 5.6,
-   "deck_z": 3.74
+   "tris": 2114,
+   "verts": 2340,
+   "bytes": 122880,
+   "len": 35.4,
+   "width": 8.5,
+   "deck_z": 5.03
   },
   {
    "idx": 87,
@@ -955,24 +955,24 @@
    "name": "八字桥",
    "type": "梁桥",
    "file": "nb_0089_八字桥.glb",
-   "tris": 796,
-   "verts": 920,
-   "bytes": 50260,
-   "len": 13.4,
-   "width": 5.6,
-   "deck_z": 3.24
+   "tris": 1432,
+   "verts": 1606,
+   "bytes": 85336,
+   "len": 27.2,
+   "width": 11.5,
+   "deck_z": 2.08
   },
   {
    "idx": 90,
    "name": "金光河桥",
    "type": "梁桥",
    "file": "nb_0090_金光河桥.glb",
-   "tris": 1176,
-   "verts": 1352,
-   "bytes": 72088,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 5.21
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60372,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.34
   },
   {
    "idx": 91,
@@ -991,24 +991,24 @@
    "name": "小宅浜桥",
    "type": "梁桥",
    "file": "nb_0092_小宅浜桥.glb",
-   "tris": 992,
-   "verts": 1136,
-   "bytes": 61244,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.61
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60368,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.33
   },
   {
    "idx": 93,
    "name": "真大路1号桥",
    "type": "梁桥",
    "file": "nb_0093_真大路1号桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66676,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.98
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60312,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.32
   },
   {
    "idx": 94,
@@ -1051,12 +1051,12 @@
    "name": "北石路桥",
    "type": "梁桥",
    "file": "nb_0097_北石路桥.glb",
-   "tris": 796,
-   "verts": 920,
-   "bytes": 50264,
-   "len": 13.2,
-   "width": 5.6,
-   "deck_z": 3.23
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60396,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.4
   },
   {
    "idx": 98,
@@ -1089,7 +1089,7 @@
    "file": "nb_0100_内环延安西路立交桥.glb",
    "tris": 3380,
    "verts": 3764,
-   "bytes": 195052,
+   "bytes": 195044,
    "len": 56.0,
    "width": 15.0,
    "deck_z": 9.58
@@ -1123,12 +1123,12 @@
    "name": "杏山路北桥",
    "type": "梁桥",
    "file": "nb_0103_杏山路北桥.glb",
-   "tris": 648,
-   "verts": 762,
-   "bytes": 42172,
-   "len": 11.7,
-   "width": 5.6,
-   "deck_z": 3.21
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60392,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.44
   },
   {
    "idx": 104,
@@ -1147,12 +1147,12 @@
    "name": "桐柏路桥",
    "type": "梁桥",
    "file": "nb_0105_桐柏路桥.glb",
-   "tris": 680,
-   "verts": 818,
-   "bytes": 44792,
-   "len": 12.6,
-   "width": 5.6,
-   "deck_z": 3.23
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60400,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.39
   },
   {
    "idx": 106,
@@ -1195,60 +1195,60 @@
    "name": "花溪路桥",
    "type": "梁桥",
    "file": "nb_0110_花溪路桥.glb",
-   "tris": 680,
-   "verts": 818,
-   "bytes": 44796,
-   "len": 12.6,
-   "width": 5.6,
-   "deck_z": 3.23
+   "tris": 1068,
+   "verts": 1194,
+   "bytes": 64496,
+   "len": 19.8,
+   "width": 6.5,
+   "deck_z": 2.08
   },
   {
    "idx": 111,
    "name": "杏山路南桥",
    "type": "梁桥",
    "file": "nb_0111_杏山路南桥.glb",
-   "tris": 796,
-   "verts": 920,
-   "bytes": 50276,
-   "len": 12.9,
-   "width": 5.6,
-   "deck_z": 3.23
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60328,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.4
   },
   {
    "idx": 112,
    "name": "周金桥",
    "type": "梁桥",
    "file": "nb_0112_周金桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66668,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.72
+   "tris": 1176,
+   "verts": 1352,
+   "bytes": 72100,
+   "len": 18.8,
+   "width": 6.5,
+   "deck_z": 4.16
   },
   {
    "idx": 113,
    "name": "红桥",
    "type": "梁桥",
    "file": "nb_0113_红桥.glb",
-   "tris": 796,
-   "verts": 920,
-   "bytes": 50272,
-   "len": 13.4,
-   "width": 5.6,
-   "deck_z": 3.23
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60388,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.46
   },
   {
    "idx": 114,
    "name": "枫桥",
    "type": "梁桥",
    "file": "nb_0114_枫桥.glb",
-   "tris": 648,
-   "verts": 762,
-   "bytes": 42176,
-   "len": 11.9,
-   "width": 5.6,
-   "deck_z": 3.21
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60392,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.44
   },
   {
    "idx": 115,
@@ -1272,19 +1272,19 @@
    "bytes": 158880,
    "len": 52.4,
    "width": 8.5,
-   "deck_z": 4.54
+   "deck_z": 4.38
   },
   {
    "idx": 117,
    "name": "习勤路桥",
    "type": "梁桥",
    "file": "nb_0117_习勤路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66672,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60376,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.38
   },
   {
    "idx": 118,
@@ -1327,12 +1327,12 @@
    "name": "康健路桥",
    "type": "梁桥",
    "file": "nb_0121_康健路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66664,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 1068,
+   "verts": 1194,
+   "bytes": 64464,
+   "len": 19.8,
+   "width": 6.5,
+   "deck_z": 2.08
   },
   {
    "idx": 122,
@@ -1423,12 +1423,12 @@
    "name": "小石桥",
    "type": "梁桥",
    "file": "nb_0131_小石桥.glb",
-   "tris": 2490,
-   "verts": 2692,
-   "bytes": 141468,
-   "len": 45.4,
-   "width": 5.6,
-   "deck_z": 6.9
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60308,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.34
   },
   {
    "idx": 132,
@@ -1447,12 +1447,12 @@
    "name": "中宁路桥",
    "type": "梁桥",
    "file": "nb_0133_中宁路桥.glb",
-   "tris": 648,
-   "verts": 762,
-   "bytes": 42172,
-   "len": 11.6,
-   "width": 5.0,
-   "deck_z": 3.21
+   "tris": 1068,
+   "verts": 1194,
+   "bytes": 64492,
+   "len": 19.8,
+   "width": 6.5,
+   "deck_z": 2.08
   },
   {
    "idx": 134,
@@ -1476,7 +1476,7 @@
    "bytes": 179404,
    "len": 56.0,
    "width": 8.0,
-   "deck_z": 17.08
+   "deck_z": 10.59
   },
   {
    "idx": 136,
@@ -1507,12 +1507,12 @@
    "name": "三江路桥",
    "type": "梁桥",
    "file": "nb_0138_三江路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66680,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.69
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60372,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.37
   },
   {
    "idx": 139,
@@ -1555,12 +1555,12 @@
    "name": "平福路桥",
    "type": "梁桥",
    "file": "nb_0142_平福路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66676,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60380,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.37
   },
   {
    "idx": 143,
@@ -1620,7 +1620,7 @@
    "bytes": 253636,
    "len": 83.7,
    "width": 11.5,
-   "deck_z": 9.58
+   "deck_z": 9.23
   },
   {
    "idx": 149,
@@ -1651,24 +1651,24 @@
    "name": "场联路",
    "type": "梁桥",
    "file": "nb_0151_场联路.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66660,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60380,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.38
   },
   {
    "idx": 152,
    "name": "喜泰路宏文桥",
    "type": "梁桥",
    "file": "nb_0152_喜泰路宏文桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66676,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.72
+   "tris": 1616,
+   "verts": 1822,
+   "bytes": 96180,
+   "len": 27.2,
+   "width": 11.5,
+   "deck_z": 7.13
   },
   {
    "idx": 153,
@@ -1680,7 +1680,7 @@
    "bytes": 179396,
    "len": 56.0,
    "width": 11.5,
-   "deck_z": 9.58
+   "deck_z": 8.97
   },
   {
    "idx": 155,
@@ -1834,7 +1834,7 @@
    "file": "br_xupu.glb",
    "tris": 13016,
    "verts": 19690,
-   "bytes": 968048
+   "bytes": 967984
   },
   {
    "idx": 168,
@@ -1925,12 +1925,12 @@
    "name": "中扬湖桥",
    "type": "梁桥",
    "file": "nb_0175_中扬湖桥.glb",
-   "tris": 992,
-   "verts": 1136,
-   "bytes": 61256,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.4
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60384,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.38
   },
   {
    "idx": 176,
@@ -2033,12 +2033,12 @@
    "name": "洛川路桥",
    "type": "梁桥",
    "file": "nb_0186_洛川路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66696,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60344,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.4
   },
   {
    "idx": 189,
@@ -2057,12 +2057,12 @@
    "name": "谈家桥",
    "type": "梁桥",
    "file": "nb_0190_谈家桥.glb",
-   "tris": 1176,
-   "verts": 1352,
-   "bytes": 72108,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 4.99
+   "tris": 1228,
+   "verts": 1376,
+   "bytes": 73696,
+   "len": 22.8,
+   "width": 8.5,
+   "deck_z": 2.08
   },
   {
    "idx": 191,
@@ -2095,10 +2095,10 @@
    "file": "nb_0193_中环共和新路立交桥.glb",
    "tris": 3380,
    "verts": 3764,
-   "bytes": 195060,
+   "bytes": 195064,
    "len": 56.0,
    "width": 15.0,
-   "deck_z": 8.67
+   "deck_z": 6.85
   },
   {
    "idx": 194,
@@ -2119,22 +2119,22 @@
    "file": "nb_0195_延安东路立交桥.glb",
    "tris": 3136,
    "verts": 3446,
-   "bytes": 179420,
+   "bytes": 179424,
    "len": 56.0,
    "width": 8.0,
-   "deck_z": 21.82
+   "deck_z": 23.44
   },
   {
    "idx": 196,
    "name": "新闸桥",
    "type": "拱桥",
    "file": "nb_0196_新闸桥.glb",
-   "tris": 3476,
-   "verts": 4316,
-   "bytes": 219216,
-   "len": 58.8,
-   "width": 5.6,
-   "deck_z": 5.39
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60412,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.42
   },
   {
    "idx": 197,
@@ -2155,10 +2155,10 @@
    "file": "nb_0198_内环共和新路立交桥.glb",
    "tris": 3380,
    "verts": 3764,
-   "bytes": 195072,
+   "bytes": 195068,
    "len": 56.0,
    "width": 15.0,
-   "deck_z": 9.58
+   "deck_z": 8.15
   },
   {
    "idx": 199,
@@ -2168,7 +2168,7 @@
    "file": "br_lupu.glb",
    "tris": 18846,
    "verts": 33152,
-   "bytes": 1576136
+   "bytes": 1576072
   },
   {
    "idx": 200,
@@ -2211,12 +2211,12 @@
    "name": "株洲路桥",
    "type": "梁桥",
    "file": "nb_0204_株洲路桥.glb",
-   "tris": 1524,
-   "verts": 1684,
-   "bytes": 89572,
-   "len": 26.2,
-   "width": 4.5,
-   "deck_z": 4.38
+   "tris": 1068,
+   "verts": 1194,
+   "bytes": 64496,
+   "len": 19.8,
+   "width": 6.5,
+   "deck_z": 2.08
   },
   {
    "idx": 206,
@@ -2235,12 +2235,12 @@
    "name": "浙江路桥",
    "type": "桁架桥",
    "file": "nb_0207_浙江路桥.glb",
-   "tris": 4224,
-   "verts": 5674,
-   "bytes": 282520,
-   "len": 61.3,
+   "tris": 4924,
+   "verts": 6636,
+   "bytes": 329400,
+   "len": 71.5,
    "width": 6.5,
-   "deck_z": 4.02
+   "deck_z": 2.08
   },
   {
    "idx": 208,
@@ -2343,12 +2343,12 @@
    "name": "青云路桥",
    "type": "梁桥",
    "file": "nb_0216_青云路桥.glb",
-   "tris": 992,
-   "verts": 1136,
-   "bytes": 61268,
-   "len": 19.1,
-   "width": 5.6,
-   "deck_z": 3.32
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60388,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.46
   },
   {
    "idx": 217,
@@ -2357,22 +2357,22 @@
    "file": "nb_0217_河南路桥.glb",
    "tris": 3540,
    "verts": 3850,
-   "bytes": 200436,
+   "bytes": 200428,
    "len": 64.2,
    "width": 8.5,
-   "deck_z": 7.2
+   "deck_z": 6.63
   },
   {
    "idx": 218,
    "name": "汾西路桥",
    "type": "梁桥",
    "file": "nb_0218_汾西路桥.glb",
-   "tris": 1176,
-   "verts": 1352,
-   "bytes": 72104,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 5.03
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60388,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.42
   },
   {
    "idx": 219,
@@ -2415,12 +2415,12 @@
    "name": "乍浦路桥",
    "type": "梁桥",
    "file": "nb_0225_乍浦路桥.glb",
-   "tris": 4022,
-   "verts": 4290,
-   "bytes": 223824,
-   "len": 79.8,
-   "width": 5.6,
-   "deck_z": 4.97
+   "tris": 2684,
+   "verts": 2864,
+   "bytes": 150716,
+   "len": 56.7,
+   "width": 6.5,
+   "deck_z": 2.08
   },
   {
    "idx": 226,
@@ -2463,12 +2463,12 @@
    "name": "邢家桥",
    "type": "梁桥",
    "file": "nb_0229_邢家桥.glb",
-   "tris": 1068,
-   "verts": 1194,
-   "bytes": 64496,
-   "len": 19.5,
-   "width": 5.6,
-   "deck_z": 3.33
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60376,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.47
   },
   {
    "idx": 230,
@@ -2478,7 +2478,7 @@
    "file": "br_waibaidu.glb",
    "tris": 2160,
    "verts": 3456,
-   "bytes": 183952
+   "bytes": 183888
   },
   {
    "idx": 231,
@@ -2497,24 +2497,24 @@
    "name": "水电路市河桥",
    "type": "梁桥",
    "file": "nb_0232_水电路市河桥.glb",
-   "tris": 1320,
-   "verts": 1484,
-   "bytes": 79128,
+   "tris": 1228,
+   "verts": 1376,
+   "bytes": 73700,
    "len": 22.8,
    "width": 8.5,
-   "deck_z": 3.83
+   "deck_z": 3.6
   },
   {
    "idx": 234,
    "name": "万安路斜塘河桥",
    "type": "梁桥",
    "file": "nb_0234_万安路斜塘河桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66700,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.81
+   "tris": 1228,
+   "verts": 1376,
+   "bytes": 73704,
+   "len": 22.8,
+   "width": 8.5,
+   "deck_z": 3.6
   },
   {
    "idx": 235,
@@ -2523,10 +2523,10 @@
    "file": "nb_0235_中山北一路桥.glb",
    "tris": 2020,
    "verts": 2274,
-   "bytes": 119120,
+   "bytes": 119104,
    "len": 32.5,
    "width": 15.0,
-   "deck_z": 9.58
+   "deck_z": 9.48
   },
   {
    "idx": 236,
@@ -2569,12 +2569,12 @@
    "name": "哈尔滨路二号桥",
    "type": "梁桥",
    "file": "nb_0239_哈尔滨路二号桥.glb",
-   "tris": 796,
-   "verts": 920,
-   "bytes": 50280,
-   "len": 14.2,
-   "width": 5.6,
-   "deck_z": 3.24
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60392,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.39
   },
   {
    "idx": 240,
@@ -2605,12 +2605,12 @@
    "name": "海宁路桥",
    "type": "梁桥",
    "file": "nb_0243_海宁路桥.glb",
-   "tris": 1492,
-   "verts": 1706,
-   "bytes": 90076,
-   "len": 24.4,
+   "tris": 1308,
+   "verts": 1490,
+   "bytes": 79212,
+   "len": 25.4,
    "width": 11.5,
-   "deck_z": 4.33
+   "deck_z": 3.42
   },
   {
    "idx": 244,
@@ -2629,12 +2629,12 @@
    "name": "拓皋路桥",
    "type": "梁桥",
    "file": "nb_0245_拓皋路桥.glb",
-   "tris": 920,
-   "verts": 1036,
-   "bytes": 56396,
-   "len": 16.1,
-   "width": 5.6,
-   "deck_z": 3.28
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60324,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.41
   },
   {
    "idx": 247,
@@ -2644,19 +2644,19 @@
    "file": "br_nanpu.glb",
    "tris": 10836,
    "verts": 17152,
-   "bytes": 839976
+   "bytes": 839912
   },
   {
    "idx": 249,
    "name": "通州路桥",
    "type": "梁桥",
    "file": "nb_0249_通州路桥.glb",
-   "tris": 920,
-   "verts": 1036,
-   "bytes": 56400,
-   "len": 17.1,
-   "width": 5.6,
-   "deck_z": 3.29
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60324,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.35
   },
   {
    "idx": 250,
@@ -2759,12 +2759,12 @@
    "name": "顾全路桥",
    "type": "梁桥",
    "file": "nb_0261_顾全路桥.glb",
-   "tris": 1264,
-   "verts": 1410,
-   "bytes": 75456,
-   "len": 24.1,
-   "width": 5.6,
-   "deck_z": 3.4
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60364,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.35
   },
   {
    "idx": 262,
@@ -2785,10 +2785,10 @@
    "file": "nb_0263_龙阳路立交桥.glb",
    "tris": 3136,
    "verts": 3446,
-   "bytes": 179400,
+   "bytes": 179392,
    "len": 56.0,
    "width": 8.0,
-   "deck_z": 17.08
+   "deck_z": 9.16
   },
   {
    "idx": 265,
@@ -2855,12 +2855,12 @@
    "name": "农场桥",
    "type": "梁桥",
    "file": "nb_0271_农场桥.glb",
-   "tris": 1910,
-   "verts": 2086,
-   "bytes": 110276,
-   "len": 36.9,
-   "width": 5.6,
-   "deck_z": 3.69
+   "tris": 4598,
+   "verts": 5084,
+   "bytes": 262484,
+   "len": 78.1,
+   "width": 15.0,
+   "deck_z": 8.68
   },
   {
    "idx": 272,
@@ -2896,7 +2896,7 @@
    "bytes": 301932,
    "len": 95.9,
    "width": 15.0,
-   "deck_z": 9.58
+   "deck_z": 9.38
   },
   {
    "idx": 276,
@@ -2915,36 +2915,36 @@
    "name": "政澄路桥",
    "type": "梁桥",
    "file": "nb_0278_政澄路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66664,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.68
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60372,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.32
   },
   {
    "idx": 279,
    "name": "国晓路桥",
    "type": "梁桥",
    "file": "nb_0279_国晓路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66648,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.69
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60372,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.32
   },
   {
    "idx": 281,
    "name": "国庠路桥",
    "type": "梁桥",
    "file": "nb_0281_国庠路桥.glb",
-   "tris": 1012,
-   "verts": 1144,
-   "bytes": 61804,
-   "len": 16.8,
-   "width": 4.5,
-   "deck_z": 3.68
+   "tris": 1068,
+   "verts": 1194,
+   "bytes": 64480,
+   "len": 19.8,
+   "width": 6.5,
+   "deck_z": 2.08
   },
   {
    "idx": 283,
@@ -2975,12 +2975,12 @@
    "name": "河间路桥",
    "type": "梁桥",
    "file": "nb_0286_河间路桥.glb",
-   "tris": 920,
-   "verts": 1036,
-   "bytes": 56380,
-   "len": 17.0,
-   "width": 5.6,
-   "deck_z": 3.29
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60388,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.43
   },
   {
    "idx": 287,
@@ -3011,12 +3011,12 @@
    "name": "广州路桥",
    "type": "梁桥",
    "file": "nb_0291_广州路桥.glb",
-   "tris": 844,
-   "verts": 978,
-   "bytes": 53144,
-   "len": 15.6,
-   "width": 5.6,
-   "deck_z": 3.27
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60372,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.47
   },
   {
    "idx": 292,
@@ -3072,9 +3072,9 @@
    "type": "斜拉桥",
    "iconic": "yangpu",
    "file": "br_yangpu.glb",
-   "tris": 5046,
-   "verts": 8666,
-   "bytes": 427520
+   "tris": 7266,
+   "verts": 11774,
+   "bytes": 578416
   },
   {
    "idx": 297,
@@ -3189,12 +3189,12 @@
    "name": "万德路",
    "type": "梁桥",
    "file": "nb_0306_万德路.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66680,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.73
+   "tris": 1336,
+   "verts": 1534,
+   "bytes": 81296,
+   "len": 22.0,
+   "width": 8.0,
+   "deck_z": 9.58
   },
   {
    "idx": 307,
@@ -3203,10 +3203,10 @@
    "file": "nb_0307_中环军工路立交桥.glb",
    "tris": 3380,
    "verts": 3764,
-   "bytes": 195032,
+   "bytes": 195036,
    "len": 56.0,
    "width": 15.0,
-   "deck_z": 8.68
+   "deck_z": 8.85
   },
   {
    "idx": 308,
@@ -3254,7 +3254,7 @@
    "bytes": 211872,
    "len": 74.6,
    "width": 6.5,
-   "deck_z": 6.12
+   "deck_z": 5.46
   },
   {
    "idx": 312,
@@ -3297,12 +3297,12 @@
    "name": "新堰桥",
    "type": "梁桥",
    "file": "nb_0318_新堰桥.glb",
-   "tris": 1104,
-   "verts": 1252,
-   "bytes": 67240,
-   "len": 16.8,
-   "width": 4.5,
-   "deck_z": 4.93
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60324,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.31
   },
   {
    "idx": 319,
@@ -3338,43 +3338,43 @@
    "bytes": 195016,
    "len": 56.0,
    "width": 15.0,
-   "deck_z": 9.58
+   "deck_z": 9.45
   },
   {
    "idx": 322,
    "name": "季景路桥",
    "type": "梁桥",
    "file": "nb_0322_季景路桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66668,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.63
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60356,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.38
   },
   {
    "idx": 323,
    "name": "胜利路桥",
    "type": "梁桥",
    "file": "nb_0323_胜利路桥.glb",
-   "tris": 1176,
-   "verts": 1352,
-   "bytes": 72092,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 4.46
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60372,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.38
   },
   {
    "idx": 324,
    "name": "高木桥",
    "type": "梁桥",
    "file": "nb_0324_高木桥.glb",
-   "tris": 1084,
-   "verts": 1244,
-   "bytes": 66660,
-   "len": 18.4,
-   "width": 5.6,
-   "deck_z": 3.69
+   "tris": 960,
+   "verts": 1102,
+   "bytes": 60352,
+   "len": 18.0,
+   "width": 9.0,
+   "deck_z": 2.33
   },
   {
    "idx": 325,
@@ -3441,12 +3441,12 @@
    "name": "新桥",
    "type": "梁桥",
    "file": "nb_0330_新桥.glb",
-   "tris": 1356,
-   "verts": 1518,
-   "bytes": 80916,
-   "len": 24.3,
-   "width": 5.6,
-   "deck_z": 3.95
+   "tris": 1774,
+   "verts": 2008,
+   "bytes": 105520,
+   "len": 34.0,
+   "width": 16.0,
+   "deck_z": 2.08
   },
   {
    "idx": 331,
@@ -3475,9 +3475,9 @@
  ],
  "merged": {
   "file": "tiles/nodes_bridges.glb",
-  "tris": 521504,
-  "verts": 582950,
-  "bytes": 29582816,
+  "tris": 517696,
+  "verts": 578896,
+  "bytes": 29374996,
   "bridges": 285
  },
  "counts": {
@@ -3486,5 +3486,5 @@
   "iconic": 5,
   "skipped": 0
  },
- "built_at": "2026-12-25 20:05:25"
+ "built_at": "2026-12-25 21:55:35"
 }

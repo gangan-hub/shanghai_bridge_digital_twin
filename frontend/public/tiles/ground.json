@@ -1,0 +1,36 @@
+{
+ "tris": 142210,
+ "verts": 97968,
+ "bytes": 5633432,
+ "step": 500.0,
+ "grid": [
+  466,
+  278
+ ],
+ "boundary": "OSM Shanghai (relation 913067, admin_level=4)",
+ "boundary_rings": 1,
+ "bottom_z": -18.6,
+ "bed_z": -1.6,
+ "sea_z": -3.0,
+ "materials": [
+  "g_bank",
+  "g_bottom",
+  "g_farm",
+  "g_green",
+  "g_hill",
+  "g_river",
+  "g_sea",
+  "g_urban",
+  "g_wall"
+ ],
+ "cells": {
+  "interior": 63132,
+  "cand": 3424,
+  "water": 83134,
+  "sea": 81682,
+  "bank": 6057,
+  "partial": 1773,
+  "skipped": 0
+ },
+ "built_at": "2026-12-25 20:05:20"
+}

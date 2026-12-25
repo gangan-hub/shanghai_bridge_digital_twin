@@ -1,0 +1,320 @@
+{
+ "convention": "world ENU Z-up -> glTF Y-up, origin People's Square, metres",
+ "runs": [
+  {
+   "key": "北翟路地道",
+   "name": "北翟路地道",
+   "kind": "box",
+   "file": "tn_c4e7f498.glb",
+   "tris": 688,
+   "bytes": 104188,
+   "len": 1496.6
+  },
+  {
+   "key": "仙霞路地道",
+   "name": "仙霞路地道",
+   "kind": "box",
+   "file": "tn_29eb4356.glb",
+   "tris": 118,
+   "bytes": 24324,
+   "len": 246.9
+  },
+  {
+   "key": "中环金沙江路地道",
+   "name": "中环金沙江路地道",
+   "kind": "box",
+   "file": "tn_9387f13c.glb",
+   "tris": 78,
+   "bytes": 18724,
+   "len": 158.4
+  },
+  {
+   "key": "吴中路地道",
+   "name": "吴中路地道",
+   "kind": "box",
+   "file": "tn_8992f758.glb",
+   "tris": 188,
+   "bytes": 34132,
+   "len": 401.3
+  },
+  {
+   "key": "宜山路地道",
+   "name": "宜山路地道",
+   "kind": "box",
+   "file": "tn_b92ed4f1.glb",
+   "tris": 138,
+   "bytes": 27128,
+   "len": 285.8
+  },
+  {
+   "key": "田林路",
+   "name": "田林路",
+   "kind": "box",
+   "file": "tn_14f891e6.glb",
+   "tris": 138,
+   "bytes": 27120,
+   "len": 286.6
+  },
+  {
+   "key": "漕宝路地道",
+   "name": "漕宝路地道",
+   "kind": "box",
+   "file": "tn_7566d844.glb",
+   "tris": 108,
+   "bytes": 22904,
+   "len": 209.8
+  },
+  {
+   "key": "北横通道",
+   "name": "北横通道",
+   "kind": "shield",
+   "file": "tn_1b040753.glb",
+   "tris": 12194,
+   "bytes": 1376184,
+   "len": 6704.0
+  },
+  {
+   "key": "武宁路地道",
+   "name": "武宁路地道",
+   "kind": "box",
+   "file": "tn_10f11686.glb",
+   "tris": 1148,
+   "bytes": 168612,
+   "len": 2511.1
+  },
+  {
+   "key": "真华路",
+   "name": "真华路",
+   "kind": "box",
+   "file": "tn_697966ae.glb",
+   "tris": 188,
+   "bytes": 34124,
+   "len": 395.2
+  },
+  {
+   "key": "衡山路漕溪北路隧道",
+   "name": "衡山路漕溪北路隧道",
+   "kind": "shield",
+   "file": "tn_67524438.glb",
+   "tris": 206,
+   "bytes": 34316,
+   "len": 95.2
+  },
+  {
+   "key": "中环路",
+   "name": "中环路",
+   "kind": "box",
+   "file": "tn_6cb787e8.glb",
+   "tris": 798,
+   "bytes": 119556,
+   "len": 1734.5
+  },
+  {
+   "key": "龙耀路隧道",
+   "name": "龙耀路隧道",
+   "kind": "shield",
+   "file": "tn_85d948b9.glb",
+   "tris": 434,
+   "bytes": 59920,
+   "len": 214.5
+  },
+  {
+   "key": "三泉路",
+   "name": "三泉路",
+   "kind": "box",
+   "file": "tn_5a414b6d.glb",
+   "tris": 48,
+   "bytes": 14528,
+   "len": 80.2
+  },
+  {
+   "key": "打浦路隧道",
+   "name": "打浦路隧道",
+   "kind": "shield",
+   "file": "tn_6b998f64.glb",
+   "tris": 565,
+   "bytes": 74556,
+   "len": 280.8
+  },
+  {
+   "key": "西藏北路地道",
+   "name": "西藏北路地道",
+   "kind": "box",
+   "file": "tn_d9df6156.glb",
+   "tris": 148,
+   "bytes": 28580,
+   "len": 303.0
+  },
+  {
+   "key": "西藏南路隧道",
+   "name": "西藏南路隧道",
+   "kind": "shield",
+   "file": "tn_32707f0e.glb",
+   "tris": 859,
+   "bytes": 107464,
+   "len": 456.0
+  },
+  {
+   "key": "复兴东路",
+   "name": "复兴东路",
+   "kind": "box",
+   "file": "tn_d03b5c18.glb",
+   "tris": 78,
+   "bytes": 18740,
+   "len": 151.0
+  },
+  {
+   "key": "广中路地道",
+   "name": "广中路地道",
+   "kind": "box",
+   "file": "tn_91540430.glb",
+   "tris": 148,
+   "bytes": 28560,
+   "len": 297.2
+  },
+  {
+   "key": "外滩隧道",
+   "name": "外滩隧道",
+   "kind": "shield",
+   "file": "tn_a7073902.glb",
+   "tris": 859,
+   "bytes": 107500,
+   "len": 450.4
+  },
+  {
+   "key": "延安东路隧道",
+   "name": "延安东路隧道",
+   "kind": "shield",
+   "file": "tn_a842e5e3.glb",
+   "tris": 336,
+   "bytes": 48964,
+   "len": 154.8
+  },
+  {
+   "key": "人民路隧道",
+   "name": "人民路隧道",
+   "kind": "shield",
+   "file": "tn_4fbb021e.glb",
+   "tris": 696,
+   "bytes": 89224,
+   "len": 366.5
+  },
+  {
+   "key": "复兴东路隧道",
+   "name": "复兴东路隧道",
+   "kind": "shield",
+   "file": "tn_be27b2cc.glb",
+   "tris": 2884,
+   "bytes": 334188,
+   "len": 1560.9
+  },
+  {
+   "key": "中山南路地道",
+   "name": "中山南路地道",
+   "kind": "box",
+   "file": "tn_7dbefead.glb",
+   "tris": 388,
+   "bytes": 62180,
+   "len": 839.0
+  },
+  {
+   "key": "新建路隧道",
+   "name": "新建路隧道",
+   "kind": "shield",
+   "file": "tn_e9007d55.glb",
+   "tris": 924,
+   "bytes": 114788,
+   "len": 477.7
+  },
+  {
+   "key": "大连路隧道",
+   "name": "大连路隧道",
+   "kind": "shield",
+   "file": "tn_90fa8633.glb",
+   "tris": 696,
+   "bytes": 89172,
+   "len": 355.9
+  },
+  {
+   "key": "淞沪路下立交",
+   "name": "淞沪路下立交",
+   "kind": "box",
+   "file": "tn_e6e5d3df.glb",
+   "tris": 98,
+   "bytes": 21520,
+   "len": 195.7
+  },
+  {
+   "key": "黄兴路地道",
+   "name": "黄兴路地道",
+   "kind": "box",
+   "file": "tn_be79fd6b.glb",
+   "tris": 158,
+   "bytes": 29948,
+   "len": 325.1
+  },
+  {
+   "key": "长江路隧道",
+   "name": "长江路隧道",
+   "kind": "shield",
+   "file": "tn_0754a312.glb",
+   "tris": 924,
+   "bytes": 114808,
+   "len": 489.1
+  },
+  {
+   "key": "江浦路隧道",
+   "name": "江浦路隧道",
+   "kind": "shield",
+   "file": "tn_75e6d1db.glb",
+   "tris": 3276,
+   "bytes": 378044,
+   "len": 1779.2
+  },
+  {
+   "key": "浦东大道地道",
+   "name": "浦东大道地道",
+   "kind": "box",
+   "file": "tn_e671b437.glb",
+   "tris": 2718,
+   "bytes": 388440,
+   "len": 5965.0
+  },
+  {
+   "key": "外环高速",
+   "name": "外环高速",
+   "kind": "box",
+   "file": "tn_85e35857.glb",
+   "tris": 688,
+   "bytes": 104172,
+   "len": 1485.0
+  },
+  {
+   "key": "军工路隧道",
+   "name": "军工路隧道",
+   "kind": "shield",
+   "file": "tn_9ac481f3.glb",
+   "tris": 4518,
+   "bytes": 516972,
+   "len": 2471.3
+  },
+  {
+   "key": "周家嘴路隧道",
+   "name": "周家嘴路隧道",
+   "kind": "shield",
+   "file": "tn_3c5f9ed7.glb",
+   "tris": 6935,
+   "bytes": 787524,
+   "len": 3799.9
+  },
+  {
+   "key": "翔殷路隧道",
+   "name": "翔殷路隧道",
+   "kind": "shield",
+   "file": "tn_7017d5e4.glb",
+   "tris": 3538,
+   "bytes": 407256,
+   "len": 1917.8
+  }
+ ]
+}

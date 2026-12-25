@@ -142,8 +142,8 @@
  "L2": [
   {
    "tile": "L2_0_0_1_1",
-   "tris": 16228,
-   "bytes": 1363200,
+   "tris": 16190,
+   "bytes": 1359280,
    "features": {
     "piers": 24,
     "road_secondary": 163,
@@ -254,8 +254,8 @@
   },
   {
    "tile": "L2_0_3_1_0",
-   "tris": 16776,
-   "bytes": 1395752,
+   "tris": 16634,
+   "bytes": 1372576,
    "features": {
     "piers": 27,
     "road_secondary": 241,
@@ -335,8 +335,8 @@
   },
   {
    "tile": "L2_1_1_0_0",
-   "tris": 79640,
-   "bytes": 6747580,
+   "tris": 79446,
+   "bytes": 6719716,
    "features": {
     "piers": 98,
     "road_tertiary": 946,
@@ -354,8 +354,8 @@
   },
   {
    "tile": "L2_1_1_0_1",
-   "tris": 84384,
-   "bytes": 6551688,
+   "tris": 116232,
+   "bytes": 7178748,
    "features": {
     "piers": 137,
     "road_secondary": 592,
@@ -367,13 +367,13 @@
     "road_track": 1,
     "road_road": 2,
     "road_living_street": 3,
-    "tunnel": 10
+    "tunnel": 8
    }
   },
   {
    "tile": "L2_1_1_1_0",
-   "tris": 103032,
-   "bytes": 8512400,
+   "tris": 98968,
+   "bytes": 8174100,
    "features": {
     "road_tertiary": 1220,
     "road_secondary": 1342,
@@ -390,8 +390,8 @@
   },
   {
    "tile": "L2_1_1_1_1",
-   "tris": 686372,
-   "bytes": 59566588,
+   "tris": 808580,
+   "bytes": 61145576,
    "features": {
     "piers": 487,
     "road_tertiary": 2225,
@@ -405,14 +405,14 @@
     "road_living_street": 3,
     "road_track": 14,
     "buildings": 2332,
-    "tunnel": 98,
+    "tunnel": 87,
     "bridge_xupu": 1
    }
   },
   {
    "tile": "L2_1_2_0_0",
-   "tris": 106566,
-   "bytes": 8885800,
+   "tris": 106024,
+   "bytes": 8803500,
    "features": {
     "road_secondary": 789,
     "piers": 82,
@@ -447,8 +447,8 @@
   },
   {
    "tile": "L2_1_2_1_0",
-   "tris": 534270,
-   "bytes": 45852828,
+   "tris": 564126,
+   "bytes": 45944908,
    "features": {
     "road_tertiary": 1788,
     "road_secondary": 1603,
@@ -462,15 +462,15 @@
     "road_track": 31,
     "road_pedestrian": 20,
     "buildings": 1357,
-    "tunnel": 31,
+    "tunnel": 21,
     "bridge_nanpu": 1,
     "bridge_lupu": 1
    }
   },
   {
    "tile": "L2_1_2_1_1",
-   "tris": 89826,
-   "bytes": 6991688,
+   "tris": 79708,
+   "bytes": 6046544,
    "features": {
     "road_secondary": 764,
     "road_tertiary": 888,
@@ -482,7 +482,7 @@
     "road_secondary_link": 6,
     "road_unclassified": 123,
     "road_pedestrian": 2,
-    "tunnel": 20
+    "tunnel": 9
    }
   },
   {
@@ -512,8 +512,8 @@
   },
   {
    "tile": "L2_2_0_0_1",
-   "tris": 10274,
-   "bytes": 875052,
+   "tris": 10156,
+   "bytes": 862648,
    "features": {
     "road_tertiary": 192,
     "road_secondary": 134,
@@ -528,8 +528,8 @@
   },
   {
    "tile": "L2_2_1_0_0",
-   "tris": 91892,
-   "bytes": 7628088,
+   "tris": 90744,
+   "bytes": 7488136,
    "features": {
     "road_tertiary_link": 28,
     "piers": 126,
@@ -546,8 +546,8 @@
   },
   {
    "tile": "L2_2_1_0_1",
-   "tris": 513961,
-   "bytes": 45190196,
+   "tris": 486431,
+   "bytes": 43102280,
    "features": {
     "piers": 363,
     "road_secondary": 1490,
@@ -561,7 +561,7 @@
     "road_living_street": 12,
     "road_pedestrian": 2,
     "buildings": 1433,
-    "tunnel": 36
+    "tunnel": 28
    }
   },
   {
@@ -582,8 +582,8 @@
   },
   {
    "tile": "L2_2_1_1_1",
-   "tris": 32992,
-   "bytes": 2774144,
+   "tris": 32760,
+   "bytes": 2732852,
    "features": {
     "road_secondary": 370,
     "piers": 38,
@@ -599,8 +599,8 @@
   },
   {
    "tile": "L2_2_2_0_0",
-   "tris": 779546,
-   "bytes": 60966004,
+   "tris": 971254,
+   "bytes": 63112072,
    "features": {
     "road_tertiary": 1668,
     "road_tertiary_link": 44,
@@ -614,7 +614,7 @@
     "road_unclassified": 32,
     "road_track": 3,
     "buildings": 1327,
-    "tunnel": 131,
+    "tunnel": 91,
     "landmark": 4,
     "bridge_yangpu": 1,
     "bridge_waibaidu": 1
@@ -622,8 +622,8 @@
   },
   {
    "tile": "L2_2_2_0_1",
-   "tris": 68998,
-   "bytes": 4842456,
+   "tris": 51670,
+   "bytes": 3510804,
    "features": {
     "road_service": 54,
     "road_tertiary": 498,
@@ -639,8 +639,8 @@
   },
   {
    "tile": "L2_2_2_1_0",
-   "tris": 37460,
-   "bytes": 2513368,
+   "tris": 29808,
+   "bytes": 1713224,
    "features": {
     "road_secondary": 100,
     "road_unclassified": 37,
@@ -649,13 +649,13 @@
     "road_tertiary": 52,
     "road_pedestrian": 2,
     "piers": 4,
-    "tunnel": 6
+    "tunnel": 4
    }
   },
   {
    "tile": "L2_2_2_1_1",
-   "tris": 40414,
-   "bytes": 3295912,
+   "tris": 40358,
+   "bytes": 3290480,
    "features": {
     "road_secondary": 211,
     "piers": 17,
@@ -718,8 +718,8 @@
   },
   {
    "tile": "L2_3_1_1_0",
-   "tris": 8848,
-   "bytes": 741744,
+   "tris": 8794,
+   "bytes": 736332,
    "features": {
     "road_secondary": 65,
     "road_tertiary": 198,
@@ -799,8 +799,8 @@
    }
   }
  ],
- "total_bytes": 366293056,
- "total_tris": 4418384,
+ "total_bytes": 364892344,
+ "total_tris": 4724788,
  "yangpu_tile": {
   "box": [
    6452.122,
@@ -833,5 +833,5 @@
   "L1_tiles": 13,
   "L2_tiles": 42
  },
- "built_at": "2026-12-25 19:29:47"
+ "built_at": "2026-12-25 19:59:26"
 }

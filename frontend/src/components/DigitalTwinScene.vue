@@ -22,7 +22,7 @@
         <span class="title-tag">3D TILES 1.1</span>
       </div>
       <div class="title-sub">
-        OSM 真实地理坐标 + 自建纯色瓦片底图（暗蓝科技 / 白色 / 卫星影像）· 城市四级 LOD + 植被 / 路灯 LOD · 83,312 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 3.4 万株花草树木 · GIS 高程地面 · 动态车流与空中航班 · 昼夜日照 / 云霞飞鸟 / 星空银河 · 12 类图层开关 / 天气奇观 / 月亮与速度调节 / 地月-太阳系-银河系宇宙尺度 · 夜景灯光 / 路灯 / 无人机巡航
+        OSM 真实地理坐标 + 自建纯色瓦片底图（纯色暗海蓝 / 暖白 / 卫星影像，无网格）· 城市四级 LOD + 植被 / 路灯 LOD · 8.3 万条道路 / 285 段真实断面隧道（盾构 + 地道）/ 7 座跨江大桥 · 5.2 万栋建筑 / 4 万株花草树木（含樱花 · 油菜花绿化带）· 闭合立体高程地面（OSM 上海边界裁剪）· 数据库 332 个桥隧节点（独立模型 / 标注序号名称 / 搜索定位高亮 / 隧道透视）· 动态车流与空中航班 · 昼夜日照 / 星空银河 · 14 类图层开关 / 天气奇观 / 地月-太阳系-银河系宇宙尺度
       </div>
     </div>
 
@@ -165,8 +165,8 @@
         </div>
         <div class="toggle-row ground-row">
           <div class="toggle-text">
-            <span class="toggle-name">GIS 高程地面</span>
-            <span class="toggle-sub">{{ groundOn ? '河床 −1.6 m · 陆地 1.05–2.0 m · 道路 2.08 m' : '已隐藏' }}</span>
+            <span class="toggle-name">高程地面（闭合立体层）</span>
+            <span class="toggle-sub">{{ groundOn ? 'OSM 市界裁剪 · 陆地 1.72–2.0 m · 河床 −1.6 m · 海床 −3 m · 顶面+侧壁+底板闭合' : '已隐藏' }}</span>
           </div>
           <button
             class="switch"
@@ -175,6 +175,22 @@
             :aria-checked="groundOn"
             aria-label="显示或隐藏地面层"
             @click="setGround(!groundOn)"
+          >
+            <i></i>
+          </button>
+        </div>
+        <div class="toggle-row node-row">
+          <div class="toggle-text">
+            <span class="toggle-name">桥隧节点 · 序号 / 名称</span>
+            <span class="toggle-sub">{{ nodesOn ? sceneNodes.length + ' 个节点（' + (sceneNodes.length - tunnelCount) + ' 桥 / ' + tunnelCount + ' 隧道）· 点击节点定位高亮' : '已隐藏标注' }}</span>
+          </div>
+          <button
+            class="switch"
+            :class="{ on: nodesOn }"
+            role="switch"
+            :aria-checked="nodesOn"
+            aria-label="显示或隐藏桥隧节点名称与序号"
+            @click="setNodeLabels(!nodesOn)"
           >
             <i></i>
           </button>
@@ -392,6 +408,40 @@
         <div v-if="currentBridge.towerH" class="bc-row"><span>主塔高度</span><b>{{ currentBridge.towerH }} m</b></div>
         <div class="bc-row"><span>走廊全长</span><b>{{ ((currentBridge.half * 2) / 1000).toFixed(2) }} km</b></div>
       </div>
+      <div v-if="activeNode" class="hud node-card">
+        <div class="nc-head">
+          <span class="nc-idx">#{{ activeNode.idx }}</span>
+          <span class="nc-name">{{ activeNode.name }}</span>
+          <button class="nc-close" title="关闭高亮" @click="clearNode">×</button>
+        </div>
+        <div class="nc-tags">
+          <span class="nc-tag" :class="activeNode.is_tunnel ? 'tunnel' : 'bridge'">{{ activeNode.type }}</span>
+          <span v-if="activeNode.district" class="nc-tag plain">{{ activeNode.district }}</span>
+          <span v-if="tunnelXray" class="nc-tag xray">隧道透视中</span>
+        </div>
+        <div class="nc-row"><span>数据库编号</span><b>{{ activeNode.code || '—' }} · id {{ activeNode.id }}</b></div>
+        <template v-if="!activeNode.is_tunnel">
+          <div class="nc-row"><span>所在道路</span><b>{{ activeNode.road_name || activeNode.road || '—' }}{{ activeNode.road_class ? ' · ' + activeNode.road_class : '' }}</b></div>
+          <div class="nc-row"><span>桥长 / 桥宽</span><b>{{ activeNode.len ? activeNode.len + ' m' : '—' }} / {{ activeNode.width ? activeNode.width + ' m' : '—' }}</b></div>
+          <div class="nc-row"><span>桥面标高</span><b>{{ activeNode.z ? activeNode.z.toFixed(2) + ' m' : '—' }}</b></div>
+          <div v-if="activeNode.big" class="nc-row"><span>结构</span><b>高架 / 大型跨线桥（独立模型）</b></div>
+          <div v-else-if="activeNode.standalone" class="nc-row"><span>结构</span><b>独立桥（周边无 OSM 道路）</b></div>
+          <div v-else class="nc-row"><span>结构</span><b>沿 OSM 道路剖面贴合浇筑</b></div>
+          <div class="nc-row"><span>模型文件</span><b class="mono">{{ activeNode.model ? activeNode.model.replace('tiles/nodes/', '') : '—' }}</b></div>
+        </template>
+        <template v-else>
+          <div class="nc-row"><span>对应隧道</span><b>{{ activeNode.run ? activeNode.run.name : '—' }}</b></div>
+          <div v-if="activeNode.run" class="nc-row"><span>断面形式</span><b>{{ activeNode.run.kind === 'shield' ? '盾构圆隧道 外径 Ø' + Number(activeNode.run.d_out || 11.36).toFixed(2) + ' m / 内径 Ø' + Number(activeNode.run.d_in || 10.4).toFixed(2) + ' m' : '地道箱涵（明挖矩形断面）' }}</b></div>
+          <div v-if="activeNode.run" class="nc-row"><span>隧道全长</span><b>{{ activeNode.run.len ? activeNode.run.len.toFixed(0) + ' m' : '—' }}</b></div>
+          <div class="nc-row"><span>定位深度</span><b>埋于地面下 · 过江段下沉至河床以下</b></div>
+          <div class="nc-row"><span>高亮模型</span><b class="mono">{{ activeNode.run && activeNode.run.model ? activeNode.run.model.replace('tiles/nodes/', '') : '—' }}</b></div>
+          <div class="nc-btns">
+            <button class="nc-btn" :class="{ active: tunnelXray }" @click="toggleTunnelXray">{{ tunnelXray ? '恢复全部图层' : '隧道透视' }}</button>
+            <button class="nc-btn" @click="selectNode(activeNode, { noFly: true })">重新定位</button>
+          </div>
+        </template>
+        <div class="nc-row"><span>经纬度</span><b>{{ activeNode.lon.toFixed(5) }}, {{ activeNode.lat.toFixed(5) }}</b></div>
+      </div>
       <div class="hud drone-card" :class="{ live: droneUi.active }">
         <div class="bc-head">
           <span class="dc-dot"></span>
@@ -497,89 +547,47 @@ const VEG_TILESET_URL = `${BASE}tiles/veg/tileset.json`;
 const LAMP_TILESET_URL = `${BASE}tiles/lamps/tileset.json`;
 const VEG_STATS_URL = `${BASE}tiles/veg_stats.json`;
 const GROUND_GLB = `${BASE}tiles/ground.glb`;
+// v11: 数据库桥隧节点（332 个）——节点模型合并渲染 + 节点标注数据 + 选中时按需加载的独立模型
+const SCENE_NODES_URL = `${BASE}tiles/scene_nodes.json`;
+const NODES_GLB = `${BASE}tiles/nodes_bridges.glb`;
+const MODEL_BASE = `${BASE}models/`;
 const SKY3D_DIR = `${BASE}tiles/sky3d/`;
 const DRONE_GLB = `${BASE}tiles/vehicles/drone.glb`;
 const PLANE_GLB = `${BASE}tiles/vehicles/plane.glb`;
 // 卫星影像底图（Esri World Imagery，OpenStreetMap 生态常用的高分影像瓦片源）
 const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 
-/* ---------------- v10 自建纯色瓦片底图（默认底图）：暗蓝科技风 / 白色风格 ----------------
-   在浏览器里按瓦片实时绘制 256×256 的纯色瓦片：底色 + 中心柔光 + 8×8 细网格 + 主网格十字定位点 + 四角刻度角标，
-   不请求任何外网瓦片服务、离线可用；卫星影像只是可切换的第三套底图。 */
+/* ---------------- v11 自建纯色瓦片底图（默认底图）：暗海蓝科技风 / 暖白纸感 ----------------
+   在浏览器里按瓦片实时绘制 256×256 的纯色瓦片：只保留纯色底 + 极柔和的中心光晕，不再画网格 / 定位点 / 角标，
+   整幅底图是一张干净纯粹的色面；不请求任何外网瓦片服务，离线可用。卫星影像是可切换的第三套底图。 */
 const BASEMAPS = [
-  { id: 'tech', name: '暗蓝科技', sub: '自建纯色瓦片 · 暗蓝科技风' },
-  { id: 'light', name: '白色', sub: '自建纯色瓦片 · 白色风格' },
+  { id: 'tech', name: '暗海蓝', sub: '自建纯色瓦片 · 纯色暗海蓝' },
+  { id: 'light', name: '暖白', sub: '自建纯色瓦片 · 纯净暖白' },
   { id: 'sat', name: '卫星影像', sub: 'Esri World Imagery 卫星影像' },
 ];
 const SOLID_STYLE = {
-  tech: { base: '#07182c', glow: 'rgba(28,104,182,0.40)', edge: 'rgba(92,188,255,0.22)', minor: 'rgba(70,150,255,0.075)', major: 'rgba(86,178,255,0.14)', mark: 'rgba(132,218,255,0.44)', corner: 'rgba(120,212,255,0.42)' },
-  light: { base: '#f2f4f8', glow: 'rgba(255,255,255,0.90)', edge: 'rgba(118,148,188,0.22)', minor: 'rgba(118,144,180,0.085)', major: 'rgba(108,138,176,0.15)', mark: 'rgba(108,140,186,0.44)', corner: 'rgba(98,134,182,0.46)' },
+  tech: { base: '#0b1b31', glow: 'rgba(38,104,168,0.16)' },
+  light: { base: '#f3f5f9', glow: 'rgba(255,255,255,0.55)' },
 };
 /* 底图调色（ImageryLayer 亮度/对比/饱和/伽马/色相）：自建纯色瓦片按日/夜分别给定 */
 const SOLID_LOOK = {
-  tech: { day: { brightness: 1.0, contrast: 1.06, saturation: 1.0, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.62, contrast: 1.06, saturation: 0.92, gamma: 1.02, hue: 0.0 } },
-  light: { day: { brightness: 1.0, contrast: 1.0, saturation: 0.95, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.21, contrast: 1.05, saturation: 0.45, gamma: 1.12, hue: 0.55 } },
+  tech: { day: { brightness: 1.0, contrast: 1.02, saturation: 1.0, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.70, contrast: 1.03, saturation: 0.95, gamma: 1.02, hue: 0.0 } },
+  light: { day: { brightness: 1.0, contrast: 1.0, saturation: 0.96, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.24, contrast: 1.04, saturation: 0.5, gamma: 1.1, hue: 0.55 } },
 };
 function drawSolidTile(styleId, canvas) {
   const s = SOLID_STYLE[styleId] || SOLID_STYLE.tech;
   const W = 256;
   const c = canvas.getContext('2d');
+  // 纯色底：只用一种颜色铺满，无网格、无刻度、无方格
   c.fillStyle = s.base;
   c.fillRect(0, 0, W, W);
-  const g = c.createRadialGradient(W * 0.5, W * 0.5, 6, W * 0.5, W * 0.5, W * 0.74);
+  // 极柔和的大半径光晕（相邻瓦片无缝衔接，不产生任何方块边界感）
+  const g = c.createRadialGradient(W * 0.5, W * 0.5, 10, W * 0.5, W * 0.5, W * 0.95);
   g.addColorStop(0, s.glow);
+  g.addColorStop(0.55, s.glow.replace(/[\d.]+\)$/, '0.05)'));
   g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g;
   c.fillRect(0, 0, W, W);
-  c.lineWidth = 1;
-  c.strokeStyle = s.minor;
-  c.beginPath();
-  for (let i = 1; i < 8; i += 1) {
-    const p = i * 32 + 0.5;
-    c.moveTo(p, 0);
-    c.lineTo(p, W);
-    c.moveTo(0, p);
-    c.lineTo(W, p);
-  }
-  c.stroke();
-  c.strokeStyle = s.major;
-  c.beginPath();
-  c.moveTo(128.5, 0);
-  c.lineTo(128.5, W);
-  c.moveTo(0, 128.5);
-  c.lineTo(W, 128.5);
-  c.stroke();
-  // 主网格交点十字定位点（瓦片中心 + 四边中点，相邻瓦片拼接后连续）
-  c.strokeStyle = s.mark;
-  c.beginPath();
-  for (const [mx, my] of [[128.5, 128.5], [128.5, 0.5], [128.5, 255.5], [0.5, 128.5], [255.5, 128.5]]) {
-    c.moveTo(mx - 6, my);
-    c.lineTo(mx + 6, my);
-    c.moveTo(mx, my - 6);
-    c.lineTo(mx, my + 6);
-  }
-  c.stroke();
-  // 四角科技风刻度角标
-  c.strokeStyle = s.corner;
-  c.lineWidth = 1.5;
-  c.beginPath();
-  const L = 16;
-  c.moveTo(8.5, 8.5 + L);
-  c.lineTo(8.5, 8.5);
-  c.lineTo(8.5 + L, 8.5);
-  c.moveTo(W - 8.5 - L, 8.5);
-  c.lineTo(W - 8.5, 8.5);
-  c.lineTo(W - 8.5, 8.5 + L);
-  c.moveTo(W - 8.5, W - 8.5 - L);
-  c.lineTo(W - 8.5, W - 8.5);
-  c.lineTo(W - 8.5 - L, W - 8.5);
-  c.moveTo(8.5 + L, W - 8.5);
-  c.lineTo(8.5, W - 8.5);
-  c.lineTo(8.5, W - 8.5 - L);
-  c.stroke();
-  c.lineWidth = 1;
-  c.strokeStyle = s.edge;
-  c.strokeRect(0.5, 0.5, W - 1, W - 1);
 }
 /* 自定义 ImageryProvider：请求哪块瓦片就现画哪块（同步、无网络），Cesium 按瓦片自行缓存 */
 class SolidTileProvider {
@@ -674,19 +682,21 @@ const KIND_LABEL = {
   truss2: '钢桁架桥',
 };
 
-/* 图例 = 可点击图层开关：imagery=底图, 1..8=瓦片材质类别（COLOR_0.a 编码，着色器 discard）, vehicle=桥上车辆实体 */
+/* 图例 = 可点击图层开关：imagery=底图, 1..8=瓦片/模型材质类别（COLOR_0.a 编码，着色器 discard）, nodes=数据库节点标注,
+   ground/veg/lamps/vehicle=实体或独立模型图层 */
 const LEGEND = [
   { id: 'imagery', name: '底图 · 纯色瓦片 / 卫星', color: '#4e9b6c' },
   { id: 1, name: '沥青道路 / 标线 / 路口', color: '#c9ced6' },
-  { id: 2, name: '跨江大桥', color: '#C63A2C' },
-  { id: 3, name: '隧道', color: '#8A5BD9' },
+  { id: 2, name: '桥梁 · 跨江 / 节点桥', color: '#C63A2C' },
+  { id: 3, name: '隧道 · 盾构 / 地道', color: '#8A5BD9' },
   { id: 4, name: '水系 / 驳岸', color: '#2C6D8C' },
   { id: 5, name: '高架 / 立交', color: '#D3CDC1' },
   { id: 6, name: '建筑', color: '#E5DCCB' },
   { id: 7, name: '玻璃高层', color: '#9DB9CD' },
   { id: 8, name: '斜拉索 / 钢构', color: '#F4C96A' },
-  { id: 'ground', name: '地面 · 河床 / 绿地', color: '#8FA3AE' },
-  { id: 'veg', name: '花草树木 LOD', color: '#5FAE58' },
+  { id: 'ground', name: '高程地面 · 闭合立体层', color: '#8FA3AE' },
+  { id: 'nodes', name: '桥隧节点 · 编号名称', color: '#FF8A3D' },
+  { id: 'veg', name: '花草树木 · 樱花 / 油菜花', color: '#5FAE58' },
   { id: 'lamps', name: '路灯 · 光锥 LOD', color: '#FFD27A' },
   { id: 'vehicle', name: '桥上车辆', color: '#F2AE3C' },
 ];
@@ -725,6 +735,10 @@ const basemapOn = ref(true);
 const basemapStyle = ref('tech');
 const vegOn = ref(true);
 const groundOn = ref(true);
+const nodesOn = ref(true);          // v11: 数据库桥隧节点标注（序号 + 名称 + 点位）总开关
+const sceneNodes = ref([]);         // v11: tiles/scene_nodes.json 全部 332 个桥隧节点
+const activeNode = ref(null);       // v11: 当前搜索/点击选中的数据库节点（信息卡 + 高亮）
+const tunnelXray = ref(false);      // v11: 隧道透视模式（仅显示隧道层 + 高亮当前隧道）
 const vegCount = ref(0);
 const effectsOn = ref(true);
 const layerMask = ref(0x1ff);
@@ -752,6 +766,7 @@ const tip = reactive({ x: 0, y: 0 });
 const stats = reactive({ ready: 0, tris: '0', sse: 16, fps: '–', lv: [0, 0, 0, 0], lodText: '加载中' });
 
 const currentBridge = computed(() => bridges.value.find((b) => b.key === activeBridge.value) || null);
+const tunnelCount = computed(() => (sceneNodes.value || []).filter((n) => n.is_tunnel).length);
 
 let viewer = null;
 let tileset = null;
@@ -784,6 +799,13 @@ let landmarkModel = null;
 let lampTileset = null;
 let vegTileset = null;
 let groundModel = null;
+// v11: 数据库桥隧节点
+let nodeDS = null;            // 节点标注（点位 + 序号名称标签）CustomDataSource
+let nodeModel = null;         // tiles/nodes_bridges.glb（285 座节点桥合并模型）
+let nodeOverlay = null;       // 选中节点时加载的独立模型（高亮着色）
+let nodeOverlayUrl = '';
+let xraySaved = null;         // 进入隧道透视前的图层状态
+let nodeLabelT = 0;
 let earthLayer = null;
 let planeDS = null;
 let flights = [];
@@ -900,6 +922,7 @@ function flyToSpace(duration = 2.8) {
 function goPreset(p) {
   activePreset.value = p.id;
   activeBridge.value = '';
+  if (activeNode.value) clearNode();
   if (p.cosmos) {
     if (cosmos && cosmos.active) cosmos.exit(false);
     enterCosmos();
@@ -1030,6 +1053,7 @@ function layerOn(it) {
   if (it.id === 'veg') return vegOn.value;
   if (it.id === 'lamps') return lampsOn.value;
   if (it.id === 'ground') return groundOn.value;
+  if (it.id === 'nodes') return nodesOn.value;
   return !!(layerMask.value & (1 << (it.id - 1)));
 }
 function pushLayerMask() {
@@ -1054,6 +1078,10 @@ function toggleLayer(it) {
   }
   if (it.id === 'ground') {
     setGround(!groundOn.value);
+    return;
+  }
+  if (it.id === 'nodes') {
+    setNodeLabels(!nodesOn.value);
     return;
   }
   layerMask.value ^= 1 << (it.id - 1);
@@ -1449,6 +1477,272 @@ function initExtraModels() {
       applyRoot(m, -Cesium.Math.PI_OVER_TWO);
     })
     .catch((err) => console.warn('[digital-twin] ground layer load failed', err && err.message));
+  // v11: 数据库 290 座桥节点模型（285 座节点桥合并 GLB；JSON 中 5 座跨江大桥复用场景内既有精细模型）
+  Cesium.Model.fromGltfAsync({ url: NODES_GLB, customShader: nightShader, shadows: Cesium.ShadowMode.ENABLED })
+    .then((m) => {
+      if (destroyed) { m.destroy(); return; }
+      nodeModel = m;
+      viewer.scene.primitives.add(m);
+      applyRoot(m, -Cesium.Math.PI_OVER_TWO);
+      window.__twinNodeModel = m;
+    })
+    .catch((err) => console.warn('[digital-twin] node bridges load failed', err && err.message));
+}
+
+/* ============================================================================
+ * v11: 数据库桥隧节点（search box 数据库 bridge_twin.bridges，332 条：290 桥 + 42 隧道）
+ *   tiles/scene_nodes.json 给出每个节点的 ENU 坐标、桥面/地面标高、长度、宽度、独立模型路径、隧道 run 信息。
+ *   · 标注层：nodeDS 点位 + 标签「#序号 名称」，distanceDisplayCondition 随视距显隐，由「桥隧节点标注」开关控制
+ *   · 选中：搜索框命中 / 点击点位 → 飞行定位 → 按需加载该节点的独立 GLB（models/bridges_db | tunnels_db）
+ *     叠在高亮色里；跨江大桥节点直接聚焦场景内模型；隧道节点进入「透视」模式（只显示隧道层）以看到地下隧道
+ * ========================================================================== */
+function nodeColor(node) {
+  return node.is_tunnel ? Cesium.Color.fromCssColorString('#b388ff') : Cesium.Color.fromCssColorString('#ff8a3d');
+}
+
+function loadSceneNodes() {
+  if (!viewer || destroyed) return;
+  fetch(SCENE_NODES_URL)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((d) => {
+      if (destroyed) return;
+      const list = Array.isArray(d && d.nodes) ? d.nodes : [];
+      sceneNodes.value = list;
+      buildNodeEntities(list);
+    })
+    .catch((err) => console.warn('[digital-twin] scene nodes load failed', err && err.message));
+}
+
+function buildNodeEntities(list) {
+  if (!viewer || destroyed) return;
+  if (nodeDS) {
+    viewer.dataSources.remove(nodeDS, true);
+    nodeDS = null;
+  }
+  nodeDS = new Cesium.CustomDataSource('db-nodes');
+  for (const n of list) {
+    const col = nodeColor(n);
+    const pos = enuPlaneToCart(n.x, n.y, (n.z || 2.08) + 0.8);
+    nodeDS.entities.add({
+      id: `node-${n.idx}`,
+      nodeTunnel: !!n.is_tunnel,
+      position: pos,
+      point: {
+        pixelSize: n.is_tunnel ? 6 : 7,
+        color: col.withAlpha(0.92),
+        outlineColor: Cesium.Color.fromCssColorString('#ffffff').withAlpha(0.85),
+        outlineWidth: 1.2,
+        disableDepthTestDistance: 300,
+        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0.0, 9000.0),
+      },
+      label: {
+        text: `#${n.idx} ${n.name}`,
+        font: '500 12px "PingFang SC","Microsoft YaHei",sans-serif',
+        fillColor: Cesium.Color.WHITE,
+        outlineColor: Cesium.Color.fromCssColorString('#06121f'),
+        outlineWidth: 2.2,
+        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+        showBackground: true,
+        backgroundColor: n.is_tunnel ? Cesium.Color.fromCssColorString('#2a1a4a').withAlpha(0.62) : Cesium.Color.fromCssColorString('#1a1208').withAlpha(0.62),
+        backgroundPadding: new Cesium.Cartesian2(6, 3),
+        pixelOffset: new Cesium.Cartesian2(0, -16),
+        horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        disableDepthTestDistance: 300,
+        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0.0, 3200.0),
+        scaleByDistance: new Cesium.NearFarScalar(400, 1.0, 3200, 0.84),
+      },
+    });
+  }
+  nodeDS.show = nodesOn.value;
+  viewer.dataSources.add(nodeDS);
+  window.__twinNodes = { ds: nodeDS, entities: nodeDS.entities.values.length };
+}
+
+function setNodeLabels(on) {
+  nodesOn.value = !!on;
+  if (nodeDS) nodeDS.show = nodesOn.value;
+  if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender();
+}
+
+/* 选中节点后：标签放大置顶常显、点位高亮；取消选中后恢复 */
+function refreshNodeLabels() {
+  if (!nodeDS) return;
+  const act = activeNode.value ? activeNode.value.idx : -1;
+  for (const e of nodeDS.entities.values) {
+    const idx = Number(String(e.id).replace('node-', ''));
+    const on = idx === act;
+    const tun = e.nodeTunnel && e.nodeTunnel.getValue ? !!e.nodeTunnel.getValue() : !!e.nodeTunnel;
+    e.label.font = on ? '700 14px "PingFang SC","Microsoft YaHei",sans-serif' : '500 12px "PingFang SC","Microsoft YaHei",sans-serif';
+    e.label.fillColor = on ? Cesium.Color.fromCssColorString('#ffe27a') : Cesium.Color.WHITE;
+    e.label.distanceDisplayCondition = on ? new Cesium.DistanceDisplayCondition(0.0, 90000.0) : new Cesium.DistanceDisplayCondition(0.0, 3200.0);
+    e.label.pixelOffset = on ? new Cesium.Cartesian2(0, -22) : new Cesium.Cartesian2(0, -16);
+    e.label.scaleByDistance = on ? new Cesium.NearFarScalar(1, 1.0, 90000, 1.0) : new Cesium.NearFarScalar(400, 1.0, 3200, 0.84);
+    e.point.pixelSize = on ? 13 : (tun ? 6 : 7);
+    e.point.outlineWidth = on ? 3.0 : 1.2;
+    e.point.color = on ? Cesium.Color.fromCssColorString('#ffe27a') : nodeColor({ is_tunnel: tun });
+    e.point.distanceDisplayCondition = on ? new Cesium.DistanceDisplayCondition(0.0, 90000.0) : new Cesium.DistanceDisplayCondition(0.0, 9000.0);
+  }
+}
+
+function clearNodeOverlay() {
+  if (nodeOverlay && viewer) viewer.scene.primitives.remove(nodeOverlay);
+  nodeOverlay = null;
+  nodeOverlayUrl = '';
+}
+
+function loadNodeOverlay(modelPath, css) {
+  if (!viewer || !modelPath) return;
+  const url = BASE + String(modelPath).replace(/^\//, '');   // scene_nodes.json 中为相对 public 的路径 tiles/nodes/…
+  if (nodeOverlay && nodeOverlayUrl === url) return;
+  clearNodeOverlay();
+  nodeOverlayUrl = url;
+  Cesium.Model.fromGltfAsync({ url, customShader: nightShader, shadows: Cesium.ShadowMode.DISABLED, color: Cesium.Color.fromCssColorString(css || '#ff8a3d'), colorBlendMode: Cesium.ColorBlendMode.MIX, colorBlendAmount: 0.55 })
+    .then((m) => {
+      if (destroyed || nodeOverlayUrl !== url) { m.destroy(); return; }
+      nodeOverlay = m;
+      viewer.scene.primitives.add(m);
+      if (tileset && tileset.root && tileset.root.transform) {
+        Cesium.Matrix4.clone(tileset.root.transform, m.modelMatrix);
+        const rot = Cesium.Matrix4.fromRotationTranslation(Cesium.Matrix3.fromRotationZ(-Cesium.Math.PI_OVER_TWO));
+        Cesium.Matrix4.multiply(m.modelMatrix, rot, m.modelMatrix);
+      }
+      window.__twinNodeOverlay = m;
+    })
+    .catch((err) => console.warn('[digital-twin] node overlay load failed', url, err && err.message));
+}
+
+function enterTunnelXray() {
+  if (!viewer) return;
+  if (!xraySaved) {
+    xraySaved = { ground: groundOn.value, mask: layerMask.value, veg: vegOn.value, lamps: lampsOn.value };
+  }
+  tunnelXray.value = true;
+  if (groundOn.value) setGround(false);
+  if (vegOn.value) setVeg(false);
+  if (lampsOn.value) setLamps(false);
+  // 只保留隧道层（层 3 → 位掩码 1 << 2），道路 / 桥梁 / 建筑全部 discard，地下隧道与洞门清晰可见
+  layerMask.value = 1 << 2;
+  pushLayerMask();
+}
+
+/* 退出隧道透视：恢复进入透视前的图层状态（地面 / 植被 / 路灯 / 图层位掩码） */
+function exitTunnelXray() {
+  tunnelXray.value = false;
+  if (!xraySaved) return;
+  const s = xraySaved;
+  xraySaved = null;
+  setGround(s.ground);
+  setVeg(s.veg);
+  setLamps(s.lamps);
+  layerMask.value = s.mask;
+  pushLayerMask();
+}
+
+function flyToNodeBridge(node) {
+  const a = ((node.angle || 0) * Math.PI) / 180;
+  const ax = Math.cos(a);
+  const ay = Math.sin(a);
+  const sx = -ay;
+  const sy = ax;
+  const L = Math.max(14, Math.min(120, node.len || 24));
+  const z = (node.z || 2.08) + 1.2;
+  const tx = node.x;
+  const ty = node.y;
+  const D = Math.max(55, L * 1.15 + 42);
+  const eye = [tx - ax * D * 0.78 + sx * D * 0.72, ty - ay * D * 0.78 + sy * D * 0.72, z + Math.max(26, D * 0.46)];
+  flyTo(eye, [tx, ty, z], 1.7);
+}
+
+function flyToTunnelNode(node) {
+  const r = node.run;
+  if (!r || !r.portalA) return;
+  const pa = r.portalA;
+  const pb = r.portalB || r.mid || pa;
+  const mx = r.mid ? r.mid[0] : (pa[0] + pb[0]) * 0.5;
+  const my = r.mid ? r.mid[1] : (pa[1] + pb[1]) * 0.5;
+  let ax = pb[0] - pa[0];
+  let ay = pb[1] - pa[1];
+  let al = Math.hypot(ax, ay) || 1;
+  ax /= al;
+  ay /= al;
+  const sx = -ay;
+  const sy = ax;
+  const span = Math.max(60, Math.min(420, (r.len || 200) * 0.42));
+  const eye = [mx + sx * span * 0.62 - ax * span * 0.45, my + sy * span * 0.62 - ay * span * 0.45, 98 + span * 0.42];
+  flyTo(eye, [mx, my, -4], 1.8);
+}
+
+function selectNode(node, opts) {
+  if (!viewer || !node) return;
+  const o = opts || {};
+  exitTunnelXray();
+  clearNodeOverlay();
+  activePreset.value = '';
+  activeNode.value = node;
+  if (node.is_tunnel) {
+    // 隧道节点：进入透视（隐藏地面 / 植被 / 路灯，只保留隧道层），加载该隧道独立模型并着色高亮
+    enterTunnelXray();
+    if (node.run && node.run.model) loadNodeOverlay(node.run.model, '#ffb347');
+    if (!o.noFly) flyToTunnelNode(node);
+  } else {
+    activeBridge.value = '';
+    if (node.iconic) {
+      const b = bridges.value.find((x) => x.key === node.iconic);
+      if (b) {
+        focusBridge(b);
+      } else if (!o.noFly) {
+        flyToNodeBridge(node);
+      }
+    } else {
+      if (node.model) loadNodeOverlay(node.model, '#ff8a3d');
+      if (!o.noFly) flyToNodeBridge(node);
+      else {
+        // keep camera
+      }
+    }
+  }
+  refreshNodeLabels();
+  if (nodeDS && nodesOn.value) {
+    const e = nodeDS.entities.getById(`node-${node.idx}`);
+    if (e) e.label.show = true;
+  }
+  window.__twinNodes.sel = { idx: node.idx, name: node.name, type: node.type, xray: tunnelXray.value };
+}
+
+function clearNode() {
+  exitTunnelXray();
+  clearNodeOverlay();
+  activeNode.value = null;
+  refreshNodeLabels();
+  if (window.__twinNodes) window.__twinNodes.sel = null;
+}
+
+function toggleTunnelXray() {
+  if (!activeNode.value || !activeNode.value.is_tunnel) return;
+  if (tunnelXray.value) {
+    // 退出透视但保持选中：恢复全部图层（高亮模型仍叠在场景里）
+    exitTunnelXray();
+  } else {
+    enterTunnelXray();
+  }
+}
+
+function pickNodeAt(mx, my) {
+  if (!viewer || !nodeDS || !nodesOn.value) return null;
+  const id = pickEntityId(mx, my);
+  if (id && String(id).startsWith('node-')) {
+    const idx = Number(String(id).replace('node-', ''));
+    return sceneNodes.value.find((n) => n.idx === idx) || null;
+  }
+  return null;
+}
+
+function pickEntityId(mx, my) {
+  if (!viewer) return null;
+  const p = viewer.scene.pick(new Cesium.Cartesian2(mx, my));
+  if (p && p.id) return p.id.id !== undefined ? p.id.id : p.id;
+  return null;
 }
 
 /* v10: 植被 / 路灯 3D Tiles LOD —— 替代一次性加载全部 1.6 万盏光锥的 tiles/lamp_cones.glb（10 MB）
@@ -1520,6 +1814,7 @@ function focusBridge(b, duration = 1.8) {
   if (!b || !b.center) return;
   activeBridge.value = b.key;
   activePreset.value = '';
+  if (activeNode.value && !activeNode.value.iconic) clearNode();
   const yaw = ((b.yawDeg || 0) * Math.PI) / 180;
   const ax = Math.cos(yaw); // 桥轴线方向（EN）
   const ay = Math.sin(yaw);
@@ -1627,6 +1922,12 @@ function onCanvasClick(e) {
     droneFocus();
     droneS.msg = '已聚焦无人机 · 点「起飞」或按空格起飞，再点「无人机视角」可切换为机上视角';
     droneSetUi();
+    return;
+  }
+  // v11: 先拾取数据库桥隧节点（点位 / 标签），命中则定位 + 高亮 + 信息卡
+  const nd = pickNodeAt(mx, my);
+  if (nd) {
+    selectNode(nd);
     return;
   }
   const b = pickBridge(mx, my);
@@ -2001,7 +2302,7 @@ void main() {
     dock: DOCK,
     ui: droneUi,
   };
-  window.__twinSearch = { run: runSearch, choose: chooseSearch, kw: searchKw, results: searchResults };
+  window.__twinSearch = { run: runSearch, choose: chooseSearch, kw: searchKw, results: searchResults, selectNode, clearNode, flyTunnel: toggleTunnelXray };
   window.__twinLamps = () => ({ count: lampCount.value, shown: lampShown, total: lampCollection ? lampCollection.length : 0 });
   window.__twinFx = () => ({
     effects: effectsOn.value, shadows: shadowsOn.value, basemap: basemapOn.value, basemapStyle: basemapStyle.value, layers: layerMask.value,
@@ -2009,11 +2310,12 @@ void main() {
     weather: { ...weatherUi }, planes: planesOn.value, planeCount: planeCount.value, pool: !!(poolWarm && poolWarm.show),
     veg: vegOn.value, ground: groundOn.value, lamps: lampsOn.value,
   });
-  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi };
+  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray };
   window.__twinLods = () => ({
     veg: vegTileset ? { show: vegTileset.show, tiles: vegTileset.statistics.numberOfTilesWithContentReady, total: vegTileset.statistics.numberOfTilesTotal, tris: vegTileset.statistics.numberOfTrianglesSelected } : null,
     lamps: lampTileset ? { show: lampTileset.show, tiles: lampTileset.statistics.numberOfTilesWithContentReady, total: lampTileset.statistics.numberOfTilesTotal, tris: lampTileset.statistics.numberOfTrianglesSelected } : null,
     ground: groundModel ? { show: groundModel.show } : null,
+    nodes: { model: !!nodeModel, entities: nodeDS ? nodeDS.entities.values.length : 0, show: nodesOn.value, overlay: !!nodeOverlay, xray: tunnelXray.value },
     vegCount: vegCount.value,
   });
 }
@@ -2123,35 +2425,60 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       discard;
     }
   }
-  // v10 自建底图风格：地表（地面层 cls 0.97 / 用地斑块 cls 0.965）按底图风格统一重新着色 + 500 m / 100 m 程序化网格
-  //   u_mapstyle: 0 = 白色风格（纸面白底）· 1 = 暗蓝科技风（深海军蓝底 + 发光青蓝网格）· 2 = 卫星影像（保持自然色）
+  // v11 自建底图风格：地表（闭合高程地面 g_* / 用地斑块 lu_*，cls 0.965–0.97）按 COLOR_0.g 的「地表种类」统一重着色，
+  // 不再绘制任何程序化网格（纯色面）：
+  //   kind: 1.0 陆地 · 0.95 绿地 · 0.90 农田 · 0.85 水面 · 0.80 河床 · 0.70 海 · 0.60 岸坡 · 0.50 山体 · 0.30 侧壁 · 0.15 底板
+  //   u_mapstyle: 0 = 暖白纸感 · 1 = 暗海蓝科技风 · 2 = 卫星影像（保持 GLB 原色）
   if (cls > 0.96 && cls < 0.98 && u_mapstyle < 1.5) {
-    vec3 sp = fsInput.attributes.positionMC;            // glTF 模型坐标: sp.x = 东, sp.z = -北
-    vec3 sd = max(material.diffuse, vec3(0.0));
-    float sl = dot(sd, vec3(0.299, 0.587, 0.114));
-    float sg = clamp((sd.g - max(sd.r, sd.b)) * 3.0, 0.0, 1.0);   // 绿地 / 公园程度
-    vec2 gu = sp.xz / 500.0;
-    vec2 gw = fwidth(gu);
-    vec2 gd = abs(fract(gu + 0.5) - 0.5) / max(gw, vec2(1e-5));
-    float g1 = (1.0 - clamp(min(gd.x, gd.y), 0.0, 1.0)) * clamp(1.0 - max(gw.x, gw.y) * 2.2, 0.0, 1.0);
-    vec2 hu = sp.xz / 100.0;
-    vec2 hw = fwidth(hu);
-    vec2 hd = abs(fract(hu + 0.5) - 0.5) / max(hw, vec2(1e-5));
-    float g2 = (1.0 - clamp(min(hd.x, hd.y), 0.0, 1.0)) * clamp(1.0 - max(hw.x, hw.y) * 2.2, 0.0, 1.0);
+    float kind = c0.g;
+    vec3 c;
     if (u_mapstyle < 0.5) {
-      // 白色风格：低饱和纸面白底，保留绿地淡绿与水体蓝，叠加浅灰蓝网格
-      vec3 paper = mix(vec3(0.895, 0.915, 0.945), vec3(0.988, 0.992, 0.996), smoothstep(0.25, 0.86, sl));
-      vec3 c = mix(sd, paper, 0.62);
-      c = mix(c, vec3(0.56, 0.64, 0.77), clamp(g1 * 0.34 + g2 * 0.10, 0.0, 1.0));
-      c *= mix(1.0, 0.070, u_night);
+      // 暖白风格：纸面浅暖灰陆地 / 柔绿 / 淡麦田 / 清透湖蓝水面 / 深一点的河床与海，边界侧壁为冷灰
+      vec3 land = vec3(0.925, 0.930, 0.938);
+      vec3 green = vec3(0.800, 0.880, 0.770);
+      vec3 farm = vec3(0.910, 0.905, 0.830);
+      vec3 waterc = vec3(0.560, 0.760, 0.900);
+      vec3 bed = vec3(0.380, 0.590, 0.740);
+      vec3 sea = vec3(0.300, 0.520, 0.700);
+      vec3 bank = vec3(0.760, 0.840, 0.870);
+      vec3 hill = vec3(0.690, 0.810, 0.640);
+      vec3 wall = vec3(0.660, 0.710, 0.780);
+      vec3 bottom = vec3(0.520, 0.580, 0.660);
+      if (kind > 0.975) c = land;
+      else if (kind > 0.925) c = green;
+      else if (kind > 0.875) c = farm;
+      else if (kind > 0.825) c = waterc;
+      else if (kind > 0.750) c = bed;
+      else if (kind > 0.650) c = sea;
+      else if (kind > 0.550) c = bank;
+      else if (kind > 0.400) c = hill;
+      else if (kind > 0.220) c = wall;
+      else c = bottom;
+      c *= mix(1.0, 0.16, u_night);
       material.diffuse = c;
     } else {
-      // 暗蓝科技风：深海军蓝底（亮度越高越亮），绿地转墨青，叠加发光青蓝主/次网格
-      vec3 navy = mix(vec3(0.022, 0.055, 0.100), vec3(0.080, 0.165, 0.285), smoothstep(0.18, 0.90, sl));
-      vec3 teal = vec3(0.028, 0.125, 0.140);
-      vec3 c = mix(navy, teal, sg * 0.78);
-      c += vec3(0.045, 0.190, 0.330) * clamp(g1 * 0.95 + g2 * 0.24, 0.0, 1.0);
-      c *= mix(1.0, 0.55, u_night);
+      // 暗海蓝科技风：深蓝陆地块 / 墨绿公园 / 深青农田 / 发亮的湖蓝与河床 / 更深的江海底，岸坡与侧壁用冷青蓝收边
+      vec3 land = vec3(0.045, 0.098, 0.170);
+      vec3 green = vec3(0.050, 0.190, 0.185);
+      vec3 farm = vec3(0.040, 0.125, 0.155);
+      vec3 waterc = vec3(0.055, 0.300, 0.470);
+      vec3 bed = vec3(0.030, 0.185, 0.330);
+      vec3 sea = vec3(0.022, 0.130, 0.260);
+      vec3 bank = vec3(0.085, 0.290, 0.390);
+      vec3 hill = vec3(0.060, 0.230, 0.195);
+      vec3 wall = vec3(0.030, 0.090, 0.165);
+      vec3 bottom = vec3(0.018, 0.050, 0.100);
+      if (kind > 0.975) c = land;
+      else if (kind > 0.925) c = green;
+      else if (kind > 0.875) c = farm;
+      else if (kind > 0.825) c = waterc;
+      else if (kind > 0.750) c = bed;
+      else if (kind > 0.650) c = sea;
+      else if (kind > 0.550) c = bank;
+      else if (kind > 0.400) c = hill;
+      else if (kind > 0.220) c = wall;
+      else c = bottom;
+      c *= mix(1.0, 0.62, u_night);
       material.diffuse = c;
     }
   }
@@ -2805,6 +3132,20 @@ async function loadDbBridges() {
   }
 }
 
+function findNodeForRec(rec) {
+  if (!rec) return null;
+  const list = sceneNodes.value || [];
+  if (!list.length) return null;
+  const idx = Number(rec._displayIdx);
+  const code = String(rec.code || '');
+  const name = String(rec.name || '');
+  return (
+    list.find((n) => (code && n.code && n.code === code) || (n.idx === idx && (!name || n.name === name))) ||
+    list.find((n) => name && n.name === name && Math.abs((n.lon || 0) - Number(rec.lon || 0)) < 0.001) ||
+    null
+  );
+}
+
 function runSearch(commit) {
   const kw = String(searchKw.value || '').trim();
   if (!kw) {
@@ -2842,7 +3183,11 @@ function runSearch(commit) {
       const lon = Number(r.lon);
       const lat = Number(r.lat);
       const coordTxt = Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) > 1 ? ` · ${lon.toFixed(4)}, ${lat.toFixed(4)}` : '';
-      out.push({ type: 'db', label: nm || `桥梁 #${r._displayIdx}`, sub: `数据库坐标 · #${r._displayIdx}${r.district ? ' · ' + r.district : ''}${coordTxt}`, rec: r });
+      const nd = findNodeForRec(r);
+      const sub = nd
+        ? `数据库${nd.is_tunnel ? '隧道' : '桥梁'}节点 · #${nd.idx} · ${nd.type}${nd.district ? ' · ' + nd.district : ''}${nd.road_name ? ' · ' + nd.road_name : ''}`
+        : `数据库坐标 · #${r._displayIdx}${r.district ? ' · ' + r.district : ''}${coordTxt}`;
+      out.push({ type: 'db', label: nm || `桥梁 #${r._displayIdx}`, sub, rec: r, node: nd });
       nDb += 1;
     }
   }
@@ -2875,17 +3220,26 @@ function chooseSearch(r) {
     activeBridge.value = '';
     flyTo(r.poi.eye, r.poi.tgt, 1.8);
   } else if (r.type === 'bridge3d') {
-    focusBridge(r.bridge);
+    // v11: 跨江大桥同时是数据库节点 → 走节点选中（聚焦 + 标签高亮 + 信息卡），否则仅聚焦
+    const nd = (sceneNodes.value || []).find((n) => n.iconic === r.bridge.key);
+    if (nd) selectNode(nd);
+    else focusBridge(r.bridge);
   } else if (r.type === 'db') {
     const rec = r.rec;
-    const lon = Number(rec.lon);
-    const lat = Number(rec.lat);
-    if (Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) > 1) {
-      const e = (lon - LON0) * KX;
-      const n = (lat - LAT0) * KY;
-      activePreset.value = '';
-      activeBridge.value = '';
-      flyTo([e - 240, n - 360, 225], [e, n, 8], 1.8);
+    const node = r.node || findNodeForRec(rec);
+    if (node) {
+      // v11: 命中数据库桥隧节点 → 定位 + 高亮独立模型 + 名称序号标注 + 信息卡（隧道自动进入透视）
+      selectNode(node);
+    } else {
+      const lon = Number(rec.lon);
+      const lat = Number(rec.lat);
+      if (Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) > 1) {
+        const e = (lon - LON0) * KX;
+        const n = (lat - LAT0) * KY;
+        activePreset.value = '';
+        activeBridge.value = '';
+        flyTo([e - 240, n - 360, 225], [e, n, 8], 1.8);
+      }
     }
   }
   // keep the chosen keyword in the box (like the map view search) but collapse the list
@@ -2898,6 +3252,7 @@ onMounted(() => {
   startStatsLoop();
   loadBridgeIndex();
   loadDbBridges();
+  loadSceneNodes();
   initLamps();
   initDrone();
   initWeather();
@@ -3206,6 +3561,7 @@ onBeforeUnmount(() => {
 .left-panel,
 .stats-card,
 .bridge-card,
+.node-card,
 .time-card,
 .legend-card {
   background: var(--card-bg);
@@ -3661,6 +4017,135 @@ onBeforeUnmount(() => {
   font-weight: 600;
   font-family: "JetBrains Mono", Consolas, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+/* v11: 数据库桥隧节点信息卡 */
+.node-card {
+  padding: 10px 14px 11px;
+  border-color: rgba(255, 138, 61, 0.45);
+  flex-shrink: 0;
+}
+.node-card .nc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.node-card .nc-idx {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1a1208;
+  background: linear-gradient(135deg, #ffd27a, #ff8a3d);
+  border-radius: 6px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+}
+.node-card .nc-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff3e2;
+  letter-spacing: 0.4px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-card .nc-close {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffe6c8;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.node-card .nc-close:hover {
+  background: rgba(255, 138, 61, 0.28);
+}
+.node-card .nc-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.node-card .nc-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  letter-spacing: 0.3px;
+}
+.node-card .nc-tag.bridge {
+  color: #ffd9b8;
+  background: rgba(255, 138, 61, 0.22);
+  border: 1px solid rgba(255, 138, 61, 0.45);
+}
+.node-card .nc-tag.tunnel {
+  color: #e2d4ff;
+  background: rgba(138, 91, 217, 0.26);
+  border: 1px solid rgba(160, 120, 240, 0.5);
+}
+.node-card .nc-tag.plain {
+  color: var(--dim);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.node-card .nc-tag.xray {
+  color: #0b1622;
+  background: #ffcf5a;
+  font-weight: 700;
+}
+.node-card .nc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 11.5px;
+  padding: 2px 0;
+}
+.node-card .nc-row span {
+  color: var(--dim);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.node-card .nc-row b {
+  color: #ffe8cc;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+.node-card .nc-row b.mono {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10.5px;
+  color: #f0cfa0;
+}
+.node-card .nc-btns {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 3px;
+}
+.node-card .nc-btn {
+  flex: 1;
+  font-size: 11px;
+  padding: 4px 0;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffe6c8;
+  cursor: pointer;
+}
+.node-card .nc-btn:hover {
+  border-color: rgba(255, 138, 61, 0.7);
+}
+.node-card .nc-btn.active {
+  background: rgba(255, 207, 90, 0.9);
+  border-color: rgba(255, 207, 90, 0.9);
+  color: #1a1208;
+  font-weight: 700;
 }
 
 /* 悬停提示 */

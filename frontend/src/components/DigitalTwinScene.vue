@@ -704,11 +704,11 @@ const KIND_LABEL = {
    ground/veg/lamps/vehicle=实体或独立模型图层 */
 const LEGEND = [
   { id: 'imagery', name: '底图 · 纯色瓦片 / 卫星', color: '#4e9b6c' },
-  { id: 1, name: '道路路面 · 桥面铺装 / 标线', color: '#c9ced6' },
+  { id: 1, name: '道路路面 · 桥面铺装 / 标线', color: '#c9ced6' },   // v13 仅地面道路；高架/桥墩在层 5
   { id: 2, name: '桥梁 · 跨江 / 节点桥', color: '#C63A2C' },
   { id: 3, name: '隧道 · 盾构 / 地道', color: '#8A5BD9' },
   { id: 4, name: '水系 / 驳岸', color: '#2C6D8C' },
-  { id: 5, name: '高架 / 立交', color: '#D3CDC1' },
+  { id: 5, name: '高架 / 立交 · 桥墩', color: '#D3CDC1' },
   { id: 6, name: '建筑', color: '#E5DCCB' },
   { id: 7, name: '玻璃高层', color: '#9DB9CD' },
   { id: 8, name: '斜拉索 / 钢构', color: '#F4C96A' },
@@ -2449,8 +2449,8 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     material.diffuse = material.diffuse / inv;
   }
   // 图层开关：COLOR_0.a 编码（v12）——
-  //   单层：a = 层号/100（0.01..0.08）；
-  //   双层「与」要求：a = (10*A + B)/100（如 0.15 = 层 1 道路路面 且 层 5 高架，用于高架桥面 / 高架侧板，任一关闭即隐藏）；
+  //   单层：a = 层号/100（0.01..0.08）；v13 全部材质均为单层（高架桥面 / 侧板 / 桥墩整体 = 层 5，高架独立开关）
+  //   兼容 v12 双层「与」码：a = (10*A + B)/100（如 0.15 = 层 A 且 层 B，现模型不再写出该编码）
   //   0 或 1 表示始终显示（地面 slab 为 0；光锥 cls 0.90 的 a 是透明度渐变，不参与 discard）。
   float lid = floor(c0.a * 100.0 + 0.5);
   if (!(cls > 0.895 && cls < 0.925)) {

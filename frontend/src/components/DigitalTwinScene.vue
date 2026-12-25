@@ -22,7 +22,7 @@
         <span class="title-tag">3D TILES 1.1</span>
       </div>
       <div class="title-sub">
-        OSM 真实地理坐标 + 卫星影像底图 · 四级 LOD · 69,908 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 1.7 万棵树 · 动态车流与空中航班 · 昼夜日照 / 云霞飞鸟 / 星空银河 · 10 类图层开关 / 天气奇观 / 月亮与速度调节 / 地月-太阳系-银河系宇宙尺度 · 夜景灯光 / 路灯 / 无人机巡航
+        OSM 真实地理坐标 + 自建纯色瓦片底图（暗蓝科技 / 白色 / 卫星影像）· 城市四级 LOD + 植被 / 路灯 LOD · 83,312 条道路 / 369 条隧道 / 7 座跨江大桥 · 5.2 万栋建筑 / 3.4 万株花草树木 · GIS 高程地面 · 动态车流与空中航班 · 昼夜日照 / 云霞飞鸟 / 星空银河 · 12 类图层开关 / 天气奇观 / 月亮与速度调节 / 地月-太阳系-银河系宇宙尺度 · 夜景灯光 / 路灯 / 无人机巡航
       </div>
     </div>
 
@@ -147,6 +147,38 @@
             <i></i>
           </button>
         </div>
+        <div class="toggle-row veg-row">
+          <div class="toggle-text">
+            <span class="toggle-name">花草树木 LOD</span>
+            <span class="toggle-sub">{{ vegOn ? vegCount.toLocaleString('en-US') + ' 株 · 三级 LOD 按视距实例化加载' : '已隐藏' }}</span>
+          </div>
+          <button
+            class="switch"
+            :class="{ on: vegOn }"
+            role="switch"
+            :aria-checked="vegOn"
+            aria-label="显示或隐藏花草树木"
+            @click="setVeg(!vegOn)"
+          >
+            <i></i>
+          </button>
+        </div>
+        <div class="toggle-row ground-row">
+          <div class="toggle-text">
+            <span class="toggle-name">GIS 高程地面</span>
+            <span class="toggle-sub">{{ groundOn ? '河床 −1.6 m · 陆地 1.05–2.0 m · 道路 2.08 m' : '已隐藏' }}</span>
+          </div>
+          <button
+            class="switch"
+            :class="{ on: groundOn }"
+            role="switch"
+            :aria-checked="groundOn"
+            aria-label="显示或隐藏地面层"
+            @click="setGround(!groundOn)"
+          >
+            <i></i>
+          </button>
+        </div>
         <div class="toggle-row plane-row">
           <div class="toggle-text">
             <span class="toggle-name">空中飞机</span>
@@ -171,7 +203,7 @@
           :key="it.id"
           class="legend-item"
           :class="[{ off: !layerOn(it) }, it.id === 'imagery' ? 'sw-sat' : '', it.id === 1 ? 'sw-road' : '']"
-          :title="it.id === 'imagery' ? '开关卫星影像底图' : '点击显示 / 隐藏该图层'"
+          :title="it.id === 'imagery' ? '开关底图图层（纯色瓦片 / 卫星影像）' : '点击显示 / 隐藏该图层'"
           @click="toggleLayer(it)"
         >
           <em :style="it.id === 'imagery' || it.id === 1 ? {} : { background: it.color }"></em>{{ it.name }}
@@ -256,12 +288,22 @@
         </div>
         <div class="toggle-row slim">
           <div class="toggle-text">
-            <span class="toggle-name">卫星底图瓦片</span>
-            <span class="toggle-sub">{{ basemapOn ? 'Esri 卫星影像底图' : '已关闭 · 仅三维模型' }}</span>
+            <span class="toggle-name">底图瓦片</span>
+            <span class="toggle-sub">{{ basemapOn ? basemapLabel : '已关闭 · 仅三维模型' }}</span>
           </div>
-          <button class="switch" :class="{ on: basemapOn }" role="switch" :aria-checked="basemapOn" aria-label="开关卫星底图瓦片" @click="setBasemap(!basemapOn)">
+          <button class="switch" :class="{ on: basemapOn }" role="switch" :aria-checked="basemapOn" aria-label="开关底图瓦片" @click="setBasemap(!basemapOn)">
             <i></i>
           </button>
+        </div>
+        <div class="chip-row basemap-row">
+          <button
+            v-for="b in BASEMAPS"
+            :key="b.id"
+            class="mini-chip bm-chip"
+            :class="{ active: basemapStyle === b.id }"
+            :title="b.sub"
+            @click="setBasemapStyle(b.id)"
+          >{{ b.name }}</button>
         </div>
         <div class="toggle-row slim">
           <div class="toggle-text">
@@ -451,12 +493,125 @@ const TILESET_URL = `${BASE}tiles/tileset.json`;
 const BRIDGE_INDEX_URL = `${BASE}tiles/scene_bridges.json`;
 const LAMPS_URL = `${BASE}tiles/lamps.json`;
 const LANDMARK_GLB = `${BASE}tiles/landmarks.glb`;
-const LAMP_CONES_GLB = `${BASE}tiles/lamp_cones.glb`;
+const VEG_TILESET_URL = `${BASE}tiles/veg/tileset.json`;
+const LAMP_TILESET_URL = `${BASE}tiles/lamps/tileset.json`;
+const VEG_STATS_URL = `${BASE}tiles/veg_stats.json`;
+const GROUND_GLB = `${BASE}tiles/ground.glb`;
 const SKY3D_DIR = `${BASE}tiles/sky3d/`;
 const DRONE_GLB = `${BASE}tiles/vehicles/drone.glb`;
 const PLANE_GLB = `${BASE}tiles/vehicles/plane.glb`;
 // 卫星影像底图（Esri World Imagery，OpenStreetMap 生态常用的高分影像瓦片源）
 const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
+/* ---------------- v10 自建纯色瓦片底图（默认底图）：暗蓝科技风 / 白色风格 ----------------
+   在浏览器里按瓦片实时绘制 256×256 的纯色瓦片：底色 + 中心柔光 + 8×8 细网格 + 主网格十字定位点 + 四角刻度角标，
+   不请求任何外网瓦片服务、离线可用；卫星影像只是可切换的第三套底图。 */
+const BASEMAPS = [
+  { id: 'tech', name: '暗蓝科技', sub: '自建纯色瓦片 · 暗蓝科技风' },
+  { id: 'light', name: '白色', sub: '自建纯色瓦片 · 白色风格' },
+  { id: 'sat', name: '卫星影像', sub: 'Esri World Imagery 卫星影像' },
+];
+const SOLID_STYLE = {
+  tech: { base: '#07182c', glow: 'rgba(28,104,182,0.40)', edge: 'rgba(92,188,255,0.22)', minor: 'rgba(70,150,255,0.075)', major: 'rgba(86,178,255,0.14)', mark: 'rgba(132,218,255,0.44)', corner: 'rgba(120,212,255,0.42)' },
+  light: { base: '#f2f4f8', glow: 'rgba(255,255,255,0.90)', edge: 'rgba(118,148,188,0.22)', minor: 'rgba(118,144,180,0.085)', major: 'rgba(108,138,176,0.15)', mark: 'rgba(108,140,186,0.44)', corner: 'rgba(98,134,182,0.46)' },
+};
+/* 底图调色（ImageryLayer 亮度/对比/饱和/伽马/色相）：自建纯色瓦片按日/夜分别给定 */
+const SOLID_LOOK = {
+  tech: { day: { brightness: 1.0, contrast: 1.06, saturation: 1.0, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.62, contrast: 1.06, saturation: 0.92, gamma: 1.02, hue: 0.0 } },
+  light: { day: { brightness: 1.0, contrast: 1.0, saturation: 0.95, gamma: 1.0, hue: 0.0 }, night: { brightness: 0.21, contrast: 1.05, saturation: 0.45, gamma: 1.12, hue: 0.55 } },
+};
+function drawSolidTile(styleId, canvas) {
+  const s = SOLID_STYLE[styleId] || SOLID_STYLE.tech;
+  const W = 256;
+  const c = canvas.getContext('2d');
+  c.fillStyle = s.base;
+  c.fillRect(0, 0, W, W);
+  const g = c.createRadialGradient(W * 0.5, W * 0.5, 6, W * 0.5, W * 0.5, W * 0.74);
+  g.addColorStop(0, s.glow);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, W);
+  c.lineWidth = 1;
+  c.strokeStyle = s.minor;
+  c.beginPath();
+  for (let i = 1; i < 8; i += 1) {
+    const p = i * 32 + 0.5;
+    c.moveTo(p, 0);
+    c.lineTo(p, W);
+    c.moveTo(0, p);
+    c.lineTo(W, p);
+  }
+  c.stroke();
+  c.strokeStyle = s.major;
+  c.beginPath();
+  c.moveTo(128.5, 0);
+  c.lineTo(128.5, W);
+  c.moveTo(0, 128.5);
+  c.lineTo(W, 128.5);
+  c.stroke();
+  // 主网格交点十字定位点（瓦片中心 + 四边中点，相邻瓦片拼接后连续）
+  c.strokeStyle = s.mark;
+  c.beginPath();
+  for (const [mx, my] of [[128.5, 128.5], [128.5, 0.5], [128.5, 255.5], [0.5, 128.5], [255.5, 128.5]]) {
+    c.moveTo(mx - 6, my);
+    c.lineTo(mx + 6, my);
+    c.moveTo(mx, my - 6);
+    c.lineTo(mx, my + 6);
+  }
+  c.stroke();
+  // 四角科技风刻度角标
+  c.strokeStyle = s.corner;
+  c.lineWidth = 1.5;
+  c.beginPath();
+  const L = 16;
+  c.moveTo(8.5, 8.5 + L);
+  c.lineTo(8.5, 8.5);
+  c.lineTo(8.5 + L, 8.5);
+  c.moveTo(W - 8.5 - L, 8.5);
+  c.lineTo(W - 8.5, 8.5);
+  c.lineTo(W - 8.5, 8.5 + L);
+  c.moveTo(W - 8.5, W - 8.5 - L);
+  c.lineTo(W - 8.5, W - 8.5);
+  c.lineTo(W - 8.5 - L, W - 8.5);
+  c.moveTo(8.5 + L, W - 8.5);
+  c.lineTo(8.5, W - 8.5);
+  c.lineTo(8.5, W - 8.5 - L);
+  c.stroke();
+  c.lineWidth = 1;
+  c.strokeStyle = s.edge;
+  c.strokeRect(0.5, 0.5, W - 1, W - 1);
+}
+/* 自定义 ImageryProvider：请求哪块瓦片就现画哪块（同步、无网络），Cesium 按瓦片自行缓存 */
+class SolidTileProvider {
+  constructor(styleId) {
+    this.styleId = styleId;
+    this.tileWidth = 256;
+    this.tileHeight = 256;
+    this.minimumLevel = 0;
+    this.maximumLevel = 18;
+    this.tilingScheme = new Cesium.WebMercatorTilingScheme();
+    this.rectangle = this.tilingScheme.rectangle;
+    this.tileDiscardPolicy = undefined;
+    this.errorEvent = new Cesium.Event();
+    this.credit = new Cesium.Credit('纯色瓦片底图 · 自建');
+    this.hasAlpha = false;
+    this.ready = true;
+    this.readyPromise = Promise.resolve(true);
+  }
+  getTileCredits() {
+    return undefined;
+  }
+  pickFeatures() {
+    return undefined;
+  }
+  requestImage() {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 256;
+    drawSolidTile(this.styleId, cv);
+    return Promise.resolve(cv);
+  }
+}
 // 桥上车辆模型（scripts/make_vehicles.py 生成，单位为米；导出时已把车头旋转到 glTF +Z，匹配 Cesium 的 Z 向前约定）
 const VEHICLE_TYPES = [
   { file: 'car.glb', weight: 28, vmin: 14, vmax: 21 },
@@ -521,8 +676,8 @@ const KIND_LABEL = {
 
 /* 图例 = 可点击图层开关：imagery=底图, 1..8=瓦片材质类别（COLOR_0.a 编码，着色器 discard）, vehicle=桥上车辆实体 */
 const LEGEND = [
-  { id: 'imagery', name: '卫星影像底图', color: '#4e9b6c' },
-  { id: 1, name: '沥青道路 / 标线', color: '#c9ced6' },
+  { id: 'imagery', name: '底图 · 纯色瓦片 / 卫星', color: '#4e9b6c' },
+  { id: 1, name: '沥青道路 / 标线 / 路口', color: '#c9ced6' },
   { id: 2, name: '跨江大桥', color: '#C63A2C' },
   { id: 3, name: '隧道', color: '#8A5BD9' },
   { id: 4, name: '水系 / 驳岸', color: '#2C6D8C' },
@@ -530,6 +685,9 @@ const LEGEND = [
   { id: 6, name: '建筑', color: '#E5DCCB' },
   { id: 7, name: '玻璃高层', color: '#9DB9CD' },
   { id: 8, name: '斜拉索 / 钢构', color: '#F4C96A' },
+  { id: 'ground', name: '地面 · 河床 / 绿地', color: '#8FA3AE' },
+  { id: 'veg', name: '花草树木 LOD', color: '#5FAE58' },
+  { id: 'lamps', name: '路灯 · 光锥 LOD', color: '#FFD27A' },
   { id: 'vehicle', name: '桥上车辆', color: '#F2AE3C' },
 ];
 const MOON_TINTS = [
@@ -564,6 +722,10 @@ const sunCycle = ref(true);
 const cycleSpeed = ref(0.07);
 const shadowsOn = ref(true);
 const basemapOn = ref(true);
+const basemapStyle = ref('tech');
+const vegOn = ref(true);
+const groundOn = ref(true);
+const vegCount = ref(0);
 const effectsOn = ref(true);
 const layerMask = ref(0x1ff);
 const planesOn = ref(true);
@@ -572,6 +734,10 @@ const moonUi = reactive({ strength: 1.0, tint: 'cool', el: '–', az: '–' });
 const weatherUi = reactive({ weather: 'clear', weatherName: '晴朗', event: 'none', eventName: '无' });
 const cosmosUi = reactive({ active: false, level: '地月系', dist: '', era: '', daysPerSec: 0.4, preset: 'moon' });
 const speedLabel = computed(() => (cycleSpeed.value / 0.07).toFixed(1) + '×');
+const basemapLabel = computed(() => {
+  const b = BASEMAPS.find((x) => x.id === basemapStyle.value);
+  return b ? b.sub : '自建纯色瓦片';
+});
 const spaceUi = reactive({ inSpace: false });
 const timeUi = reactive({ hour: 14.4, label: '14:24', sunEl: '40', sunAz: '232' });
 const skyUi = reactive({ sunX: 50, sunY: 20, golden: 0 });
@@ -615,7 +781,10 @@ let effectsSaved = null;
 let poolWarm = null;
 let poolLandmarks = [];
 let landmarkModel = null;
-let lampConesModel = null;
+let lampTileset = null;
+let vegTileset = null;
+let groundModel = null;
+let earthLayer = null;
 let planeDS = null;
 let flights = [];
 
@@ -666,14 +835,8 @@ function applyTheme() {
       gradeStage.uniforms.u_gain = new Cesium.Cartesian3(g.gain[0], g.gain[1], g.gain[2]);
     }
   }
-  // 卫星影像底图调色（ImageryLayer 独立于模型光照）
-  if (imageryLayer && cfg.imagery) {
-    imageryLayer.brightness = cfg.imagery.brightness;
-    imageryLayer.contrast = cfg.imagery.contrast;
-    imageryLayer.saturation = cfg.imagery.saturation;
-    imageryLayer.gamma = cfg.imagery.gamma;
-    imageryLayer.hue = cfg.imagery.hue;
-  }
+  // 底图调色（ImageryLayer 独立于模型光照）：卫星影像走 THEME_CFG，自建纯色瓦片走 SOLID_LOOK
+  applyImageryLook(t, !eff);
   if (scene.globe) {
     scene.globe.baseColor = Cesium.Color.fromCssColorString(eff && t === 'night' ? '#030b18' : '#0d2233');
   }
@@ -686,10 +849,29 @@ function applyTheme() {
   if (nightShader) {
     nightShader.setUniform('u_night', eff && t === 'night' ? 1.0 : 0.0);
     nightShader.setUniform('u_fx', eff ? 1.0 : 0.0);
+    nightShader.setUniform('u_mapstyle', basemapStyle.value === 'tech' ? 1.0 : basemapStyle.value === 'light' ? 0.0 : 2.0);
     pushLayerMask();
     applyMoonGlow();
   }
   updateLampVisibility();
+}
+
+function applyImageryLook(t, neutral) {
+  if (!imageryLayer) return;
+  let adj;
+  if (neutral) {
+    adj = { brightness: 1, contrast: 1, saturation: 1, gamma: 1, hue: 0 };
+  } else if (basemapStyle.value === 'sat') {
+    adj = THEME_CFG[t].imagery;
+  } else {
+    const st = SOLID_LOOK[basemapStyle.value] || SOLID_LOOK.tech;
+    adj = st[t] || st.day;
+  }
+  imageryLayer.brightness = adj.brightness;
+  imageryLayer.contrast = adj.contrast;
+  imageryLayer.saturation = adj.saturation;
+  imageryLayer.gamma = adj.gamma;
+  imageryLayer.hue = adj.hue;
 }
 
 function flyTo(eye, tgt, duration = 1.6) {
@@ -798,15 +980,30 @@ const skyFxStyle = computed(() => {
 
 function handleSpace(sp) {
   spaceUi.inSpace = !!sp;
-  // 太空视角下地球始终以自然卫星色呈现（不受本地夜间压暗影响），返回地面后恢复主题调色
-  if (!imageryLayer) return;
-  if (spaceUi.inSpace && effectsOn.value) {
-    imageryLayer.brightness = 1.03;
-    imageryLayer.contrast = 1.05;
-    imageryLayer.saturation = 1.06;
-    imageryLayer.gamma = 1.0;
-    imageryLayer.hue = 0.0;
+  if (!viewer) return;
+  // 太空视角下地球始终以自然卫星色呈现：在底图之上临时叠加 Esri 卫星影像层（返回地面后移除）；
+  // 地面视角用自建纯色瓦片底图（暗蓝科技 / 白色），不受太空态影响
+  if (spaceUi.inSpace) {
+    if (!earthLayer) {
+      const p = new Cesium.UrlTemplateImageryProvider({
+        url: IMAGERY_URL,
+        maximumLevel: 19,
+        credit: new Cesium.Credit('Esri, Maxar, Earthstar Geographics'),
+      });
+      p.errorEvent.addEventListener((err) => console.warn('[digital-twin] space imagery tile failed', err && err.message ? err.message : err));
+      earthLayer = viewer.imageryLayers.addImageryProvider(p);
+    }
+    earthLayer.show = true;
+    earthLayer.brightness = 1.03;
+    earthLayer.contrast = 1.05;
+    earthLayer.saturation = 1.06;
+    earthLayer.gamma = 1.0;
+    earthLayer.hue = 0.0;
   } else {
+    if (earthLayer) {
+      viewer.imageryLayers.remove(earthLayer, true);
+      earthLayer = null;
+    }
     applyTheme();
   }
 }
@@ -830,6 +1027,9 @@ function onHourInput(e) {
 function layerOn(it) {
   if (it.id === 'imagery') return basemapOn.value;
   if (it.id === 'vehicle') return vehiclesOn.value;
+  if (it.id === 'veg') return vegOn.value;
+  if (it.id === 'lamps') return lampsOn.value;
+  if (it.id === 'ground') return groundOn.value;
   return !!(layerMask.value & (1 << (it.id - 1)));
 }
 function pushLayerMask() {
@@ -844,12 +1044,59 @@ function toggleLayer(it) {
     setVehicles(!vehiclesOn.value);
     return;
   }
+  if (it.id === 'veg') {
+    setVeg(!vegOn.value);
+    return;
+  }
+  if (it.id === 'lamps') {
+    setLamps(!lampsOn.value);
+    return;
+  }
+  if (it.id === 'ground') {
+    setGround(!groundOn.value);
+    return;
+  }
   layerMask.value ^= 1 << (it.id - 1);
   pushLayerMask();
 }
 function setBasemap(on) {
   basemapOn.value = !!on;
   if (imageryLayer) imageryLayer.show = basemapOn.value;
+}
+/* v10: 底图三套 —— 自建纯色瓦片（暗蓝科技 / 白色）+ 卫星影像；切换时只重建 ImageryLayer */
+function buildBasemapLayer(id) {
+  if (id === 'sat') {
+    const p = new Cesium.UrlTemplateImageryProvider({
+      url: IMAGERY_URL,
+      maximumLevel: 19,
+      credit: new Cesium.Credit('Esri, Maxar, Earthstar Geographics'),
+    });
+    p.errorEvent.addEventListener((err) => {
+      console.warn('[digital-twin] imagery tile failed', err && err.message ? err.message : err);
+    });
+    return viewer.imageryLayers.addImageryProvider(p);
+  }
+  return viewer.imageryLayers.addImageryProvider(new SolidTileProvider(id));
+}
+function setBasemapStyle(id) {
+  if (!viewer || destroyed || !BASEMAPS.some((b) => b.id === id)) return;
+  if (id === basemapStyle.value && imageryLayer) return;
+  const old = imageryLayer;
+  basemapStyle.value = id;
+  imageryLayer = buildBasemapLayer(id);
+  imageryLayer.show = basemapOn.value;
+  if (old) viewer.imageryLayers.remove(old, true);
+  if (earthLayer) viewer.imageryLayers.raiseToTop(earthLayer);
+  applyTheme();
+  window.__twinBasemap = { style: basemapStyle.value, layer: imageryLayer };
+}
+function setVeg(on) {
+  vegOn.value = !!on;
+  if (vegTileset) vegTileset.show = vegOn.value;
+}
+function setGround(on) {
+  groundOn.value = !!on;
+  if (groundModel) groundModel.show = groundOn.value;
 }
 function setShadows(on) {
   shadowsOn.value = !!on;
@@ -1165,7 +1412,7 @@ function updatePoolVisibility() {
   for (let i = 0; i < poolLandmarks.length; i += 1) {
     if (poolLandmarks[i]) poolLandmarks[i].show = on;
   }
-  if (lampConesModel) lampConesModel.show = on;
+  if (lampTileset) lampTileset.show = on;
 }
 
 /* v7 真三维模型：三件套（Blender 玻璃贴图 PBR）+ 路灯光锥。
@@ -1191,15 +1438,68 @@ function initExtraModels() {
       applyRoot(m, -Cesium.Math.PI_OVER_TWO);
     })
     .catch((err) => console.warn('[digital-twin] landmarks load failed', err && err.message));
-  Cesium.Model.fromGltfAsync({ url: LAMP_CONES_GLB, customShader: nightShader })
+  // v10: GIS 高程地面层 ground.glb（河床 −1.6 < 水面 0.35 < 陆地 1.05–2.00 < 道路 2.08），只接收阴影不投射
+  const groundShadows = Cesium.ShadowMode.RECEIVE_ONLY ?? Cesium.ShadowMode.ENABLED;
+  Cesium.Model.fromGltfAsync({ url: GROUND_GLB, customShader: nightShader, shadows: groundShadows })
     .then((m) => {
       if (destroyed) { m.destroy(); return; }
-      lampConesModel = m;
-      m.show = false;
+      groundModel = m;
+      m.show = groundOn.value;
       viewer.scene.primitives.add(m);
-      applyRoot(m, -Cesium.Math.PI_OVER_TWO, updateLampVisibility);
+      applyRoot(m, -Cesium.Math.PI_OVER_TWO);
     })
-    .catch((err) => console.warn('[digital-twin] lamp cones load failed', err && err.message));
+    .catch((err) => console.warn('[digital-twin] ground layer load failed', err && err.message));
+}
+
+/* v10: 植被 / 路灯 3D Tiles LOD —— 替代一次性加载全部 1.6 万盏光锥的 tiles/lamp_cones.glb（10 MB）
+   植被：L1 36 km 远景 low-poly → L2 9 km 中景 → L3 2.25 km 近景扫描级，GLB 内用 EXT_mesh_gpu_instancing 实例化
+   路灯：L1 12 km 4 段锥（8 tri）→ L2 3 km 6 段锥（24 tri），同样按视锥/视距只加载看得到的瓦片 */
+function initEcoLods() {
+  if (!viewer || destroyed) return;
+  Cesium.Cesium3DTileset.fromUrl(VEG_TILESET_URL, {
+    customShader: nightShader,
+    shadows: Cesium.ShadowMode.ENABLED,
+    maximumScreenSpaceError: 14,
+    maximumMemoryUsage: 384,
+    cullWithChildrenBounds: true,
+    skipLevelOfDetail: false,
+    dynamicScreenSpaceError: false,
+    preloadWhenHidden: false,
+  })
+    .then((ts) => {
+      if (destroyed) { ts.destroy(); return; }
+      vegTileset = ts;
+      window.__twinVeg = ts;
+      viewer.scene.primitives.add(ts);
+      ts.show = vegOn.value;
+      ts.tileFailed.addEventListener((e) => console.warn('[digital-twin] veg tile failed', e.url, e.message));
+    })
+    .catch((err) => console.warn('[digital-twin] veg tileset load failed', err && err.message));
+  Cesium.Cesium3DTileset.fromUrl(LAMP_TILESET_URL, {
+    customShader: nightShader,
+    shadows: Cesium.ShadowMode.DISABLED,
+    maximumScreenSpaceError: 10,
+    maximumMemoryUsage: 128,
+    skipLevelOfDetail: false,
+    dynamicScreenSpaceError: false,
+    preloadWhenHidden: false,
+  })
+    .then((ts) => {
+      if (destroyed) { ts.destroy(); return; }
+      lampTileset = ts;
+      window.__twinLampTs = ts;
+      ts.show = false;
+      viewer.scene.primitives.add(ts);
+      ts.tileFailed.addEventListener((e) => console.warn('[digital-twin] lamp tile failed', e.url, e.message));
+      updatePoolVisibility();
+    })
+    .catch((err) => console.warn('[digital-twin] lamp tileset load failed', err && err.message));
+  fetch(VEG_STATS_URL)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (d && d.counts) vegCount.value = Object.keys(d.counts).reduce((a, k) => a + d.counts[k], 0);
+    })
+    .catch(() => {});
 }
 
 /* ---------------- 桥梁聚焦 ---------------- */
@@ -1552,23 +1852,16 @@ function initViewer() {
   const scene = viewer.scene;
   const camera = viewer.camera;
   scene.backgroundColor = Cesium.Color.TRANSPARENT;
-  // 打开椭球地面并叠加卫星影像（Esri World Imagery）：长江口 / 黄浦江 / 苏州河 / 湖泊 / 街区 / 真实道路
-  // 全部来自真实遥感影像，OSM 水系多边形、带标线沥青道路、建筑、树木、桥梁与地标再作为三维图层叠在上面
+  // 打开椭球地面：v10 默认底图为自建纯色瓦片（暗蓝科技风 / 白色风格，离线实时绘制），
+  // OSM 水系、带标线沥青道路、建筑、花草树木、桥梁、隧道与地标作为三维图层叠在上面；卫星影像可随时切换
   scene.globe.show = true;
   scene.globe.showGroundAtmosphere = false;
   scene.globe.enableLighting = false;
   scene.globe.depthTestAgainstTerrain = false;
   scene.globe.baseColor = Cesium.Color.fromCssColorString('#0d2233');
-  const imageryProvider = new Cesium.UrlTemplateImageryProvider({
-    url: IMAGERY_URL,
-    maximumLevel: 19,
-    credit: new Cesium.Credit('Esri, Maxar, Earthstar Geographics'),
-  });
-  imageryProvider.errorEvent.addEventListener((err) => {
-    console.warn('[digital-twin] imagery tile failed', err && err.message ? err.message : err);
-  });
-  imageryLayer = viewer.imageryLayers.addImageryProvider(imageryProvider);
+  imageryLayer = buildBasemapLayer(basemapStyle.value);
   imageryLayer.alpha = 1.0;
+  window.__twinBasemap = { style: basemapStyle.value, layer: imageryLayer };
   if (scene.moon) scene.moon.show = false;
   // 真实天空大气 + 星空/云/鸟/太阳由 twinAtmosphere 接管；相机可一路拉远到太空看 3D 地球
   scene.screenSpaceCameraController.minimumZoomDistance = 12;
@@ -1711,11 +2004,18 @@ void main() {
   window.__twinSearch = { run: runSearch, choose: chooseSearch, kw: searchKw, results: searchResults };
   window.__twinLamps = () => ({ count: lampCount.value, shown: lampShown, total: lampCollection ? lampCollection.length : 0 });
   window.__twinFx = () => ({
-    effects: effectsOn.value, shadows: shadowsOn.value, basemap: basemapOn.value, layers: layerMask.value,
+    effects: effectsOn.value, shadows: shadowsOn.value, basemap: basemapOn.value, basemapStyle: basemapStyle.value, layers: layerMask.value,
     speed: cycleSpeed.value, moon: { strength: moonUi.strength, tint: moonUi.tint, el: moonUi.el, az: moonUi.az },
     weather: { ...weatherUi }, planes: planesOn.value, planeCount: planeCount.value, pool: !!(poolWarm && poolWarm.show),
+    veg: vegOn.value, ground: groundOn.value, lamps: lampsOn.value,
   });
-  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi };
+  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi };
+  window.__twinLods = () => ({
+    veg: vegTileset ? { show: vegTileset.show, tiles: vegTileset.statistics.numberOfTilesWithContentReady, total: vegTileset.statistics.numberOfTilesTotal, tris: vegTileset.statistics.numberOfTrianglesSelected } : null,
+    lamps: lampTileset ? { show: lampTileset.show, tiles: lampTileset.statistics.numberOfTilesWithContentReady, total: lampTileset.statistics.numberOfTilesTotal, tris: lampTileset.statistics.numberOfTrianglesSelected } : null,
+    ground: groundModel ? { show: groundModel.show } : null,
+    vegCount: vegCount.value,
+  });
 }
 
 function loadTileset() {
@@ -1735,6 +2035,7 @@ function loadTileset() {
         return;
       }
       tileset = ts;
+      window.__twinTileset = ts;
       viewer.scene.primitives.add(tileset);
       applyTheme();
       initExtraModels();
@@ -1813,11 +2114,45 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     material.diffuse = material.diffuse / inv;
   }
   // 图层开关：COLOR_0.a = 图层号 / 100（0 = 始终显示）。
-  // 光锥 (cls 0.90) 的 a 是透明度渐变，不参与图层 discard；三件套 (cls 0.95, a=0.07=层7) 参与。
+  // 光锥 (cls 0.90) 的 a 是透明度渐变，不参与图层 discard；其余模型（旧编码 cls<0.90 的道路/桥梁/隧道/水系/
+  // 高架/建筑，以及新管线 cls>=0.925 的三件套 / 地标 / 地面）都按层号位掩码 discard。地面层与用地斑块
+  // 的 a=1.0（lid=100）不在 1.5..8.5 内，由独立的 ground 开关控制。
   float lid = floor(c0.a * 100.0 + 0.5);
-  if (lid >= 1.5 && lid <= 8.5 && cls >= 0.925) {
+  if (lid >= 1.5 && lid <= 8.5 && !(cls > 0.895 && cls < 0.925)) {
     if (mod(floor(u_layers / pow(2.0, lid - 1.0)), 2.0) < 0.5) {
       discard;
+    }
+  }
+  // v10 自建底图风格：地表（地面层 cls 0.97 / 用地斑块 cls 0.965）按底图风格统一重新着色 + 500 m / 100 m 程序化网格
+  //   u_mapstyle: 0 = 白色风格（纸面白底）· 1 = 暗蓝科技风（深海军蓝底 + 发光青蓝网格）· 2 = 卫星影像（保持自然色）
+  if (cls > 0.96 && cls < 0.98 && u_mapstyle < 1.5) {
+    vec3 sp = fsInput.attributes.positionMC;            // glTF 模型坐标: sp.x = 东, sp.z = -北
+    vec3 sd = max(material.diffuse, vec3(0.0));
+    float sl = dot(sd, vec3(0.299, 0.587, 0.114));
+    float sg = clamp((sd.g - max(sd.r, sd.b)) * 3.0, 0.0, 1.0);   // 绿地 / 公园程度
+    vec2 gu = sp.xz / 500.0;
+    vec2 gw = fwidth(gu);
+    vec2 gd = abs(fract(gu + 0.5) - 0.5) / max(gw, vec2(1e-5));
+    float g1 = (1.0 - clamp(min(gd.x, gd.y), 0.0, 1.0)) * clamp(1.0 - max(gw.x, gw.y) * 2.2, 0.0, 1.0);
+    vec2 hu = sp.xz / 100.0;
+    vec2 hw = fwidth(hu);
+    vec2 hd = abs(fract(hu + 0.5) - 0.5) / max(hw, vec2(1e-5));
+    float g2 = (1.0 - clamp(min(hd.x, hd.y), 0.0, 1.0)) * clamp(1.0 - max(hw.x, hw.y) * 2.2, 0.0, 1.0);
+    if (u_mapstyle < 0.5) {
+      // 白色风格：低饱和纸面白底，保留绿地淡绿与水体蓝，叠加浅灰蓝网格
+      vec3 paper = mix(vec3(0.895, 0.915, 0.945), vec3(0.988, 0.992, 0.996), smoothstep(0.25, 0.86, sl));
+      vec3 c = mix(sd, paper, 0.62);
+      c = mix(c, vec3(0.56, 0.64, 0.77), clamp(g1 * 0.34 + g2 * 0.10, 0.0, 1.0));
+      c *= mix(1.0, 0.070, u_night);
+      material.diffuse = c;
+    } else {
+      // 暗蓝科技风：深海军蓝底（亮度越高越亮），绿地转墨青，叠加发光青蓝主/次网格
+      vec3 navy = mix(vec3(0.022, 0.055, 0.100), vec3(0.080, 0.165, 0.285), smoothstep(0.18, 0.90, sl));
+      vec3 teal = vec3(0.028, 0.125, 0.140);
+      vec3 c = mix(navy, teal, sg * 0.78);
+      c += vec3(0.045, 0.190, 0.330) * clamp(g1 * 0.95 + g2 * 0.24, 0.0, 1.0);
+      c *= mix(1.0, 0.55, u_night);
+      material.diffuse = c;
     }
   }
   if (u_fx < 0.5) {
@@ -1965,6 +2300,7 @@ function buildNightShader() {
       u_time: { type: Cesium.UniformType.FLOAT, value: 0.0 },
       u_fx: { type: Cesium.UniformType.FLOAT, value: 1.0 },
       u_layers: { type: Cesium.UniformType.FLOAT, value: 511.0 },
+      u_mapstyle: { type: Cesium.UniformType.FLOAT, value: 1.0 },
       u_moon: { type: Cesium.UniformType.VEC3, value: new Cesium.Cartesian3(0.03, 0.033, 0.04) },
     },
     fragmentShaderText: NIGHT_FS,
@@ -2567,6 +2903,7 @@ onMounted(() => {
   initWeather();
   initCosmos();
   initPlanes();
+  initEcoLods();
   loadTileset();
   if (rootEl.value) rootEl.value.addEventListener('wheel', onCesiumWheel, { passive: true });
   window.addEventListener('keydown', onKeyDown);
@@ -2639,9 +2976,17 @@ onBeforeUnmount(() => {
         viewer.scene.primitives.remove(landmarkModel);
         landmarkModel = null;
       }
-      if (lampConesModel) {
-        viewer.scene.primitives.remove(lampConesModel);
-        lampConesModel = null;
+      if (lampTileset) {
+        viewer.scene.primitives.remove(lampTileset);
+        lampTileset = null;
+      }
+      if (vegTileset) {
+        viewer.scene.primitives.remove(vegTileset);
+        vegTileset = null;
+      }
+      if (groundModel) {
+        viewer.scene.primitives.remove(groundModel);
+        groundModel = null;
       }
       viewer.destroy();
     } catch (e) {
@@ -4013,6 +4358,12 @@ onBeforeUnmount(() => {
   gap: 4px;
   flex-wrap: wrap;
   margin: 2px 0 4px;
+}
+.basemap-row {
+  margin: 6px 0 2px;
+}
+.basemap-row .mini-chip {
+  flex: 1;
 }
 .mini-chip {
   border: 1px solid rgba(56, 189, 248, 0.22);

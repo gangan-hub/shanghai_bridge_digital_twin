@@ -6,6 +6,27 @@
 
 面向上海市约 332 座桥隧的数字孪生管理平台：Cesium 三维地图 + 路网拓扑连线 + GNN 交通流量推演 + 桥隧拥堵蔓延模型，支持 Excel 台账数据一键入库与同步。
 
+## 三维场景效果（v10）
+
+| 暗蓝科技风 · 陆家嘴滨江绿地（花草树木 LOD） | 白色风格 · 同一机位 |
+|---|---|
+| ![科技风](./docs/images/v10-tech-park.jpg) | ![白色风](./docs/images/v10-light-park.jpg) |
+| **夜间 · 路灯光锥 LOD + 窗灯 + 树影** | **白色风格夜景 · 地表夜间压暗** |
+| ![夜景](./docs/images/v10-night-lamps.jpg) | ![白夜](./docs/images/v10-light-night.jpg) |
+| **隧道过江下弯 · 关闭「水系 / 驳岸」图层（可见河床上下的过江管体）** | **多岔路口融合补片（带沥青贴图，与路面自然过渡）** |
+| ![隧道](./docs/images/v10-tunnel-section.jpg) | ![路口](./docs/images/v10-junction.jpg) |
+| **暗蓝科技风 · 城市全景（默认底图）** | **白色风格 · 城市全景** |
+| ![科技全景](./docs/images/v10-tech-bird.jpg) | ![白色全景](./docs/images/v10-light-bird.jpg) |
+
+- **纯色瓦片底图（默认，离线可用）**：自建 `SolidTileProvider`（`requestImage()` 同步 canvas 绘制 256² 瓦片）提供「暗蓝科技风 / 白色风格」两套底图 + 保留「卫星影像」第三选项，默认科技风；不再请求任何外网瓦片（此前 Esri/OSM 影像被墙导致白屏 / `ERR_CONNECTION_RESET`）。科技风 = 深海军蓝底 `#07182c` + 径向蓝光 + 细分网格 + 主网格十字定位点 + 四角刻度；白色风格 = 纸面白 `#f2f4f8` + 冷灰蓝细网格。切换走 `setBasemapStyle()`（先建新 `ImageryLayer` 再删旧，不闪白），日夜调色见 `SOLID_LOOK`（白色夜景压暗到 0.21）。
+- **地表风格统一着色**：`NIGHT_FS` 新增 `u_mapstyle`（0 白 / 1 科技 / 2 影像），对地面层 `ground.glb` 与 5 类用地斑块（`COLOR_0.a = 1.0`）按底图风格重着色：科技 = 深海军蓝底 + teal 绿地 + 500 m / 100 m 程序化发光青蓝网格（`fwidth` 抗锯齿，夜间 ×0.55）；白色 = 纸面白 + 浅灰蓝网格，夜间 ×0.070；影像 = 保持真实色。底图和地表颜色始终是一套。
+- **花草树木 LOD（`tiles/veg/`，3D Tiles REPLACE，默认开启）**：34,334 株 8 个物种（海岛树 13,155 / 冷杉 10,703 / 灌木 3,673 / 花卉 3,567 / 草与蕨 3,236），全部来自 Poly Haven CC0 现成模型；模型在 Blender 里用 Cycles 正交渲染成 RGBA 精灵图（`models/vegetation/sprites/`），再做成十字面片植被套件（hi 3 片 6 三角形 / mid·lo 2 片 4 三角形、法线朝上、alphaMask）。瓦片按 `EXT_mesh_gpu_instancing` 每个物种只存一份网格 + 每株 40 字节实例缓冲（T/R/S），L1 4 / L2 4 / L3 33 共 41 个瓦片只有 **4.4 MB**、约 **48 万三角形**（首版用顶点聚类减面的网格树即使实例化也有 1444 万三角形 / 7 MB，而且 100 万面的扫描树聚成几百面后会塌成枯枝，所以改成渲染精灵 + 十字面片）。
+- **路灯 LOD（`tiles/lamps/`，默认夜间开启）**：16,128 盏（道路 15,346 + 桥梁 782）光锥独立成 3D Tiles（L1 8 三角形 / L2 24 三角形），L1 8 + L2 19 瓦片共 16 MB；替代旧的一次性 `lamp_cones.glb`，白天自动隐藏、夜间开启，随「LOD 策略」一起细化。
+- **GIS 高程地面层（`tiles/ground.glb`）**：真实 DEM 归一化到 1.05–2.00 m 起伏 + 按 OSM 用地着色（建成 / 绿地 / 农田）+ 河床下切到 −1.6 m + 岸坡过渡。标高关系严格满足 **河床 −1.6 < 水面 0.35 < 陆地 1.05–2.0 < 地面层 2.08 = 地面道路 2.08 < 高架（+7.5 m/层，最高 +30 m）< 桥面**（杨浦 52.35 / 南浦 50 / 卢浦 46 / 徐浦 50 / 闵浦 54 m）；隧道管轴 −8.5 m 低于地面，过江段再下弯 6.5 m（约 −15 m），地表走向标记在入水处潜入水面以下。
+- **道路补全与真实模型**：补建 OSM 中此前被丢弃的 13,404 条次要道路（residential / unclassified / service / living_street / pedestrian / track / road），道路总数 **83,312 条**，全部为带路宽、标线贴图的三维带状网格（不是底图贴图）；28,221 个路口生成同色融合补片（`road_junction`）自然过渡；高架 / 桥梁按 OSM `layer` 每层抬升 7.5 m 上下错开；369 条隧道为真实下穿管体 + 明挖引道 + 洞门。
+- **分层模型 / 模型库 / 资产库**：全部模型按 9 个图层导出为自包含 GLB（`models/layers/*.glb`，共 4.6M 三角形 / 354 MB，贴图内嵌、可直接迁移），工程数据仓库里同时建立 **模型库 `models/`**（Blender 原始工程 `blend/`、植物原始 `source/`、植被套件 `vegetation/`、地标 / 行星 / 车辆 + `catalog.json`）与 **资产库 `assets/`**（道路 / 立面 / 地标 / 植被 / 天空贴图、Poly Haven 原始素材、特效生成脚本），每次 Blender 重做模型都先存回对应目录再重跑导出脚本替换。
+- **图层开关修复**：`NIGHT_FS` 的 `u_layers` 位掩码 discard 现在覆盖旧编码模型（`cls < 0.90` 的道路 / 桥梁 / 隧道 / 水系 / 高架 / 建筑），仅排除路灯光锥（`cls ≈ 0.90`），12 个图例开关全部生效。
+
 ## 三维场景效果（v9）
 
 | 地月系 · 真三维宇宙 | 地月轨道 · 月球绕地 |
@@ -33,13 +54,20 @@
 ## 目录结构
 
 ```
-├── frontend/        # 三维展示与管理界面 (Vue 3 + Cesium)
+├── frontend/        # 三维展示与管理界面 (Vue 3 + Cesium)；public/tiles/ 为三维瓦片与模型产物
 ├── backend/         # REST API 与鉴权
 ├── sql/             # 数据库初始化脚本（含 PostGIS 降级方案）
 ├── ai_models_flow/  # V-STGRN 流量预测训练/推理
 ├── ai_models_jam/   # 桥隧拥堵蔓延模型
 └── requirements.txt # Python 依赖清单
 ```
+
+> **模型库与资产库**：配套的数据 / 建模工程仓库 `shanghai-digital-twin`（与 `tiles/`、`data/`、`scripts/` 同级）中新增
+> `models/`（模型库：`layers/` 9 层独立模型、`blend/` Blender 总装工程、`source/` 植物原始模型、`vegetation/` 植被套件与精灵图、
+> `landmarks/`、`planets/`、`vehicles/`、`catalog.json`）与 `assets/`（资产库：`textures/` 道路 / 立面 / 地标 / 植被 / 天空贴图、
+> `raw/polyhaven/` 原始素材、`catalog.json`），两个目录各有一份 README 说明目录结构与「改模型 → 重跑脚本 → 替换」的更新流程。
+> 建模脚本：`build_tiles.py`（城市瓦片）、`build_veg_lod.py`（植被 LOD）、`build_lamp_lod.py`（路灯 LOD）、`build_ground.py`（GIS 高程地面）、
+> `export_layers.py`（分层导出）、`render_plant_sprites.py` + `build_sprite_kits.py`（植被精灵图与面片套件）、`build_library_index.py`（刷新模型库 / 资产库索引）。
 
 ---
 

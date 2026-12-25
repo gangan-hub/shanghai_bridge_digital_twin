@@ -215,9 +215,9 @@
         <input
           class="tc-slider tc-slider-speed"
           type="range"
-          min="0.03"
-          max="1.2"
-          step="0.01"
+          min="0.015"
+          max="0.6"
+          step="0.005"
           :value="cycleSpeed"
           aria-label="太阳月亮轨迹速度"
           @input="onSpeedInput"
@@ -390,15 +390,16 @@
         <span class="cosmos-title">宇宙尺度 · {{ cosmosUi.level }}</span>
         <span class="cosmos-dist">{{ cosmosUi.dist }}</span>
       </div>
-      <div class="cosmos-sub">{{ cosmosUi.era }} · 行星按开普勒轨道真实公转 · 当前 {{ cosmosUi.daysPerSec.toFixed(1) }} 天/秒（轨迹速度滑块可调）</div>
+      <div class="cosmos-sub">{{ cosmosUi.era }} · 三维球体·真实光照：地球绕日 365.26 天 · 月球绕地 27.32 天 · 地球自转 23.93 小时 · 当前 {{ cosmosUi.daysPerSec.toFixed(2) }} 天/秒（轨迹速度滑块可调）</div>
       <div class="cosmos-btns">
-        <button class="mini-chip" :class="{ active: cosmosUi.preset === 'moon' }" @click="cosmosGo('moon')">地月系</button>
+        <button class="mini-chip" :class="{ active: cosmosUi.preset === 'moon' }" @click="cosmosGo('moon')">地月近景</button>
+        <button class="mini-chip" :class="{ active: cosmosUi.preset === 'orbit' }" @click="cosmosGo('orbit')">地月轨道</button>
         <button class="mini-chip" :class="{ active: cosmosUi.preset === 'inner' }" @click="cosmosGo('inner')">内太阳系</button>
         <button class="mini-chip" :class="{ active: cosmosUi.preset === 'solar' }" @click="cosmosGo('solar')">太阳系</button>
         <button class="mini-chip" :class="{ active: cosmosUi.preset === 'galaxy' }" @click="cosmosGo('galaxy')">银河系</button>
         <button class="mini-chip back" @click="cosmosExit()">返回地球</button>
       </div>
-      <div class="cosmos-tip">滚轮缩放：继续放大回到地球 · 缩小穿越太阳系直抵银河系（地球公转带来日出日落与四季）</div>
+      <div class="cosmos-tip">滚轮缩放：继续放大回到地球 · 拖拽旋转视角 · 缩小经地月系 → 内太阳系 → 太阳系 → 银河系（真实三维球体 · 太阳光实时照亮地月）</div>
     </div>
 
     <!-- 悬停桥名提示 -->
@@ -436,7 +437,7 @@ import * as Cesium from 'cesium';
 import client from '../api/client.js';
 import { createAtmosphere } from './twinAtmosphere.js';
 import { createWeather, WEATHERS, EVENTS } from './twinWeather.js';
-import { createCosmos } from './twinCosmos.js';
+import { createCosmos } from './twinSpace3d.js';
 
 const emit = defineEmits(['ready']);
 
@@ -560,7 +561,7 @@ const searchOpen = ref(false);
 const dbBridges = ref([]);
 const dbBridgeTotal = ref(0);
 const sunCycle = ref(true);
-const cycleSpeed = ref(0.18);
+const cycleSpeed = ref(0.07);
 const shadowsOn = ref(true);
 const basemapOn = ref(true);
 const effectsOn = ref(true);
@@ -569,8 +570,8 @@ const planesOn = ref(true);
 const planeCount = ref(0);
 const moonUi = reactive({ strength: 1.0, tint: 'cool', el: '–', az: '–' });
 const weatherUi = reactive({ weather: 'clear', weatherName: '晴朗', event: 'none', eventName: '无' });
-const cosmosUi = reactive({ active: false, level: '地月系', dist: '', era: '', daysPerSec: 4, preset: 'moon' });
-const speedLabel = computed(() => (cycleSpeed.value / 0.18).toFixed(1) + '×');
+const cosmosUi = reactive({ active: false, level: '地月系', dist: '', era: '', daysPerSec: 0.4, preset: 'moon' });
+const speedLabel = computed(() => (cycleSpeed.value / 0.07).toFixed(1) + '×');
 const spaceUi = reactive({ inSpace: false });
 const timeUi = reactive({ hour: 14.4, label: '14:24', sunEl: '40', sunAz: '232' });
 const skyUi = reactive({ sunX: 50, sunY: 20, golden: 0 });
@@ -598,6 +599,7 @@ let traffic = [];
 let trafficShown = true;
 let lastTrafficT = 0;
 let nightShader = null;
+let gradeStage = null; // v9 电影级调色（对比 / 饱和 / 暖冷分离 / 暗角）
 let lampCollection = null;
 let lampShown = true;
 let droneDS = null;
@@ -620,18 +622,21 @@ let flights = [];
 /* ---------------- 日间 / 夜间外观参数 ---------------- */
 const THEME_CFG = {
   day: {
-    intensity: 2.6,
+    intensity: 3.0,
     color: [1.0, 0.975, 0.93],
-    ibl: 0.65,
+    ibl: 1.02,
     bloom: false,
+    // v9: 电影级调色 —— 更通透的对比、更饱满的日照色彩、暖高光/冷暗部与轻微暗角
+    grade: { contrast: 1.10, saturation: 1.16, vignette: 0.22, lift: [0.006, 0.008, 0.012], gain: [1.035, 1.012, 0.968] },
     // 卫星底图：日间略提亮、提饱和，贴近真实航拍观感
-    imagery: { brightness: 1.06, contrast: 1.03, saturation: 1.08, gamma: 1.0, hue: 0.0 },
+    imagery: { brightness: 1.05, contrast: 1.06, saturation: 1.12, gamma: 1.0, hue: 0.0 },
   },
   night: {
     intensity: 0.12,
     color: [0.58, 0.7, 1.0],
     ibl: 0.15, // 模型环境光（IBL）在夜间压暗，只留路网 / 桥梁 / 玻璃地标的发光材质与微弱月光
     bloom: true,
+    grade: { contrast: 1.07, saturation: 1.08, vignette: 0.32, lift: [0.003, 0.005, 0.010], gain: [0.985, 1.0, 1.045] },
     // 卫星底图：夜间压暗成深蓝夜色，只保留城市轮廓，让发光路网与桥梁成为主角
     imagery: { brightness: 0.17, contrast: 1.12, saturation: 0.42, gamma: 1.12, hue: 0.55 },
   },
@@ -643,12 +648,23 @@ function applyTheme() {
   const t = eff ? theme.value : 'day';
   const cfg = eff
     ? THEME_CFG[t] || THEME_CFG.day
-    : { intensity: 1, color: [1, 1, 1], ibl: 1.0, bloom: false, imagery: { brightness: 1, contrast: 1, saturation: 1, gamma: 1, hue: 0 } };
+    : { intensity: 1, color: [1, 1, 1], ibl: 1.0, bloom: false, grade: null, imagery: { brightness: 1, contrast: 1, saturation: 1, gamma: 1, hue: 0 } };
   const scene = viewer.scene;
   // 光照强度/色温由 twinAtmosphere 按太阳高度与昼夜实时驱动
   if (atmosphere) atmosphere.setTheme(t);
   if (scene.postProcessStages && scene.postProcessStages.bloom) {
     scene.postProcessStages.bloom.enabled = eff && cfg.bloom;
+  }
+  if (gradeStage) {
+    const g = cfg.grade;
+    gradeStage.enabled = !!g && !cosmosUi.active;
+    if (g) {
+      gradeStage.uniforms.u_contrast = g.contrast;
+      gradeStage.uniforms.u_sat = g.saturation;
+      gradeStage.uniforms.u_vig = g.vignette;
+      gradeStage.uniforms.u_lift = new Cesium.Cartesian3(g.lift[0], g.lift[1], g.lift[2]);
+      gradeStage.uniforms.u_gain = new Cesium.Cartesian3(g.gain[0], g.gain[1], g.gain[2]);
+    }
   }
   // 卫星影像底图调色（ImageryLayer 独立于模型光照）
   if (imageryLayer && cfg.imagery) {
@@ -958,6 +974,11 @@ function initCosmos() {
     rootEl: rootEl.value,
     skyBase: `${BASE}sky/`,
     getSpeed: () => cycleSpeed.value,
+    getDays: () => {
+      const h = atmosphere ? atmosphere.hour : 14.4;
+      const ms = Date.UTC(2026, 8, 23, 0, 0, 0) + (h - 8) * 3600 * 1000;
+      return (ms - Date.UTC(2000, 0, 1, 12, 0, 0)) / 86400000;
+    },
     onState: handleCosmos,
     onExit: () => {
       activePreset.value = 'space';
@@ -980,13 +1001,13 @@ function enterCosmos(km) {
   cosmosUi.preset = km ? '' : 'moon';
   activePreset.value = 'cosmos';
   activeBridge.value = '';
-  cosmos.enter(km || 4.6e5);
+  cosmos.enter(km || 6.5e4);
 }
 function cosmosExit() {
   if (cosmos) cosmos.exit(true);
 }
 function cosmosGo(kind) {
-  const map = { moon: 4.6e5, inner: 4.2e8, solar: 6.5e9, galaxy: 5.4e17 };
+  const map = { moon: 6.5e4, orbit: 2.6e6, inner: 4.2e8, solar: 6.5e9, galaxy: 1.9e18 };
   if (!cosmos) return;
   cosmosUi.preset = kind;
   cosmos.zoomTo(map[kind] || map.moon);
@@ -1556,8 +1577,13 @@ function initViewer() {
   // 太阳平行光投射建筑 / 道路 / 桥梁阴影（场景阴影贴图）
   scene.shadowMap.enabled = true;
   scene.shadowMap.softShadows = true;
-  scene.shadowMap.darkness = 0.55;
-  scene.shadowMap.maximumDistance = 6500;
+  scene.shadowMap.darkness = 0.42;
+  scene.shadowMap.maximumDistance = 8000;
+  // v8: 更大阴影贴图（4096）+ 柔化，建筑/桥梁/地标投影更细腻
+  try { scene.shadowMap.size = 4096; } catch (e) { /* ignore */ }
+  if (scene.postProcessStages) {
+    if (scene.postProcessStages.fxaa) scene.postProcessStages.fxaa.enabled = true;
+  }
 
   // 抗锯齿 + 夜间泛光（让发光路网、斜拉索与地标呈现出夜景灯带感）
   if (scene.postProcessStages) {
@@ -1572,6 +1598,45 @@ function initViewer() {
       bloom.uniforms.sigma = 2.8;
       bloom.uniforms.stepSize = 1.0;
     }
+  }
+
+  // v9: 电影级调色后处理（近似 sRGB 空间做 S 曲线对比 / 饱和度 / 冷暖分离 / 暗角）
+  try {
+    gradeStage = new Cesium.PostProcessStage({
+      fragmentShader: `
+uniform sampler2D colorTexture;
+uniform float u_contrast;
+uniform float u_sat;
+uniform float u_vig;
+uniform vec3 u_lift;
+uniform vec3 u_gain;
+in vec2 v_textureCoordinates;
+void main() {
+  vec3 c = texture(colorTexture, v_textureCoordinates).rgb;
+  c = pow(max(c, vec3(0.0)), vec3(0.4545));
+  c = (c - 0.5) * u_contrast + 0.5;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(l), c, u_sat);
+  c = clamp(c * u_gain + u_lift, 0.0, 1.0);
+  // 暗角：画面四周轻微压暗，聚焦中心
+  vec2 q = v_textureCoordinates - 0.5;
+  float v = 1.0 - u_vig * dot(q, q) * 1.55;
+  c *= clamp(v, 0.0, 1.0);
+  out_FragColor = vec4(pow(max(c, vec3(0.0)), vec3(2.2)), 1.0);
+}
+`,
+      uniforms: {
+        u_contrast: 1.06,
+        u_sat: 1.1,
+        u_vig: 0.22,
+        u_lift: new Cesium.Cartesian3(0, 0, 0),
+        u_gain: new Cesium.Cartesian3(1, 1, 1),
+      },
+    });
+    viewer.scene.postProcessStages.add(gradeStage);
+  } catch (e) {
+    gradeStage = null;
+    console.warn('[digital-twin] grade stage unavailable', e && e.message);
   }
 
   // 太阳平行光：方向由 viewer.clock 与 Cesium 天文算法自动计算（太阳轨迹 + 阴影方向一致）

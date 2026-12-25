@@ -14,7 +14,7 @@ const LON0 = 121.4737;
 const LAT0 = 31.2304;
 // 上海本地时间 -> UTC 毫秒（以 2026-09-23 秋分为基准日，日出约 05:50、日落约 17:50）
 const BASE_UTC_MS = Date.UTC(2026, 8, 23, 0, 0, 0);
-const DEFAULT_HOURS_PER_SEC = 0.18; // 默认日照循环速度：约 133 s 走完一天（可由界面速度滑块调节）
+const DEFAULT_HOURS_PER_SEC = 0.07; // v8: 默认日照循环速度：约 343 s 走完一天（界面速度滑块可调）
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => {
@@ -122,11 +122,17 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
   const sky3dDir = `${skyBase.replace('sky/', 'tiles/sky3d/')}`;
   let sun3D = null;
   let moon3D = null;
+  // v9: 真实日面/月面贴图 + KHR_materials_unlit（恒亮，不再出现黑球）。
+  //     地面视角把球体放在相机前 3.2 km 并按距离等比缩放（视角大小不变），避免 Cesium 场景雾
+  //     在 5000 km 处把太阳/月亮雾化成黑盘；太空视角（雾已关闭）再放回 5000 km。角直径略大于真实值。
+  if (scene.sun) scene.sun.show = false; // 关闭 Cesium 自带太阳光斑，避免与 3D 太阳重叠出现「两个太阳」
+  const D_SUN_FAR = 5.2e6, D_SUN_NEAR = 3200;
+  const D_MOON_FAR = 5.0e6, D_MOON_NEAR = 3200;
   Cesium.Model.fromGltfAsync({ url: `${sky3dDir}sun.glb` })
-    .then((m) => { m.scale = 5.2e5; m.show = false; scene.primitives.add(m); sun3D = m; })
+    .then((m) => { m.scale = 9.0e4; m.show = false; scene.primitives.add(m); sun3D = m; })
     .catch(() => {});
   Cesium.Model.fromGltfAsync({ url: `${sky3dDir}moon.glb` })
-    .then((m) => { m.scale = 3.2e5; m.show = false; scene.primitives.add(m); moon3D = m; })
+    .then((m) => { m.scale = 6.5e4; m.show = false; scene.primitives.add(m); moon3D = m; })
     .catch(() => {});
   // 光晕贴图（径向渐变，用于叠在 3D 球体外圈，承载月亮色调/亮度面板）
   function makeHaloImage() {
@@ -413,6 +419,9 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     const up = R[6] * sx + R[7] * sy + R[8] * sz;
     sunEl = Cesium.Math.toDegrees(Math.asin(clamp(up, -1, 1)));
     sunAz = (Cesium.Math.toDegrees(Math.atan2(east, north)) + 360) % 360;
+    // v9 修复：sunDir 存为 ENU（东,北,天）单位向量 —— 此前一直存的是 ECEF 向量，
+    //      再经 camEnuM 旋转等于二次旋转，导致太阳/月亮的 3D 模型与光晕位置整体偏移
+    scratch.sunDir.x = east; scratch.sunDir.y = north; scratch.sunDir.z = up;
     // 月球方向：Simon1994 月球星历（地心惯性系）与太阳共用同一惯性->固定旋转矩阵
     const moonI = Cesium.Simon1994PlanetaryPositions.computeMoonPositionInEarthInertialFrame(scratch.time, scratch.moonI);
     Cesium.Matrix3.multiplyByVector(rot, moonI, scratch.moonF);
@@ -425,14 +434,15 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     const mu = R[6] * mx + R[7] * my + R[8] * mz;
     moonEl = Cesium.Math.toDegrees(Math.asin(clamp(mu, -1, 1)));
     moonAz = (Cesium.Math.toDegrees(Math.atan2(me, mn)) + 360) % 360;
+    // v9 修复：同上，moonDir 存为 ENU 单位向量
+    scratch.moonDir.x = me; scratch.moonDir.y = mn; scratch.moonDir.z = mu;
   }
 
   function applySunAndAtmosphere() {
-    // v7: sunDir/moonDir 是 ENU 单位向量, 必须经相机处 ENU 框架旋转到 ECEF 再加相机位置
-    //     （此前直接加到 positionWC 是坐标系混用, 3D 模型化后位置错误暴露）
+    // sunDir/moonDir 是 ENU 单位向量（见 computeSun 末尾），经相机处 ENU 框架旋转到世界系再加相机位置
     Cesium.Transforms.eastNorthUpToFixedFrame(camera.positionWC, undefined, scratch.camEnuM);
-    // 太阳模型：放在相机前方 5200 km 的太阳方向上（被地球/建筑遮挡时自然消失）
-    const D = 5.2e6;
+    // 太阳模型：地面视角放在相机前方 3.2 km（视角不变，雾影响≈0，可被建筑自然遮挡），太空视角放回 5200 km
+    const D = inSpace ? D_SUN_FAR : D_SUN_NEAR;
     Cesium.Cartesian3.multiplyByScalar(scratch.sunDir, D, scratch.sunPos);
     Cesium.Matrix4.multiplyByPointAsVector(scratch.camEnuM, scratch.sunPos, scratch.sunPos);
     Cesium.Cartesian3.add(camera.positionWC, scratch.sunPos, scratch.sunPos);
@@ -441,7 +451,10 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     sunBill.show = showSun;
     if (sun3D) {
       sun3D.show = showSun;
-      if (showSun) sun3D.modelMatrix = Cesium.Matrix4.fromTranslation(scratch.sunPos, sun3D.modelMatrix);
+      if (showSun) {
+        sun3D.scale = 9.0e4 * (D / D_SUN_FAR);
+        sun3D.modelMatrix = Cesium.Matrix4.fromTranslation(scratch.sunPos, sun3D.modelMatrix);
+      }
     }
     if (showSun) {
       const warm = 1 - smooth(1.5, 16, sunEl); // 1 低角度 → 0 高角度
@@ -454,7 +467,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
       sc.blue = sb;
       // v7: billboard 降级为光晕, alpha 降低
       sc.alpha = 0.38 * clamp(smooth(-3.0, 0.5, sunEl) * 1.0 + 0.08, 0, 1);
-      const size = 210 + 96 * warm;
+      const size = 190 + 86 * warm;
       sunBill.width = size;
       sunBill.height = size;
       // 太阳在屏幕上的位置（供黄昏暖色霞光 CSS 叠加层跟随太阳）
@@ -475,17 +488,20 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     skyInfo.moonEl = moonEl;
     skyInfo.moonAz = moonAz;
 
-    // 月亮模型：夜间（太阳落到地平线下）才出现，位置与月相同步；亮度/色调由面板控制
-    const MD = 5.0e6;
+    // 月亮模型：夜间（太阳落到地平线下）出现，位置与月相同步（v9：地面 3.2 km / 太空 5000 km，规避场景雾）
+    const MD = inSpace ? D_MOON_FAR : D_MOON_NEAR;
     Cesium.Cartesian3.multiplyByScalar(scratch.moonDir, MD, scratch.moonPos);
     Cesium.Matrix4.multiplyByPointAsVector(scratch.camEnuM, scratch.moonPos, scratch.moonPos);
     Cesium.Cartesian3.add(camera.positionWC, scratch.moonPos, scratch.moonPos);
     moonBill.position = scratch.moonPos;
-    const showMoon = effectsOn && !inSpace && moonEl > -2.0 && sunEl < 2.0;
+    const showMoon = effectsOn && moonEl > -2.0 && sunEl < 2.0;
     moonBill.show = showMoon;
     if (moon3D) {
       moon3D.show = showMoon;
-      if (showMoon) moon3D.modelMatrix = Cesium.Matrix4.fromTranslation(scratch.moonPos, moon3D.modelMatrix);
+      if (showMoon) {
+        moon3D.scale = 6.5e4 * (MD / D_MOON_FAR);
+        moon3D.modelMatrix = Cesium.Matrix4.fromTranslation(scratch.moonPos, moon3D.modelMatrix);
+      }
     }
     if (showMoon) {
       const mh = clamp(Math.sin(Cesium.Math.toRadians(moonEl)) * 0.65 + 0.5, 0.3, 1.0);
@@ -496,7 +512,7 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
         clamp(moonTint[2] * mb, 0, 1),
         clamp(mh * (0.45 + 0.5 * clamp(moonStrength, 0, 1.6)), 0, 1) * 0.42
       );
-      const msz = 190 + 130 * clamp(moonStrength, 0, 2) * (0.65 + 0.35 * mh) * (1 - 0.55 * clamp(sunEl / 6, 0, 1));
+      const msz = 58 + 48 * clamp(moonStrength, 0, 2) * (0.65 + 0.35 * mh) * (1 - 0.50 * clamp(sunEl / 6, 0, 1));
       moonBill.width = msz;
       moonBill.height = msz;
       const mw = Cesium.SceneTransforms.worldToWindowCoordinates(scene, scratch.moonPos, scratch.win);
@@ -518,17 +534,18 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     if (light && light.color) {
       if (theme === 'night') {
         const ms = clamp(moonStrength, 0, 2);
-        light.intensity = 0.07 + 0.17 * ms;
+        light.intensity = 0.10 + 0.22 * ms;
         light.color.red = clamp(moonTint[0], 0, 1);
         light.color.green = clamp(moonTint[1], 0, 1);
         light.color.blue = clamp(moonTint[2], 0, 1);
       } else {
-        const dayF = smooth(-5, 7, sunEl);
-        const high = smooth(5, 26, sunEl);
-        light.intensity = Math.max(0.28, dayF * (1.35 + 1.75 * high));
+        // v8: 白天平行光增强（更强直射 + 更高对比），太阳高度越低色温越暖（日出日落金橙）
+        const dayF = smooth(-5, 6, sunEl);
+        const high = smooth(4, 28, sunEl);
+        light.intensity = Math.max(0.36, dayF * (1.9 + 2.5 * high));
         light.color.red = 1.0;
-        light.color.green = 0.58 + 0.39 * high;
-        light.color.blue = 0.36 + 0.56 * high;
+        light.color.green = 0.50 + 0.47 * high;
+        light.color.blue = 0.26 + 0.68 * high;
       }
     }
 
@@ -550,11 +567,12 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
         atm.brightnessShift = 0.0;
         atm.atmosphereLightIntensity = 42.0;
       } else {
-        const golden = 1 - smooth(3, 22, sunEl);
-        atm.hueShift = -0.03 * golden;
-        atm.saturationShift = 0.06 + 0.16 * golden;
-        atm.brightnessShift = 0.0 - 0.015 * golden;
-        atm.atmosphereLightIntensity = 44.0 + 10.0 * (1 - golden);
+        const golden = 1 - smooth(3, 24, sunEl);
+        // v9: 正午天空更深邃通透（压亮度、提饱和、偏蓝），日出日落时更暖更橙
+        atm.hueShift = -0.02 - 0.03 * golden;
+        atm.saturationShift = 0.15 + 0.22 * golden;
+        atm.brightnessShift = -0.06 + 0.085 * golden;
+        atm.atmosphereLightIntensity = 40.0 + 22.0 * golden;
       }
     }
   }
@@ -613,6 +631,9 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     },
     get sunEl() {
       return sunEl;
+    },
+    get sunAz() {
+      return sunAz;
     },
     get inSpace() {
       return inSpace;

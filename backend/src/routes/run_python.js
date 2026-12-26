@@ -14,7 +14,14 @@ router.post('/start-shanghai', (req, res) => {
 
     const scriptPath = path.resolve(__dirname, '../../../ai_models_jam/spread_core_shanghai.py'); 
     const jsonPath = path.resolve(__dirname, '../../../ai_models_jam/data_shanghai/output/spread_sequence.json');
-    const pythonExe = path.resolve(__dirname, '../../../venv/Scripts/python.exe'); 
+    // v16: 跨平台解析 Python（Windows: venv/Scripts/python.exe；Linux: venv/bin/python）
+    const pyCandidates = [
+        path.resolve(__dirname, '../../../venv/Scripts/python.exe'),
+        path.resolve(__dirname, '../../../.venv/Scripts/python.exe'),
+        path.resolve(__dirname, '../../../venv/bin/python'),
+        path.resolve(__dirname, '../../../.venv/bin/python'),
+    ];
+    const pythonExe = pyCandidates.find((cand) => fs.existsSync(cand)) || (process.platform === 'win32' ? 'python' : 'python3');
 
     const cmd = `"${pythonExe}" "${scriptPath}" "${node}" ${typ}`;
     console.log("-----------------------------------------");

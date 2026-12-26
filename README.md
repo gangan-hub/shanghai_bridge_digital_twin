@@ -359,6 +359,134 @@ python ai_models_flow/http_client.py   # 自检网络
 
 ---
 
+## 线上部署（Linux 单机：Nginx + PM2 + PostgreSQL，v16）
+
+本平台是「Vue 3 前端 + Express 后端 + PostgreSQL + Python 推演脚本」的组合，需要常驻数据库和 Python 进程，**不走 WorkBuddy 内置一键发布**（该通道只支持单端口服务、不提供数据库），线上部署采用 README 既定的 **Nginx + PM2 + 单机 PostgreSQL** 方案。仓库已内置 `deploy/` 目录：
+
+| 文件 | 作用 |
+|---|---|
+| `deploy/nginx.conf` | Nginx 站点配置：静态托管 `frontend/dist`、`/api` 与 `/models` 反代到 `127.0.0.1:3001`、瓦片长缓存、SPA 回退 |
+| `deploy/ecosystem.config.cjs` | PM2 进程配置：后端 `bridge-twin-api`，`cwd=backend`，`PORT=3001`，日志写 `logs/` |
+| `deploy/deploy.sh` | 后续一键更新：拉代码 → 装后端依赖 → 前端 `npm ci && npm run build` → `pm2 startOrReload` |
+
+> 配置下限：2 核 4 GB 内存、40 GB 磁盘（`frontend/dist` 约 635 MB，其中 `tiles/` 606 MB；Python `torch` 依赖约 2 GB）。带宽 3 Mbps 起，首次打开三维场景需下载约 600 MB 瓦片。
+
+### 1. 服务器准备
+
+- 云服务器：Ubuntu 22.04 / 24.04，2 核 4 GB 起；安全组放行 **22 / 80 / 443**（3001 端口不对外）
+- 域名（可选）：A 记录指向服务器公网 IP；没有域名时用 `http://服务器IP` 也能访问
+
+### 2. 安装运行环境
+
+```bash
+sudo apt update
+sudo apt install -y nginx git postgresql postgresql-contrib python3 python3-venv python3-pip
+
+# Node.js 20 LTS + PM2
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo npm i -g pm2
+
+# PostgreSQL：设置 postgres 密码并启动
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD '改成你的强密码';"
+sudo systemctl enable --now postgresql
+```
+
+### 3. 拉取代码
+
+```bash
+sudo mkdir -p /opt/bridge-twin && sudo chown "$USER":"$USER" /opt/bridge-twin
+# 仓库为私有：用带 token 的地址，或先在服务器配置好 GitHub Deploy Key 后用 SSH 地址
+git clone --depth 1 https://<你的GitHub用户名>:<Token>@github.com/gangan-hub/shanghai_bridge_digital_twin.git /opt/bridge-twin
+cd /opt/bridge-twin
+```
+
+### 4. 初始化数据库 + 后端
+
+```bash
+cd /opt/bridge-twin/backend
+cp .env.example .env
+# 编辑 .env：DB_PASSWORD 与第 2 步一致；JWT_SECRET 换成随机长串；PORT=3001；COORD_SOURCE=bd09
+npm ci --omit=dev
+npm run db:init          # 自动建库 bridge_twin + 建表 + 种子数据（无 PostGIS 自动走 nopostgis 脚本）
+```
+
+### 5. Python 推演环境
+
+```bash
+cd /opt/bridge-twin
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+后端 `routes/*.js` 的 `resolvePythonBin()` 在 Linux 下按顺序查找：`venv/bin/python` → `.venv/bin/python` → `/usr/bin/python3` → `/usr/local/bin/python3`；GNN 推演与拥堵蔓延接口会调用它。
+
+### 6. 构建前端
+
+```bash
+cd /opt/bridge-twin/frontend
+npm ci
+npm run build            # 生成 dist/（634 MB，含 tiles 与 cesium）；本地可用 npm run preview（4173 端口，已配 /api 代理）
+```
+
+### 7. 启动后端（PM2）
+
+```bash
+cd /opt/bridge-twin && mkdir -p logs
+pm2 start deploy/ecosystem.config.cjs
+pm2 save && pm2 startup  # 按终端提示复制执行那一行 sudo 命令，实现开机自启
+curl -s http://127.0.0.1:3001/health   # 期望：{"ok":true,"bridgeCount":332}
+```
+
+### 8. 配置 Nginx
+
+```bash
+sudo cp /opt/bridge-twin/deploy/nginx.conf /etc/nginx/sites-available/bridge-twin
+sudo vim /etc/nginx/sites-available/bridge-twin   # 把 server_name 改成你的域名或服务器 IP
+sudo ln -sf /etc/nginx/sites-available/bridge-twin /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Nginx 进程（`www-data`）需要能读到 `dist/`，否则 403：
+
+```bash
+sudo chmod o+rx /opt/bridge-twin /opt/bridge-twin/frontend /opt/bridge-twin/frontend/dist
+sudo chmod -R o+rX /opt/bridge-twin/frontend/dist
+```
+
+### 9. 开启 HTTPS（有域名时）
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d your.domain.com     # 自动改 nginx 配置并续期
+```
+
+### 10. 验收
+
+1. 浏览器打开 `http://你的域名或IP/`，用 `admin / admin123` 登录 → 「三维场景」能加载 root/L1/L2 瓦片
+2. `curl -s http://127.0.0.1:3001/health` 返回 `bridgeCount: 332`
+3. 登录后开 DevTools Network：`/api/auth/login` 200、`/tiles/root.glb` 200、无 404/502
+
+### 11. 后续更新
+
+```bash
+cd /opt/bridge-twin && bash deploy/deploy.sh
+```
+
+脚本依次执行 `git pull --ff-only` → `backend npm ci --omit=dev` → `frontend npm ci && npm run build` → `pm2 startOrReload deploy/ecosystem.config.cjs --update-env`。Nginx 直接指向 `dist/`，前端重建后无需 reload。
+
+### 12. 常见问题
+
+- **页面 502**：后端未起或端口不一致。`pm2 logs bridge-twin-api --lines 50` 看日志；`deploy/nginx.conf` 的 `proxy_pass` 与 `.env` 的 `PORT` 必须同为 3001。
+- **`/health` 返回 `dbError`**：PostgreSQL 未启动或 `.env` 密码不对；`sudo systemctl status postgresql`，改完 `.env` 后 `pm2 restart bridge-twin-api`。
+- **首次打开三维场景很慢**：`tiles/L2` 有 305 MB、`tiles` 合计 606 MB，属正常；生产由 Nginx 直出且 `/tiles/` 设了 7 天缓存，二次访问不再下载。
+- **更新代码后页面还是旧版**：`index.html` 已设 `no-cache`，业务 JS 带 hash；强制刷新即可。若改了 `public/tiles/` 下同名文件，需清一次浏览器缓存。
+- **算法推演接口 503**：`venv` 未建好或缺少依赖；`source venv/bin/activate && pip install -r requirements.txt`，并确认 `venv/bin/python` 存在。
+
+---
+
 ## 默认账号
 
 | 角色 | 账号 | 密码 |

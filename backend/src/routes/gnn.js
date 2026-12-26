@@ -26,6 +26,11 @@ const LINK_CSV = path.join(
  * =============================== */
 function resolvePythonBin() {
   const candidates = [
+    // Linux / macOS venv（线上部署：python3 -m venv venv）
+    path.join(PROJECT_ROOT, "venv", "bin", "python"),
+    path.join(PROJECT_ROOT, ".venv", "bin", "python"),
+    "/usr/bin/python3",
+    "/usr/local/bin/python3",
     // 1. 项目 venv（requirements.txt 安装位置）
     path.join(PROJECT_ROOT, "venv", "Scripts", "python.exe"),
     // 2. 项目 .venv
@@ -40,7 +45,7 @@ function resolvePythonBin() {
     if (fs.existsSync(p)) return p;
   }
   // 5. 系统默认
-  return "python";
+  return process.platform === "win32" ? "python" : "python3";
 }
 const PYTHON_BIN = resolvePythonBin();
 

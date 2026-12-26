@@ -131,6 +131,11 @@ const SHANGHAI_XLSX = path.join(
 
 function resolvePythonBin() {
   const candidates = [
+    // Linux / macOS venv（线上部署：python3 -m venv venv）
+    path.join(PROJECT_ROOT, "venv", "bin", "python"),
+    path.join(PROJECT_ROOT, ".venv", "bin", "python"),
+    "/usr/bin/python3",
+    "/usr/local/bin/python3",
     path.join(PROJECT_ROOT, "venv", "Scripts", "python.exe"),
     path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe"),
     "C:\\Program Files\\Python312\\python.exe",
@@ -138,7 +143,7 @@ function resolvePythonBin() {
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
   }
-  return "python";
+  return process.platform === "win32" ? "python" : "python3";
 }
 
 let lineCache = null;

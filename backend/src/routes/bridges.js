@@ -40,6 +40,11 @@ const router = express.Router();
 // 统一解析 Python 解释器：优先项目 venv，其次系统安装路径
 function resolvePythonBin() {
   const candidates = [
+    // Linux / macOS venv（线上部署：python3 -m venv venv）
+    path.join(PROJECT_ROOT, "venv", "bin", "python"),
+    path.join(PROJECT_ROOT, ".venv", "bin", "python"),
+    "/usr/bin/python3",
+    "/usr/local/bin/python3",
     path.join(PROJECT_ROOT, "venv", "Scripts", "python.exe"),
     path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe"),
     "C:\\Program Files\\Python312\\python.exe",
@@ -48,7 +53,7 @@ function resolvePythonBin() {
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
   }
-  return "python";
+  return process.platform === "win32" ? "python" : "python3";
 }
 const PY_BIN = resolvePythonBin();
 

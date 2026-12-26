@@ -3891,7 +3891,7 @@ onBeforeUnmount(() => {
   position: absolute;
   z-index: 5;
   left: 22px;
-  top: 18px;
+  top: 96px;
   padding: 10px 16px;
 }
 .title-row {
@@ -3934,7 +3934,7 @@ onBeforeUnmount(() => {
   position: absolute;
   z-index: 5;
   right: 22px;
-  top: 18px;
+  top: 96px;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -3990,7 +3990,7 @@ onBeforeUnmount(() => {
 }
 .edge-left {
   left: 0;
-  top: 104px;
+  top: 184px;
   border-left: none;
   border-radius: 0 10px 10px 0;
 }
@@ -3999,7 +3999,7 @@ onBeforeUnmount(() => {
 }
 .edge-right {
   right: 0;
-  top: 96px;
+  top: 176px;
   border-right: none;
   border-radius: 10px 0 0 10px;
 }
@@ -4015,7 +4015,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100% - 112px);
+  max-height: calc(100% - 192px);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
@@ -4027,7 +4027,7 @@ onBeforeUnmount(() => {
 }
 .left-col {
   left: 28px;
-  top: 92px;
+  top: 172px;
   width: 222px;
   gap: 8px;
 }
@@ -4038,7 +4038,7 @@ onBeforeUnmount(() => {
 }
 .right-col {
   right: 28px;
-  top: 76px;
+  top: 156px;
   width: 226px;
 }
 .right-col.collapsed {

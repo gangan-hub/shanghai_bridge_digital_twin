@@ -2,143 +2,252 @@
   <div class="page" :style="{ '--dock-w': dockW + 'px', '--hud-w': hudW + 'px' }">
     <!-- 登录遮罩层 -->
     <div v-if="!auth.token" class="login-overlay">
-      <!-- ins 风 · 晴空云桥插画背景 -->
+      <!-- 深夜 ins 风 · 星空月色下的桥与江 -->
       <svg class="login-sky" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
-          <radialGradient id="lgSun" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stop-color="#fffdf5" stop-opacity=".98" />
-            <stop offset=".5" stop-color="#fff4d2" stop-opacity=".72" />
-            <stop offset="1" stop-color="#ffe8b4" stop-opacity="0" />
+          <linearGradient id="lgSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#040b1a" />
+            <stop offset=".42" stop-color="#082045" />
+            <stop offset=".72" stop-color="#0d3259" />
+            <stop offset="1" stop-color="#071a33" />
+          </linearGradient>
+          <radialGradient id="lgMoonGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#fff7dd" stop-opacity=".95" />
+            <stop offset=".28" stop-color="#ffeec4" stop-opacity=".42" />
+            <stop offset=".62" stop-color="#bfe0ff" stop-opacity=".14" />
+            <stop offset="1" stop-color="#bfe0ff" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="lgMoon" cx="38%" cy="34%" r="72%">
+            <stop offset="0" stop-color="#fffdf3" />
+            <stop offset=".62" stop-color="#f6ecd0" />
+            <stop offset="1" stop-color="#d9c9a4" />
           </radialGradient>
           <linearGradient id="lgCloud" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#ffffff" />
-            <stop offset="1" stop-color="#e2f2ff" />
+            <stop offset="0" stop-color="#eaf4ff" />
+            <stop offset="1" stop-color="#9fc3ea" />
+          </linearGradient>
+          <linearGradient id="lgCloudDim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c6def8" />
+            <stop offset="1" stop-color="#6d94c0" />
           </linearGradient>
           <linearGradient id="lgHillA" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#c6e5ff" /><stop offset="1" stop-color="#9dd0fb" />
+            <stop offset="0" stop-color="#0c2749" />
+            <stop offset="1" stop-color="#0a1e3a" />
           </linearGradient>
           <linearGradient id="lgHillB" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#a5d4fc" /><stop offset="1" stop-color="#7ab9f1" />
+            <stop offset="0" stop-color="#0a2040" />
+            <stop offset="1" stop-color="#07182f" />
           </linearGradient>
           <linearGradient id="lgWater" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#a8d7fb" /><stop offset=".45" stop-color="#7fc0f4" /><stop offset="1" stop-color="#59a3e8" />
+            <stop offset="0" stop-color="#103560" />
+            <stop offset=".4" stop-color="#0a2547" />
+            <stop offset="1" stop-color="#030b17" />
           </linearGradient>
           <linearGradient id="lgDeck" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#ffffff" stop-opacity=".35" />
-            <stop offset=".5" stop-color="#ffffff" stop-opacity=".96" />
-            <stop offset="1" stop-color="#ffffff" stop-opacity=".35" />
+            <stop offset="0" stop-color="#7dd3fc" stop-opacity=".25" />
+            <stop offset=".22" stop-color="#b9e9ff" stop-opacity=".92" />
+            <stop offset=".5" stop-color="#eaf8ff" stop-opacity="1" />
+            <stop offset=".78" stop-color="#b9e9ff" stop-opacity=".92" />
+            <stop offset="1" stop-color="#7dd3fc" stop-opacity=".25" />
           </linearGradient>
+          <linearGradient id="lgTrail" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#b9e9ff" stop-opacity="0" />
+            <stop offset="1" stop-color="#eaf8ff" stop-opacity=".9" />
+          </linearGradient>
+          <linearGradient id="lgMoonPath" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffeec4" stop-opacity=".34" />
+            <stop offset=".5" stop-color="#bfe0ff" stop-opacity=".1" />
+            <stop offset="1" stop-color="#bfe0ff" stop-opacity="0" />
+          </linearGradient>
+          <filter id="lgGlow" x="-30%" y="-80%" width="160%" height="260%">
+            <feGaussianBlur stdDeviation="6" result="b" />
+            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <filter id="lgBlur" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="16" />
+          </filter>
         </defs>
 
-        <!-- 太阳 -->
-        <circle cx="1150" cy="198" r="250" fill="url(#lgSun)" />
-        <circle cx="1150" cy="198" r="72" fill="#fffdf6" opacity=".95" />
+        <!-- 夜空 -->
+        <rect width="1440" height="900" fill="url(#lgSky)" />
 
-        <!-- 云朵 -->
-        <g fill="url(#lgCloud)" opacity=".82">
-          <g transform="translate(1206 322)">
-            <ellipse cx="0" cy="22" rx="142" ry="42" />
-            <circle cx="-72" cy="-4" r="40" />
-            <circle cx="-12" cy="-34" r="58" />
-            <circle cx="58" cy="-8" r="44" />
-            <circle cx="106" cy="16" r="26" />
+        <!-- 星星 -->
+        <g fill="#d7ecff">
+          <circle cx="150" cy="118" r="2.2" opacity=".85" />
+          <circle cx="332" cy="76" r="1.6" opacity=".7" />
+          <circle cx="470" cy="182" r="2" opacity=".8" />
+          <circle cx="618" cy="92" r="1.5" opacity=".65" />
+          <circle cx="760" cy="206" r="1.8" opacity=".7" />
+          <circle cx="905" cy="72" r="2.4" opacity=".9" />
+          <circle cx="1010" cy="330" r="1.6" opacity=".6" />
+          <circle cx="1318" cy="340" r="2" opacity=".75" />
+          <circle cx="1382" cy="128" r="1.6" opacity=".65" />
+          <circle cx="560" cy="318" r="1.5" opacity=".55" />
+          <circle cx="86" cy="286" r="1.8" opacity=".6" />
+          <circle cx="1206" cy="452" r="1.6" opacity=".5" />
+          <circle cx="690" cy="404" r="1.4" opacity=".45" />
+        </g>
+        <g fill="#eaf6ff">
+          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(408 128) scale(.9)" opacity=".9" />
+          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(690 122) scale(.72)" opacity=".8" />
+          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(960 198) scale(.62)" opacity=".85" />
+          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(1240 96) scale(.78)" opacity=".88" />
+          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(120 402) scale(.5)" opacity=".65" />
+        </g>
+
+        <!-- 流星 -->
+        <path d="M842 118 934 78" stroke="url(#lgTrail)" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="934" cy="78" r="2.8" fill="#fff6dd" opacity=".95" />
+
+        <!-- 月亮（带困困的小表情） -->
+        <circle cx="1162" cy="188" r="250" fill="url(#lgMoonGlow)" />
+        <circle cx="1162" cy="188" r="64" fill="url(#lgMoon)" />
+        <g fill="none" stroke="#b79f6f" stroke-width="2.6" stroke-linecap="round" opacity=".7">
+          <path d="M1136 186q7 8 14 0" />
+          <path d="M1174 186q7 8 14 0" />
+          <path d="M1152 206q10 7 20 0" />
+        </g>
+        <ellipse cx="1130" cy="202" rx="8" ry="4.2" fill="#f5b8a6" opacity=".55" />
+        <ellipse cx="1194" cy="202" rx="8" ry="4.2" fill="#f5b8a6" opacity=".55" />
+
+        <!-- 远处云层 -->
+        <g fill="url(#lgCloudDim)">
+          <g transform="translate(1240 318)" opacity=".34">
+            <ellipse cx="0" cy="22" rx="146" ry="40" />
+            <circle cx="-74" cy="-2" r="38" />
+            <circle cx="-12" cy="-32" r="56" />
+            <circle cx="58" cy="-6" r="42" />
+            <circle cx="108" cy="16" r="24" />
           </g>
-          <g transform="translate(1338 468) scale(.72)" opacity=".7">
+          <g transform="translate(1014 414) scale(.62)" opacity=".24">
             <ellipse cx="0" cy="20" rx="120" ry="36" />
             <circle cx="-52" cy="-2" r="34" /><circle cx="2" cy="-26" r="46" /><circle cx="54" cy="-2" r="32" />
           </g>
-          <g transform="translate(112 452) scale(.8)" opacity=".8">
-            <ellipse cx="0" cy="18" rx="112" ry="34" />
-            <circle cx="-52" cy="0" r="32" /><circle cx="4" cy="-22" r="42" /><circle cx="54" cy="2" r="30" />
+          <g transform="translate(1338 486) scale(.66)" opacity=".22">
+            <ellipse cx="0" cy="20" rx="112" ry="34" />
+            <circle cx="-48" cy="0" r="32" /><circle cx="4" cy="-22" r="42" /><circle cx="52" cy="2" r="30" />
           </g>
         </g>
 
-        <!-- 可爱云朵（带表情） -->
-        <g transform="translate(222 208)">
-          <g fill="url(#lgCloud)">
-            <ellipse cx="0" cy="16" rx="88" ry="44" />
+        <!-- 可爱小云朵（睡着啦） -->
+        <g transform="translate(236 214)">
+          <g fill="url(#lgCloud)" opacity=".92">
+            <ellipse cx="0" cy="18" rx="92" ry="44" />
             <circle cx="-58" cy="-2" r="36" />
-            <circle cx="-6" cy="-28" r="50" />
-            <circle cx="52" cy="-6" r="38" />
-            <circle cx="82" cy="14" r="22" />
+            <circle cx="-6" cy="-28" r="52" />
+            <circle cx="52" cy="-6" r="40" />
+            <circle cx="86" cy="16" r="23" />
           </g>
-          <ellipse cx="2" cy="34" rx="66" ry="14" fill="#cfe8ff" opacity=".55" />
-          <ellipse cx="-42" cy="12" rx="11" ry="6" fill="#ffb5c8" opacity=".8" />
-          <ellipse cx="40" cy="12" rx="11" ry="6" fill="#ffb5c8" opacity=".8" />
-          <circle cx="-24" cy="-2" r="4.6" fill="#3d6fa8" />
-          <circle cx="22" cy="-2" r="4.6" fill="#3d6fa8" />
-          <circle cx="-22.6" cy="-3.6" r="1.4" fill="#ffffff" />
-          <circle cx="23.4" cy="-3.6" r="1.4" fill="#ffffff" />
-          <path d="M-9 11 Q -1 19 9 11" fill="none" stroke="#3d6fa8" stroke-width="3" stroke-linecap="round" />
-        </g>
-
-        <!-- 星星点缀 -->
-        <g fill="#ffffff">
-          <path d="M0 -9C1 -2 2 -1 9 0 2 1 1 2 0 9-1 2-2 1-9 0-2-1-1-2 0-9Z" transform="translate(432 150)" opacity=".9" />
-          <path d="M0 -9C1 -2 2 -1 9 0 2 1 1 2 0 9-1 2-2 1-9 0-2-1-1-2 0-9Z" transform="translate(962 122) scale(.8)" opacity=".85" />
-          <path d="M0 -9C1 -2 2 -1 9 0 2 1 1 2 0 9-1 2-2 1-9 0-2-1-1-2 0-9Z" transform="translate(520 268) scale(.55)" opacity=".8" />
-          <path d="M0 -9C1 -2 2 -1 9 0 2 1 1 2 0 9-1 2-2 1-9 0-2-1-1-2 0-9Z" transform="translate(1010 560) scale(.6)" opacity=".8" />
-          <circle cx="380" cy="228" r="2.6" opacity=".8" />
-          <circle cx="892" cy="180" r="2.2" opacity=".7" />
-          <circle cx="1040" cy="410" r="2" opacity=".55" />
+          <ellipse cx="2" cy="38" rx="68" ry="14" fill="#7ea6d2" opacity=".35" />
+          <ellipse cx="-42" cy="14" rx="11" ry="5.6" fill="#f7a8bd" opacity=".6" />
+          <ellipse cx="42" cy="14" rx="11" ry="5.6" fill="#f7a8bd" opacity=".6" />
+          <g fill="none" stroke="#31557f" stroke-width="3.2" stroke-linecap="round">
+            <path d="M-28 2q6 7 12 0" />
+            <path d="M18 2q6 7 12 0" />
+          </g>
+          <path d="M-6 14q6 5 12 0" fill="none" stroke="#31557f" stroke-width="2.6" stroke-linecap="round" opacity=".8" />
+          <!-- 小睡泡 -->
+          <g fill="none" stroke="#cfe6ff" stroke-width="2.4" stroke-linecap="round" opacity=".75">
+            <circle cx="96" cy="-42" r="5" />
+            <circle cx="110" cy="-66" r="8" />
+            <circle cx="128" cy="-96" r="11" />
+          </g>
         </g>
 
         <!-- 远山 -->
-        <path d="M0 764C150 688 306 700 452 764V900H0Z" fill="url(#lgHillA)" opacity=".55" />
-        <path d="M988 764C1140 678 1322 692 1440 746V900H988Z" fill="url(#lgHillB)" opacity=".5" />
+        <path d="M0 742C130 690 292 688 440 742V900H0Z" fill="url(#lgHillA)" opacity=".85" />
+        <path d="M1006 742C1150 684 1318 692 1440 734V900H1006Z" fill="url(#lgHillB)" opacity=".9" />
 
-        <!-- 城市剪影 -->
-        <g fill="#ffffff" opacity=".34">
-          <rect x="-8" y="668" width="52" height="96" rx="10" />
-          <rect x="54" y="628" width="44" height="136" rx="10" />
-          <rect x="108" y="680" width="40" height="84" rx="9" />
-          <rect x="156" y="646" width="48" height="118" rx="10" />
-          <rect x="212" y="690" width="38" height="74" rx="9" />
-          <rect x="1118" y="684" width="40" height="80" rx="9" />
-          <rect x="1166" y="648" width="46" height="116" rx="10" />
-          <rect x="1220" y="668" width="42" height="96" rx="10" />
-          <rect x="1270" y="622" width="48" height="142" rx="10" />
-          <rect x="1326" y="676" width="42" height="88" rx="9" />
-          <rect x="1376" y="650" width="52" height="114" rx="10" />
+        <!-- 城市剪影（零星灯火） -->
+        <g fill="#071730">
+          <rect x="-10" y="672" width="46" height="94" rx="8" />
+          <rect x="42" y="640" width="40" height="126" rx="8" />
+          <rect x="88" y="690" width="36" height="76" rx="7" />
+          <rect x="130" y="662" width="44" height="104" rx="8" />
+          <rect x="180" y="698" width="34" height="68" rx="7" />
+          <rect x="220" y="674" width="40" height="92" rx="8" />
+          <rect x="1148" y="690" width="36" height="76" rx="7" />
+          <rect x="1190" y="656" width="44" height="110" rx="8" />
+          <rect x="1240" y="676" width="38" height="90" rx="8" />
+          <rect x="1284" y="632" width="44" height="134" rx="8" />
+          <rect x="1334" y="684" width="38" height="82" rx="7" />
+          <rect x="1378" y="656" width="52" height="110" rx="8" />
+        </g>
+        <g fill="#ffe6b0" opacity=".55">
+          <rect x="52" y="654" width="5" height="6" rx="1" /><rect x="66" y="674" width="5" height="6" rx="1" />
+          <rect x="140" y="676" width="5" height="6" rx="1" /><rect x="152" y="700" width="5" height="6" rx="1" />
+          <rect x="230" y="688" width="5" height="6" rx="1" />
+          <rect x="1200" y="670" width="5" height="6" rx="1" /><rect x="1214" y="696" width="5" height="6" rx="1" />
+          <rect x="1294" y="650" width="5" height="6" rx="1" /><rect x="1308" y="682" width="5" height="6" rx="1" />
+          <rect x="1388" y="674" width="5" height="6" rx="1" />
+        </g>
+        <g fill="#9fe3ff" opacity=".55">
+          <rect x="98" y="704" width="5" height="6" rx="1" /><rect x="190" y="712" width="5" height="6" rx="1" />
+          <rect x="1158" y="704" width="5" height="6" rx="1" /><rect x="1250" y="694" width="5" height="6" rx="1" />
+          <rect x="1344" y="700" width="5" height="6" rx="1" />
         </g>
 
         <!-- 江面 -->
-        <path d="M0 722C240 712 430 732 720 724 1010 716 1220 732 1440 720V900H0Z" fill="url(#lgWater)" opacity=".9" />
-        <g fill="none" stroke="#ffffff" stroke-linecap="round" opacity=".55">
-          <path d="M96 792c22-8 42-8 64 0s42 8 64 0" stroke-width="4" />
-          <path d="M1108 806c24-8 46-8 70 0s46 8 70 0" stroke-width="4" />
-          <path d="M470 842c26-9 50-9 76 0s50 9 76 0" stroke-width="4" opacity=".7" />
-          <path d="M860 828c20-7 38-7 58 0s38 7 58 0" stroke-width="3.5" opacity=".6" />
-          <path d="M180 862c30-10 58-10 88 0s58 10 88 0" stroke-width="4" opacity=".45" />
+        <path d="M0 748C240 738 430 756 720 750 1010 744 1220 758 1440 748V900H0Z" fill="url(#lgWater)" />
+
+        <!-- 月光倒影 -->
+        <ellipse cx="1162" cy="806" rx="58" ry="82" fill="#ffe9b8" opacity=".2" filter="url(#lgBlur)" />
+        <g fill="none" stroke="#ffe9b8" stroke-linecap="round" opacity=".4">
+          <path d="M1118 792h88" stroke-width="3" />
+          <path d="M1134 812h56" stroke-width="2.6" />
+          <path d="M1124 832h76" stroke-width="2.4" opacity=".7" />
+          <path d="M1146 852h32" stroke-width="2.2" opacity=".55" />
         </g>
 
-        <!-- 白色悬索桥 -->
-        <g fill="none" stroke="#ffffff" stroke-linecap="round">
-          <path d="M26 742H1414" stroke="url(#lgDeck)" stroke-width="9" />
-          <path d="M30 742Q210 650 392 592" stroke-width="5" opacity=".92" />
-          <path d="M392 592C520 706 920 706 1048 592" stroke-width="5" opacity=".95" />
-          <path d="M1048 592Q1230 650 1410 742" stroke-width="5" opacity=".92" />
-          <path d="M465 635V742M566 664V742M720 678V742M874 664V742M975 635V742" stroke-width="2.2" opacity=".38" />
-          <path d="M250 674V742M320 638V742M1160 642V742M1236 678V742" stroke-width="2" opacity=".3" />
-          <path d="M392 592V822M1048 592V822" stroke-width="14" opacity=".95" />
-          <path d="M384 814H400M1040 814H1056" stroke-width="8" opacity=".95" />
+        <!-- 江面波纹 -->
+        <g fill="none" stroke="#9fe3ff" stroke-linecap="round" opacity=".26">
+          <path d="M96 806c22-8 42-8 64 0s42 8 64 0" stroke-width="3.4" />
+          <path d="M470 842c26-9 50-9 76 0s50 9 76 0" stroke-width="3.2" opacity=".8" />
+          <path d="M860 826c20-7 38-7 58 0s38 7 58 0" stroke-width="3" />
+          <path d="M180 866c30-10 58-10 88 0s58 10 88 0" stroke-width="3" opacity=".6" />
+          <path d="M1236 848c24-8 46-8 70 0s46 8 70 0" stroke-width="3" opacity=".7" />
         </g>
-        <circle cx="392" cy="584" r="9" fill="#ffffff" />
-        <circle cx="1048" cy="584" r="9" fill="#ffffff" />
+
+        <!-- 江上发光悬索桥 -->
+        <g filter="url(#lgGlow)">
+          <g fill="none" stroke="url(#lgDeck)" stroke-linecap="round">
+            <path d="M28 724H1412" stroke-width="6" />
+            <path d="M30 724Q220 618 414 566" stroke-width="3" opacity=".75" />
+            <path d="M414 566C560 712 880 712 1026 566" stroke-width="3" opacity=".85" />
+            <path d="M1026 566Q1220 618 1410 724" stroke-width="3" opacity=".75" />
+            <path d="M414 566V838M1026 566V838" stroke-width="11" />
+          </g>
+          <g fill="none" stroke="#b9e9ff" stroke-width="1.7" opacity=".34">
+            <path d="M470 606V724M530 628V724M590 644V724M650 654V724M714 660V724M780 660V724M846 654V724M906 644V724M966 628V724" />
+            <path d="M250 668V724M330 634V724M1160 626V724M1240 658V724" />
+          </g>
+        </g>
+        <g fill="#eaf8ff">
+          <circle cx="414" cy="556" r="6" />
+          <circle cx="1026" cy="556" r="6" />
+        </g>
+        <g fill="#ffe9b8" opacity=".8">
+          <circle cx="360" cy="724" r="3" /><circle cx="520" cy="724" r="3" />
+          <circle cx="720" cy="724" r="3" /><circle cx="920" cy="724" r="3" />
+          <circle cx="1080" cy="724" r="3" />
+        </g>
+        <!-- 桥面江面倒影 -->
+        <path d="M120 754H1320" stroke="#7dd3fc" stroke-width="2" opacity=".14" />
 
         <!-- 小帆船 -->
-        <g transform="translate(262 806)">
-          <path d="M0-6V-44L26-6Z" fill="#ffffff" opacity=".95" />
-          <path d="M-4-6V-34L-22-6Z" fill="#ffffff" opacity=".8" />
-          <path d="M-24-6H34L24 8H-14Z" fill="#ffffff" opacity=".96" />
-          <ellipse cx="4" cy="20" rx="30" ry="5" fill="#3f82c9" opacity=".28" />
+        <g transform="translate(272 786)">
+          <path d="M0-6V-52L34-6Z" fill="#dceeff" opacity=".92" />
+          <path d="M-5-6V-38L-27-6Z" fill="#9fc8ef" opacity=".8" />
+          <path d="M-28-6H40L28 10H-18Z" fill="#0d2b4f" />
+          <path d="M-28-6H40" stroke="#9fe3ff" stroke-width="2" opacity=".8" stroke-linecap="round" />
+          <ellipse cx="4" cy="24" rx="34" ry="5" fill="#7dd3fc" opacity=".18" />
         </g>
       </svg>
 
       <div class="login-card">
         <div class="login-header">
           <div class="brand-logo brand-logo-lg">
-            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 17h17.6" stroke="#fde68a" stroke-width="2"/><path d="M4.6 17C4.6 10 8 7.2 12 7.2s7.4 2.8 7.4 9.8"/><path d="M8.3 12.3V17M12 10.3V17M15.7 12.3V17" stroke-width="1.3" opacity=".9"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 4.4v12.4M16.6 4.4v12.4" stroke-width="1.9"/><path d="M7.4 5.8 3 16.8M7.4 8.6 4.5 16.8M7.4 11.4 6 16.8" stroke-width="1.3" opacity=".74"/><path d="M16.6 5.8 21 16.8M16.6 8.6 19.5 16.8M16.6 11.4 18 16.8" stroke-width="1.3" opacity=".74"/><path d="M2.2 16.8h19.6" stroke-width="1.8"/><path d="M3 20c1.3-.8 2.6-.8 3.9 0s2.6.8 3.9 0 2.6-.8 3.9 0 2.6.8 3.9 0 1.6-.5 2-.7" stroke-width="1.15" opacity=".5"/></svg>
           </div>
           <div class="brand-text">
             <div class="brand-title">上海市桥隧群数字孪生平台</div>
@@ -207,7 +316,7 @@
       <!-- 顶部岛状导航栏 -->
       <header class="top-hud glass-panel" :class="{ 'scene-mode': viewMode === 'linkmap' }">
         <div class="brand-group">
-          <div class="brand-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 17h17.6" stroke="#fde68a" stroke-width="2.1"/><path d="M4.6 17C4.6 10 8 7.2 12 7.2s7.4 2.8 7.4 9.8"/><path d="M8.3 12.3V17M12 10.3V17M15.7 12.3V17" stroke-width="1.4" opacity=".9"/></svg></div>
+          <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 4.4v12.4M16.6 4.4v12.4" stroke-width="1.9"/><path d="M7.4 5.8 3 16.8M7.4 8.6 4.5 16.8M7.4 11.4 6 16.8" stroke-width="1.3" opacity=".74"/><path d="M16.6 5.8 21 16.8M16.6 8.6 19.5 16.8M16.6 11.4 18 16.8" stroke-width="1.3" opacity=".74"/><path d="M2.2 16.8h19.6" stroke-width="1.8"/><path d="M3 20c1.3-.8 2.6-.8 3.9 0s2.6.8 3.9 0 2.6-.8 3.9 0 2.6.8 3.9 0 1.6-.5 2-.7" stroke-width="1.15" opacity=".5"/></svg></div>
           <div class="brand-text">
             <div class="brand-title">上海市桥隧群数字孪生平台</div>
             <div class="brand-sub">群桥展示 · 查询 · 管理</div>
@@ -391,7 +500,7 @@
                     <i class="chip-led"></i>
                   </div>
                   <div class="toggle-cell span-2 bridge-cell" :class="{ active: showBridgeLine }" @click="toggleBridgeLine">
-                    <span class="tog-ico" style="color:#f4c96a"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 16h19M4.5 16a7.5 7.5 0 0 1 15 0M4.5 16v3M19.5 16v3M9 16v-3.2M15 16v-3.2"/></svg></span>
+                    <span class="tog-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 16h19M4.5 16a7.5 7.5 0 0 1 15 0M4.5 16v3M19.5 16v3M9 16v-3.2M15 16v-3.2"/></svg></span>
                     <span class="toggle-label">桥隧实体</span>
                     <i class="chip-led"></i>
                   </div>
@@ -1029,34 +1138,31 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 
 <style scoped>
 /* ==========================================================================
-   晴空浅蓝 · 冰蓝玻璃 HUD —— 设计 Tokens（v18 重做）
+   空间曜石 · 液态玻璃 —— 设计 Tokens
    ========================================================================== */
 .page {
-  --bg-void: #0a2547;
-  --bg-glass: rgba(226, 242, 255, 0.9);
-  --bg-glass-strong: rgba(234, 246, 255, 0.95);
-  --bg-input: rgba(255, 255, 255, 0.8);
-  --panel-grad: linear-gradient(165deg, rgba(242, 250, 255, 0.94) 0%, rgba(214, 236, 254, 0.92) 100%);
-  --border-hairline: rgba(56, 132, 208, 0.22);
-  --border-hover: rgba(14, 165, 233, 0.55);
-  --border-accent: rgba(14, 165, 233, 0.6);
-  --accent-cyan: #0284c7;
-  --accent-sky: #0ea5e9;
-  --accent-blue: #2563eb;
-  --accent-indigo: #4f46e5;
-  --accent-gold: #d9932b;
-  --success: #059669;
-  --warning: #d97706;
-  --danger: #e11d48;
-  --text-primary: #0c2b52;
-  --text-secondary: #3c6694;
-  --text-muted: #6b8fb5;
-  --top-spec: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-spatial: 0 16px 38px rgba(4, 26, 58, 0.34), 0 2px 8px rgba(4, 26, 58, 0.12);
+  --bg-void: #060B14;
+  --bg-glass: rgba(10, 18, 34, 0.72);
+  --bg-glass-strong: rgba(8, 15, 29, 0.86);
+  --bg-input: rgba(6, 12, 24, 0.65);
+  --border-hairline: rgba(56, 189, 248, 0.18);
+  --border-hover: rgba(56, 189, 248, 0.42);
+  --border-accent: rgba(56, 189, 248, 0.44);
+  --accent-cyan: #38BDF8;
+  --accent-blue: #3B82F6;
+  --accent-indigo: #6366F1;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #F43F5E;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #475569;
+  --top-spec: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-spatial: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 189, 248, 0.07);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --radius-sm: 9px;
+  --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-lg: 16px;
   --radius-pill: 9999px;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
 
@@ -1075,25 +1181,18 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   font-family: var(--font-mono);
 }
 
-/* 冰蓝玻璃通用面板 */
+/* 液态玻璃通用面板 */
 .glass-panel {
-  background: var(--panel-grad);
+  background: var(--bg-glass);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  box-shadow:
-    0 16px 38px rgba(4, 26, 58, 0.34),
-    0 0 0 1px rgba(96, 170, 235, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-spatial), var(--top-spec);
   transition: all 0.3s var(--ease-spring);
 }
 .glass-panel:hover {
-  border-color: rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 18px 42px rgba(4, 26, 58, 0.38),
-    0 0 0 1px rgba(56, 160, 235, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  border-color: var(--border-hover);
 }
 
 /* ================================================================
@@ -1116,8 +1215,12 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 46%, rgba(140, 205, 255, 0.10) 0%, rgba(30, 90, 160, 0.02) 46%, rgba(3, 18, 44, 0.42) 100%);
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 50%, transparent 95%);
+  mask-image: radial-gradient(ellipse at center, black 50%, transparent 95%);
 }
 
 /* ================================================================
@@ -1143,16 +1246,18 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   min-width: 0;
 }
 .brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: linear-gradient(150deg, #4cc3fb 0%, #2f7ff0 55%, #1d4ed8 100%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #6366f1 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   flex-shrink: 0;
 }
 .brand-text {
@@ -1161,19 +1266,18 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   min-width: 0;
 }
 .brand-title {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
   color: var(--text-primary);
-  letter-spacing: 0.3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .brand-sub {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.9px;
+  letter-spacing: 0.5px;
   color: var(--text-muted);
 }
 
@@ -1182,12 +1286,11 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   position: relative;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(56, 132, 208, 0.22);
+  background: var(--bg-input);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-pill);
   padding: 4px;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 2px rgba(30, 80, 140, 0.08);
 }
 .switcher-indicator {
   position: absolute;
@@ -1195,10 +1298,10 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   left: 4px;
   width: calc(50% - 4px);
   height: calc(100% - 8px);
-  background: linear-gradient(135deg, #38bdf8 0%, #2f7ff0 55%, #2563eb 100%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.28), rgba(59, 130, 246, 0.34));
+  border: 1px solid rgba(56, 189, 248, 0.5);
   border-radius: var(--radius-pill);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 18px rgba(56, 189, 248, 0.18);
   transition: transform 0.3s var(--ease-spring);
   pointer-events: none;
 }
@@ -1223,15 +1326,9 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   transition: color 0.25s var(--ease-spring);
   white-space: nowrap;
 }
-.switcher-btn:hover {
-  color: var(--text-primary);
-}
 .switcher-btn.active {
-  color: #ffffff;
+  color: #fff;
   font-weight: 600;
-}
-.switcher-btn.active:hover {
-  color: #ffffff;
 }
 
 /* 右侧用户区 */
@@ -1247,33 +1344,33 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   gap: 8px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(56, 132, 208, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-hairline);
   color: var(--text-secondary);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: default;
   transition: all 0.25s var(--ease-spring);
   flex-shrink: 0;
   white-space: nowrap;
 }
 .admin-pill:hover {
-  border-color: rgba(14, 165, 233, 0.45);
-  background: rgba(255, 255, 255, 0.78);
-  color: var(--text-primary);
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
+  color: #fff;
 }
 .admin-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #0ea5e9;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18), 0 0 8px rgba(14, 165, 233, 0.8);
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
   animation: pulse-cyan 2s infinite;
   flex-shrink: 0;
 }
 @keyframes pulse-cyan {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.28); opacity: 0.6; }
+  50% { transform: scale(1.35); opacity: 0.55; }
 }
 .logout-btn {
   display: flex;
@@ -1282,54 +1379,18 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   gap: 6px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(225, 29, 72, 0.26);
-  color: #e11d48;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-hairline);
+  color: var(--danger);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.25s var(--ease-spring);
 }
 .logout-btn:hover {
-  background: rgba(244, 63, 94, 0.12);
-  border-color: rgba(225, 29, 72, 0.45);
-  color: #be123c;
-}
-
-/* 三维场景视图下：顶栏保持三维场景的深海蓝玻璃风格 */
-.top-hud.scene-mode {
-  background: rgba(7, 16, 30, 0.8);
-  border-color: rgba(56, 189, 248, 0.22);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.top-hud.scene-mode .brand-title { color: #f3f8ff; }
-.top-hud.scene-mode .brand-sub { color: #8aa4bf; }
-.top-hud.scene-mode .brand-logo {
-  border-color: rgba(255, 255, 255, 0.38);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-.top-hud.scene-mode .view-switcher {
-  background: rgba(6, 16, 32, 0.72);
-  border-color: rgba(56, 189, 248, 0.22);
-  box-shadow: none;
-}
-.top-hud.scene-mode .switcher-indicator {
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.34), rgba(59, 130, 246, 0.42));
-  border-color: rgba(56, 189, 248, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 18px rgba(56, 189, 248, 0.2);
-}
-.top-hud.scene-mode .switcher-btn { color: #9db6d2; }
-.top-hud.scene-mode .switcher-btn:hover { color: #e2ecf8; }
-.top-hud.scene-mode .switcher-btn.active { color: #ffffff; }
-.top-hud.scene-mode .admin-pill {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(56, 189, 248, 0.2);
-  color: #c7dcf3;
-}
-.top-hud.scene-mode .logout-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(244, 63, 94, 0.32);
-  color: #fb7185;
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fff;
 }
 
 /* ================================================================
@@ -1369,11 +1430,11 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   width: 22px;
   height: 44px;
   padding: 0;
-  border-radius: 0 11px 11px 0;
+  border-radius: 0 10px 10px 0;
   background: var(--bg-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-hairline);
   border-left: none;
   color: var(--accent-cyan);
   cursor: pointer;
@@ -1381,16 +1442,15 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   align-items: center;
   justify-content: center;
   z-index: 26;
-  box-shadow: 4px 6px 16px rgba(4, 26, 58, 0.22);
   transition: left 0.3s var(--ease-spring), background 0.25s var(--ease-spring), border-color 0.25s var(--ease-spring);
 }
 .sidebar-toggle-btn:hover {
-  border-color: rgba(14, 165, 233, 0.5);
-  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.15);
 }
 .sidebar-toggle-btn.collapsed {
   left: 0;
-  border-left: 1px solid rgba(255, 255, 255, 0.8);
+  border-left: 1px solid var(--border-hairline);
 }
 .sidebar-toggle-btn svg {
   transition: transform 0.3s var(--ease-spring);
@@ -1428,15 +1488,15 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .dock-resize-handle::after,
 .hud-resize-handle::after {
   content: "";
-  width: 3px;
+  width: 2px;
   height: 34px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.55);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
   transition: background 0.2s;
 }
 .dock-resize-handle:hover::after,
 .hud-resize-handle:hover::after {
-  background: #38bdf8;
+  background: rgba(56, 189, 248, 0.65);
 }
 
 /* 卡片头部与内容 */
@@ -1453,35 +1513,24 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .card-title-group {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 5px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: 0.3px;
+  color: #8FD0F4;
   min-width: 0;
 }
 .card-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  color: var(--accent-cyan);
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-  color: #0284c7;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(196, 228, 252, 0.9));
-  border: 1px solid rgba(56, 150, 225, 0.32);
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12), inset 0 1px 0 #ffffff;
+  font-size: 13px;
 }
+.card-icon .el-icon,
 .card-icon svg {
-  width: 15px;
-  height: 15px;
-}
-.card-icon.gold {
-  color: #d9932b;
-  background: linear-gradient(160deg, rgba(255, 251, 240, 0.96), rgba(253, 232, 190, 0.9));
-  border-color: rgba(217, 147, 43, 0.38);
-  box-shadow: 0 2px 6px rgba(217, 147, 43, 0.14), inset 0 1px 0 #ffffff;
+  width: 11px;
+  height: 11px;
+  font-size: 13px;
 }
 .card-header-right {
   display: flex;
@@ -1492,27 +1541,21 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .micro-badge {
   font-family: var(--font-mono);
   font-size: 9.5px;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(14, 165, 233, 0.36);
-  color: #0369a1;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #7dd3fc;
   white-space: nowrap;
-}
-.micro-badge.gold {
-  background: rgba(245, 180, 70, 0.16);
-  border-color: rgba(217, 150, 40, 0.42);
-  color: #9a6413;
 }
 .chevron-wrap {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1px solid rgba(56, 132, 208, 0.24);
-  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--border-hairline);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1527,7 +1570,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   color: var(--accent-cyan);
 }
 .card-body {
-  border-top: 1px solid rgba(56, 132, 208, 0.2);
+  border-top: 1px solid var(--border-hairline);
   padding: 10px 12px;
   animation: fadeInCollapse 0.22s ease;
 }
@@ -1542,7 +1585,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   align-items: center;
   padding-bottom: 8px;
   margin-bottom: 10px;
-  border-bottom: 1px solid rgba(56, 132, 208, 0.2);
+  border-bottom: 1px solid var(--border-hairline);
 }
 .net-stat {
   font-family: var(--font-mono);
@@ -1552,13 +1595,13 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .net-stat b {
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--text-primary);
   margin-left: 4px;
 }
 .net-stat + .net-stat {
-  border-left: 1px solid rgba(56, 132, 208, 0.24);
+  border-left: 1px solid var(--border-hairline);
   padding-left: 12px;
   margin-left: 12px;
 }
@@ -1600,7 +1643,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   width: 100%;
   box-sizing: border-box;
   background: var(--bg-input);
-  border: 1px solid rgba(80, 150, 220, 0.32);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
   font-size: 12.5px;
@@ -1612,12 +1655,11 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   padding-left: 32px;
 }
 .glass-input:focus {
-  background: #ffffff;
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
 }
 .glass-input::placeholder {
-  color: #8babc9;
+  color: var(--text-muted);
 }
 
 /* ================================================================
@@ -1630,23 +1672,23 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 29px;
+  height: 28px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
   font-size: 12px;
-  font-weight: 600;
-  color: #ffffff;
+  font-weight: 500;
+  color: #fff;
   white-space: nowrap;
   cursor: pointer;
-  background: linear-gradient(135deg, #38bdf8 0%, #2f7ff0 52%, #2563eb 100%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.25);
   transition: all 0.25s var(--ease-spring);
 }
 .shimmer-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.1);
   transform: translateY(-1px);
-  box-shadow: 0 7px 18px rgba(37, 99, 235, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 5px 16px rgba(37, 99, 235, 0.35);
 }
 .shimmer-btn:disabled {
   opacity: 0.5;
@@ -1661,22 +1703,21 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 29px;
+  height: 28px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   font-size: 12px;
-  font-weight: 600;
-  color: #0369a1;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(56, 140, 220, 0.38);
+  font-weight: 500;
+  color: #7dd3fc;
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid rgba(56, 189, 248, 0.28);
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.25s var(--ease-spring);
 }
 .outline-mini-btn:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(14, 165, 233, 0.62);
-  color: #075985;
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.5);
 }
 .outline-mini-btn:disabled {
   opacity: 0.5;
@@ -1692,17 +1733,16 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .link-btn {
   background: none;
   border: none;
-  color: #0369a1;
+  color: var(--accent-cyan);
   font-size: 12.5px;
-  font-weight: 600;
   cursor: pointer;
   padding: 0;
 }
 .link-btn:hover {
-  color: #0ea5e9;
+  color: #7dd3fc;
 }
 
-/* 开关网格：浅蓝玻璃芯片 */
+/* 开关网格：micro-chip */
 .toggle-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1712,66 +1752,26 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .toggle-cell {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 7px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(80, 150, 220, 0.28);
-  font-size: 12px;
-  font-weight: 600;
-  color: #1b4573;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-.toggle-cell .tog-ico {
-  display: flex;
-  align-items: center;
   justify-content: center;
-  color: #4b7dad;
-  flex-shrink: 0;
-  transition: color 0.2s ease;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.25s var(--ease-spring);
 }
 .toggle-cell:hover {
-  border-color: rgba(14, 165, 233, 0.55);
-  background: rgba(255, 255, 255, 0.9);
-  color: #0c2b52;
-}
-.toggle-cell:hover .tog-ico {
-  color: #0284c7;
+  border-color: rgba(56, 189, 248, 0.35);
+  color: var(--text-primary);
 }
 .toggle-cell.active {
-  background: linear-gradient(135deg, #45c2fa 0%, #2f86f0 55%, #2563eb 100%);
-  border-color: rgba(255, 255, 255, 0.55);
-  color: #ffffff;
-  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-.toggle-cell.active .tog-ico {
-  color: #ffffff;
-}
-/* 桥隧实体芯片：暖金点缀 */
-.toggle-cell.bridge-cell {
-  border-color: rgba(217, 147, 43, 0.42);
-  background: rgba(255, 248, 230, 0.82);
-  color: #7a5210;
-}
-.toggle-cell.bridge-cell .tog-ico {
-  color: #d9932b;
-}
-.toggle-cell.bridge-cell:hover {
-  border-color: rgba(217, 147, 43, 0.75);
-  background: rgba(255, 250, 236, 0.98);
-  color: #6b470c;
-}
-.toggle-cell.bridge-cell.active {
-  background: linear-gradient(135deg, #fbc14a 0%, #f59e0b 60%, #ea8a0a 100%);
-  border-color: rgba(255, 255, 255, 0.55);
-  color: #ffffff;
-  box-shadow: 0 5px 14px rgba(217, 130, 20, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-.toggle-cell.bridge-cell.active .tog-ico {
-  color: #ffffff;
+  background: rgba(56, 189, 248, 0.06);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: #fff;
 }
 .toggle-cell.span-2 {
   grid-column: span 2;
@@ -1779,15 +1779,14 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .chip-led {
   width: 6px;
   height: 6px;
-  margin-left: auto;
   border-radius: 50%;
-  background: rgba(110, 150, 195, 0.45);
+  background: #334155;
   flex-shrink: 0;
   transition: all 0.25s var(--ease-spring);
 }
 .toggle-cell.active .chip-led {
-  background: #ffffff;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28), 0 0 8px rgba(255, 255, 255, 0.9);
+  background: var(--accent-cyan);
+  box-shadow: 0 0 6px var(--accent-cyan);
 }
 
 /* 表单 2 列网格 */
@@ -1800,9 +1799,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .field-label {
   display: block;
   font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
   margin-bottom: 5px;
 }
 .btn-row-2 {
@@ -1819,9 +1817,9 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .spread-metrics {
   margin-top: 10px;
   padding: 8px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(56, 132, 208, 0.22);
+  border-radius: 10px;
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid var(--border-hairline);
   display: none;
 }
 .spread-metrics.visible {
@@ -1841,8 +1839,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .metric-val {
   font-family: var(--font-mono);
   font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
+  font-weight: 600;
+  color: #f8fafc;
 }
 .metric-label {
   font-family: var(--font-mono);
@@ -1861,8 +1859,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   padding: 2px 0;
 }
 .bridge-option .b-code {
-  color: #0369a1;
-  font-weight: 600;
+  color: var(--accent-cyan);
+  font-weight: 500;
   font-family: var(--font-mono);
   font-size: 12.5px;
   min-width: 44px;
@@ -1889,9 +1887,9 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   background: var(--bg-glass-strong);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(56, 132, 208, 0.26);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
-  box-shadow: 0 12px 30px rgba(4, 26, 58, 0.22);
+  box-shadow: var(--shadow-spatial);
   padding: 4px;
 }
 .search-results-header {
@@ -1899,9 +1897,9 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   align-items: center;
   justify-content: space-between;
   padding: 6px 10px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  border-bottom: 1px solid rgba(56, 132, 208, 0.16);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   margin-bottom: 4px;
 }
 .search-results-item {
@@ -1915,13 +1913,13 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   transition: background 0.15s ease;
 }
 .search-results-item:hover {
-  background: rgba(56, 189, 248, 0.14);
+  background: rgba(56, 189, 248, 0.12);
 }
 .search-results-item.active {
-  background: rgba(56, 189, 248, 0.2);
+  background: rgba(56, 189, 248, 0.16);
 }
 .search-results-item .b-code {
-  color: #0369a1;
+  color: var(--accent-cyan);
   font-family: var(--font-mono);
   font-size: 12.5px;
   min-width: 36px;
@@ -1974,15 +1972,15 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .right-panel .card-header {
   padding: 0 0 12px;
-  border-bottom: 1px solid rgba(56, 132, 208, 0.2);
+  border-bottom: 1px solid var(--border-hairline);
 }
 .panel-hide-btn {
   width: 22px;
   height: 22px;
   padding: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(56, 132, 208, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-hairline);
   color: var(--text-secondary);
   cursor: pointer;
   display: flex;
@@ -1991,9 +1989,9 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   transition: all 0.25s var(--ease-spring);
 }
 .panel-hide-btn:hover {
-  color: #0369a1;
-  background: rgba(56, 189, 248, 0.18);
-  border-color: rgba(14, 165, 233, 0.55);
+  color: #fff;
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.5);
 }
 .right-panel-reopen {
   position: fixed;
@@ -2011,7 +2009,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .right-panel-reopen:hover {
   border-color: var(--border-accent);
-  color: var(--text-primary);
+  color: #fff;
 }
 .right-panel-reopen .reopen-chevron {
   color: var(--text-muted);
@@ -2024,21 +2022,19 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .basemap-capsule {
   display: flex;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px solid rgba(56, 132, 208, 0.22);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   padding: 4px;
-  box-shadow: inset 0 1px 2px rgba(30, 80, 140, 0.07);
 }
 .basemap-btn {
   flex: 1;
   padding: 5px 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   border: 1px solid transparent;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  font-weight: 600;
   color: var(--text-secondary);
   text-align: center;
   cursor: pointer;
@@ -2047,13 +2043,12 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .basemap-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.65);
 }
 .basemap-btn.active {
-  background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 100%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  color: #ffffff;
-  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(59, 130, 246, 0.3));
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .info-row {
@@ -2062,7 +2057,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   justify-content: space-between;
   gap: 8px;
   padding: 7px 0;
-  border-bottom: 1px solid rgba(56, 132, 208, 0.16);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   font-size: 12.5px;
 }
 .info-row:last-child {
@@ -2070,14 +2065,14 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   padding-bottom: 0;
 }
 .info-key {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 11.5px;
   flex-shrink: 0;
 }
 .info-val {
   font-family: var(--font-mono);
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 12px;
   text-align: right;
   overflow: hidden;
@@ -2085,7 +2080,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   white-space: nowrap;
 }
 .code-val {
-  color: #0369a1;
+  color: #7dd3fc;
   font-size: 11.5px;
 }
 .model-status {
@@ -2094,11 +2089,9 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   gap: 5px;
   color: var(--text-muted);
   font-size: 12px;
-  font-family: inherit;
-  font-weight: 500;
 }
 .model-status.on {
-  color: #047857;
+  color: #6ee7b7;
 }
 .pulse-dot {
   width: 7px;
@@ -2111,7 +2104,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 @keyframes pulse-green {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.4); opacity: 0.55; }
+  50% { transform: scale(1.45); opacity: 0.5; }
 }
 .model-status .pulse-dot {
   width: 6px;
@@ -2122,17 +2115,15 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .bridge-detail-box {
   margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.58);
-  border: 1px solid rgba(56, 132, 208, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-radius: 10px;
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid var(--border-hairline);
 }
 .bridge-detail-empty {
   text-align: center;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.7;
-  padding: 8px 2px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  padding: 8px 0;
 }
 .bridge-detail-head {
   display: flex;
@@ -2143,20 +2134,19 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .bridge-detail-name {
   font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
+  font-weight: 600;
+  color: #fff;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bridge-type-tag {
   font-size: 10.5px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(14, 165, 233, 0.34);
-  color: #0369a1;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--accent-cyan);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -2169,13 +2159,13 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .panel-actions .shimmer-btn {
   flex: 1;
-  height: 29px;
+  height: 28px;
   font-size: 12px;
   padding: 0 8px;
 }
 .panel-actions .outline-mini-btn {
   flex: 1;
-  height: 29px;
+  height: 28px;
   font-size: 10.5px;
 }
 
@@ -2201,25 +2191,23 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--panel-grad);
+  background: var(--bg-glass-strong);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
   padding: 8px 14px;
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
   letter-spacing: 0.2px;
   color: var(--text-secondary);
   white-space: nowrap;
-  box-shadow: 0 12px 28px rgba(4, 26, 58, 0.3), 0 0 0 1px rgba(96, 170, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 .legend-item {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .legend-dot {
   width: 8px;
@@ -2230,25 +2218,24 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   width: 7px;
   height: 7px;
   background: transparent;
-  border: 2px solid #0ea5e9;
-  box-shadow: 0 0 6px rgba(14, 165, 233, 0.7);
+  border: 2px solid var(--accent-cyan);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
 }
 .tool-capsule {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: var(--panel-grad);
+  background: var(--bg-glass-strong);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
   padding: 4px;
-  box-shadow: 0 12px 28px rgba(4, 26, 58, 0.3), 0 0 0 1px rgba(96, 170, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 .icon-btn {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-secondary);
@@ -2259,26 +2246,24 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   transition: all 0.25s var(--ease-spring);
 }
 .icon-btn:hover {
-  background: rgba(56, 189, 248, 0.18);
-  border-color: rgba(14, 165, 233, 0.35);
-  color: #0284c7;
+  background: rgba(56, 189, 248, 0.15);
+  color: #7dd3fc;
 }
 .watermark {
   font-family: var(--font-mono);
   font-size: 9.5px;
-  color: rgba(214, 235, 255, 0.62);
+  color: var(--text-muted);
   letter-spacing: 0.5px;
   text-align: right;
   padding-right: 2px;
-  text-shadow: 0 1px 2px rgba(4, 22, 48, 0.6);
 }
 
 /* ================================================================
-   Element Plus 组件浅蓝玻璃化覆写
+   Element Plus 组件玻璃化覆写
    ================================================================ */
 .left-sidebar :deep(.el-select__wrapper) {
   background: var(--bg-input) !important;
-  border: 1px solid rgba(80, 150, 220, 0.32) !important;
+  border: 1px solid var(--border-hairline) !important;
   box-shadow: none !important;
   border-radius: var(--radius-sm) !important;
   min-height: 30px;
@@ -2287,16 +2272,13 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .left-sidebar :deep(.el-select__wrapper:hover),
 .left-sidebar :deep(.el-select__wrapper.is-focused) {
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16) !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12) !important;
 }
 .left-sidebar :deep(.el-select__placeholder),
 .left-sidebar :deep(.el-select__selected-item) {
   color: var(--text-primary) !important;
   font-size: 12.5px;
-}
-.left-sidebar :deep(.el-select__placeholder.is-transparent) {
-  color: #8babc9 !important;
 }
 .left-sidebar :deep(.el-select__wrapper .el-icon) {
   color: var(--text-muted);
@@ -2304,7 +2286,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 
 .left-sidebar :deep(.el-input-number .el-input__wrapper) {
   background: var(--bg-input) !important;
-  border: 1px solid rgba(80, 150, 220, 0.32) !important;
+  border: 1px solid var(--border-hairline) !important;
   box-shadow: none !important;
   border-radius: var(--radius-sm) !important;
   min-height: 28px;
@@ -2318,8 +2300,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .left-sidebar :deep(.el-input-number .el-input__wrapper:hover),
 .left-sidebar :deep(.el-input-number .el-input__wrapper.is-focus) {
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16) !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12) !important;
 }
 .left-sidebar :deep(.el-input-number .el-input__inner) {
   color: var(--text-primary) !important;
@@ -2336,13 +2318,13 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(56, 189, 248, 0.12) !important;
-  color: #0284c7 !important;
-  border-left: 1px solid rgba(80, 150, 220, 0.28) !important;
+  background: rgba(56, 189, 248, 0.08) !important;
+  color: var(--accent-cyan) !important;
+  border-left: 1px solid var(--border-hairline) !important;
 }
 .left-sidebar :deep(.el-input-number__increase) {
   top: 1px;
-  border-bottom: 1px solid rgba(80, 150, 220, 0.28) !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
   border-radius: 0 var(--radius-sm) 0 0;
 }
 .left-sidebar :deep(.el-input-number__decrease) {
@@ -2362,12 +2344,12 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .left-sidebar :deep(.el-input-number__decrease:hover),
 .left-sidebar :deep(.el-input-number__increase:hover) {
-  color: #0369a1 !important;
-  background: rgba(56, 189, 248, 0.28) !important;
+  color: #fff !important;
+  background: rgba(56, 189, 248, 0.22) !important;
 }
 
 /* ================================================================
-   登录遮罩：ins 风晴空 · 可爱云朵 + 白色悬索桥
+   登录遮罩（液态玻璃卡片）
    ================================================================ */
 .login-overlay {
   position: fixed;
@@ -2376,188 +2358,49 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   background:
-    radial-gradient(760px 540px at 80% 16%, rgba(255, 247, 218, 0.6) 0%, rgba(255, 247, 218, 0) 62%),
-    radial-gradient(900px 620px at 10% 90%, rgba(163, 216, 255, 0.6) 0%, rgba(163, 216, 255, 0) 65%),
-    linear-gradient(180deg, #a6d6ff 0%, #c6e6ff 32%, #e4f3ff 66%, #f5faff 100%);
-}
-.login-sky {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+    radial-gradient(900px 500px at 20% 10%, rgba(56, 189, 248, 0.1) 0%, rgba(56, 189, 248, 0) 60%),
+    radial-gradient(900px 500px at 80% 90%, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0) 60%),
+    var(--bg-void);
 }
 .login-card {
-  position: relative;
-  z-index: 1;
-  width: 424px;
-  max-width: calc(100vw - 40px);
-  background: linear-gradient(168deg, rgba(255, 255, 255, 0.94) 0%, rgba(238, 248, 255, 0.85) 100%);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.96);
-  border-radius: 26px;
-  box-shadow:
-    0 30px 70px rgba(23, 78, 140, 0.24),
-    0 6px 18px rgba(23, 78, 140, 0.10),
-    inset 0 1px 0 #ffffff;
-  padding: 34px 34px 24px;
-  overflow: hidden;
-}
-/* 卡片顶部冰蓝→天蓝高光细线 */
-.login-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 10%;
-  right: 10%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.9) 35%, rgba(37, 99, 235, 0.75) 65%, transparent);
-  pointer-events: none;
+  width: 400px;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-spatial), var(--top-spec);
+  padding: 30px;
 }
 .login-header {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 22px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid rgba(112, 168, 222, 0.26);
-}
-.brand-logo-lg {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  background: linear-gradient(150deg, #4cc3fb 0%, #2f7ff0 55%, #1d4ed8 100%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-.brand-logo-lg svg {
-  width: 32px;
-  height: 32px;
-}
-.login-card .brand-title {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0.5px;
-  line-height: 1.35;
-}
-.brand-sub-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-.brand-sub-row .brand-sub {
-  color: #5b82ab;
-  font-size: 11.5px;
-  letter-spacing: 0.4px;
-  font-family: inherit;
-  text-transform: none;
-}
-.title-tag {
-  font-family: "JetBrains Mono", Consolas, monospace;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(14, 165, 233, 0.35);
-  color: #0369a1;
-  background: rgba(255, 255, 255, 0.66);
-}
-.login-body :deep(.el-form-item) {
-  margin-bottom: 18px;
+  gap: 15px;
+  margin-bottom: 30px;
 }
 .login-body :deep(.el-form-item__label) {
-  color: #3c6694;
-  font-weight: 600;
-  font-size: 12.5px;
-  letter-spacing: 0.5px;
-  padding-bottom: 6px !important;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 .login-body :deep(.el-input__wrapper) {
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--bg-input);
   box-shadow: none;
-  border: 1px solid rgba(112, 168, 222, 0.45);
-  border-radius: 13px;
-  padding: 4px 14px;
-  height: 44px;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
-}
-.login-body :deep(.el-input__wrapper:hover) {
-  border-color: rgba(14, 165, 233, 0.6);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
 }
 .login-body :deep(.el-input__wrapper.is-focus) {
-  background: #ffffff;
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18), 0 6px 18px rgba(56, 189, 248, 0.14);
-}
-.login-body :deep(.el-input__prefix .el-icon),
-.login-body :deep(.el-input__suffix .el-icon) {
-  color: #38bdf8;
-  font-size: 16px;
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
 }
 .login-body :deep(.el-input__inner) {
   color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 500;
 }
-.login-body :deep(.el-input__inner::placeholder) {
-  color: #8babc9;
-  font-weight: 400;
-}
-.login-btn.shimmer-btn {
+.login-btn {
   width: 100%;
-  height: 46px;
-  margin-top: 8px;
-  border-radius: 14px;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  color: #ffffff;
-  background: linear-gradient(95deg, #38bdf8 0%, #2f86f0 46%, #2563eb 100%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.42);
-}
-.login-btn.shimmer-btn:hover:not(:disabled) {
-  filter: brightness(1.05);
-  transform: translateY(-1px);
-  box-shadow: 0 16px 32px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-.login-foot {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(112, 168, 222, 0.24);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  color: #5b82ab;
-}
-.foot-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.foot-led {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16), 0 0 6px rgba(16, 185, 129, 0.85);
-}
-.foot-code {
-  font-family: "JetBrains Mono", Consolas, monospace;
-  font-size: 9.5px;
-  letter-spacing: 1px;
-  color: #8aa8c6;
+  height: 42px;
+  margin-top: 10px;
 }
 
 /* 响应式 */
@@ -2578,21 +2421,406 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
     transform: translateX(-320px);
   }
 }
+
+/* ======================================================================
+   v19 · 深夜蓝界面 + 原版深黑翡翠绿磨砂玻璃 + 统一浅蓝高亮
+   （覆盖在 v16 原始深色样式之上，保持原版的手感与结构）
+   ====================================================================== */
+.page {
+  --bg-void: #030a13;
+  --bg-glass: rgba(5, 19, 23, 0.78);
+  --bg-glass-strong: rgba(4, 15, 19, 0.94);
+  --bg-input: rgba(3, 12, 16, 0.72);
+  --border-hairline: rgba(94, 234, 212, 0.15);
+  --border-hover: rgba(125, 211, 252, 0.42);
+  --border-accent: rgba(125, 211, 252, 0.5);
+  --accent-cyan: #7dd3fc;
+  --accent-blue: #38bdf8;
+  --accent-indigo: #38bdf8;
+  --text-primary: #eef7ff;
+  --text-secondary: #9db8cf;
+  --text-muted: #5b7d94;
+  --top-spec: inset 0 1px 0 rgba(190, 255, 236, 0.09);
+  --shadow-spatial: 0 16px 44px rgba(0, 0, 0, 0.62), 0 0 30px rgba(56, 189, 248, 0.06);
+}
+.page {
+  background-color: var(--bg-void);
+  background-image:
+    radial-gradient(1100px 620px at 80% -6%, rgba(45, 212, 170, 0.05) 0%, rgba(45, 212, 170, 0) 60%),
+    radial-gradient(900px 560px at 10% 104%, rgba(56, 189, 248, 0.05) 0%, rgba(56, 189, 248, 0) 60%);
+}
+
+/* ---------- 深黑翡翠绿磨砂玻璃面板 ---------- */
+.glass-panel {
+  background:
+    linear-gradient(180deg, rgba(125, 211, 252, 0.05) 0%, rgba(125, 211, 252, 0) 34%),
+    var(--bg-glass);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-spatial), var(--top-spec);
+}
+.glass-panel:hover {
+  border-color: var(--border-hover);
+}
+
+/* ---------- 地图舞台：三维场景铺满到最顶，不留边 ---------- */
+.map-stage.stage-inset {
+  top: 0;
+}
+.map-grid-overlay {
+  background: radial-gradient(ellipse at 50% 48%, rgba(56, 189, 248, 0) 58%, rgba(2, 10, 22, 0.3) 100%);
+}
+
+/* ---------- 品牌图标：深色翡翠玻璃瓦片 + 浅蓝斜拉桥 ---------- */
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: radial-gradient(130% 140% at 18% 0%, rgba(125, 211, 252, 0.3) 0%, rgba(8, 34, 40, 0.94) 46%, rgba(2, 11, 17, 0.98) 100%);
+  border: 1px solid rgba(125, 211, 252, 0.36);
+  color: #9fe3ff;
+  font-size: 0;
+  letter-spacing: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(196, 255, 240, 0.28);
+}
+.brand-logo svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.brand-logo-lg {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  flex-shrink: 0;
+}
+.brand-logo-lg svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* ---------- 卡片标题区 ---------- */
+.card-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #9fe3ff;
+  background: linear-gradient(160deg, rgba(125, 211, 252, 0.16), rgba(4, 18, 24, 0.66));
+  border: 1px solid rgba(125, 211, 252, 0.26);
+  box-shadow: inset 0 1px 0 rgba(196, 255, 240, 0.14);
+}
+.card-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.card-icon.gold {
+  color: #9fe3ff;
+  background: linear-gradient(160deg, rgba(125, 211, 252, 0.16), rgba(4, 18, 24, 0.66));
+  border-color: rgba(125, 211, 252, 0.26);
+  box-shadow: inset 0 1px 0 rgba(196, 255, 240, 0.14);
+}
+.micro-badge,
+.micro-badge.gold {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(125, 211, 252, 0.1);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  color: #a5e4ff;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* ---------- 显示开关：统一浅蓝实心（激活） ---------- */
+.toggle-cell {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(3, 14, 18, 0.62);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+}
+.toggle-cell:hover {
+  border-color: rgba(125, 211, 252, 0.36);
+  background: rgba(125, 211, 252, 0.07);
+  color: var(--text-primary);
+}
+.toggle-cell .tog-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #6f9dbd;
+  transition: color 0.2s ease;
+}
+.toggle-cell:hover .tog-ico {
+  color: #9fe3ff;
+}
+.toggle-cell .toggle-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+.toggle-cell .chip-led {
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(125, 211, 252, 0.22);
+  flex-shrink: 0;
+  transition: all 0.25s var(--ease-spring);
+}
+.toggle-cell.active,
+.toggle-cell.bridge-cell.active {
+  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
+  border-color: rgba(214, 243, 255, 0.9);
+  color: #031a2c;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.66);
+}
+.toggle-cell.active .tog-ico,
+.toggle-cell.bridge-cell.active .tog-ico {
+  color: #031a2c;
+}
+.toggle-cell.active .chip-led {
+  background: #031a2c;
+  box-shadow: 0 0 0 2px rgba(3, 26, 44, 0.18);
+}
+.toggle-cell.bridge-cell {
+  border-color: var(--border-hairline);
+  background: rgba(3, 14, 18, 0.62);
+  color: var(--text-secondary);
+}
+.toggle-cell.bridge-cell:hover {
+  border-color: rgba(125, 211, 252, 0.36);
+  background: rgba(125, 211, 252, 0.07);
+  color: var(--text-primary);
+}
+.toggle-cell.bridge-cell .tog-ico {
+  color: #6f9dbd;
+}
+
+/* ---------- 主按钮 / 次按钮：统一浅蓝 ---------- */
+.shimmer-btn {
+  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
+  color: #031a2c;
+  font-weight: 600;
+  border: 1px solid rgba(214, 243, 255, 0.88);
+  box-shadow: 0 3px 12px rgba(56, 189, 248, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+.shimmer-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+.outline-mini-btn {
+  color: #a9e8ff;
+  background: rgba(4, 16, 22, 0.6);
+  border: 1px solid rgba(125, 211, 252, 0.26);
+}
+.outline-mini-btn:hover:not(:disabled) {
+  background: rgba(125, 211, 252, 0.14);
+  border-color: rgba(125, 211, 252, 0.5);
+  color: #e6f7ff;
+}
+
+/* ---------- 顶部视图切换 ---------- */
+.switcher-indicator {
+  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
+  border: 1px solid rgba(214, 243, 255, 0.85);
+  box-shadow: 0 2px 12px rgba(56, 189, 248, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+.switcher-btn.active {
+  color: #031a2c;
+  font-weight: 700;
+}
+.basemap-btn.active {
+  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
+  border: 1px solid rgba(214, 243, 255, 0.85);
+  color: #031a2c;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* ======================================================================
+   登录页：深夜蓝 + ins 风星空桥夜插画 + 翡翠黑玻璃卡片
+   ====================================================================== */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(1000px 600px at 78% 6%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0) 60%),
+    radial-gradient(900px 640px at 12% 100%, rgba(45, 212, 170, 0.1) 0%, rgba(45, 212, 170, 0) 60%),
+    linear-gradient(180deg, #050d1c 0%, #07142a 46%, #040912 100%);
+}
+.login-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.login-card {
+  position: relative;
+  width: 404px;
+  max-width: calc(100vw - 32px);
+  padding: 32px 30px 22px;
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgba(125, 211, 252, 0.07) 0%, rgba(125, 211, 252, 0) 26%),
+    linear-gradient(165deg, rgba(9, 32, 36, 0.86) 0%, rgba(4, 17, 23, 0.93) 100%);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.6), 0 0 60px rgba(56, 189, 248, 0.08), inset 0 1px 0 rgba(196, 255, 240, 0.16);
+  overflow: hidden;
+}
+.login-card::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(165, 230, 255, 0.85) 35%, rgba(110, 231, 200, 0.85) 65%, transparent);
+}
+.login-header {
+  margin-bottom: 24px;
+  gap: 14px;
+}
+.login-header .brand-title {
+  font-size: 16px;
+  letter-spacing: 0.4px;
+  color: #f2faff;
+}
+.brand-sub-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.brand-sub-row .brand-sub {
+  color: #86a9c2;
+  font-size: 11.5px;
+  letter-spacing: 0.4px;
+}
+.title-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #a5e4ff;
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  background: rgba(125, 211, 252, 0.1);
+}
+.login-body :deep(.el-form-item__label) {
+  color: #8fb0c8;
+  font-size: 12px;
+  font-weight: 500;
+}
+.login-body :deep(.el-input__wrapper) {
+  background: rgba(3, 12, 17, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 10px;
+  box-shadow: none;
+  padding: 2px 12px;
+  min-height: 38px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.login-body :deep(.el-input__wrapper:hover) {
+  border-color: rgba(125, 211, 252, 0.4);
+}
+.login-body :deep(.el-input__wrapper.is-focus) {
+  border-color: rgba(125, 211, 252, 0.62);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+}
+.login-body :deep(.el-input__inner) {
+  color: #eef7ff;
+  font-size: 13px;
+}
+.login-body :deep(.el-input__inner::placeholder) {
+  color: #56788f;
+}
+.login-body :deep(.el-input__prefix) {
+  color: #6f9dbd;
+}
+.login-btn {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.login-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(125, 211, 252, 0.12);
+  font-size: 10.5px;
+  color: #6f90a8;
+  letter-spacing: 0.3px;
+}
+.foot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.foot-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7dd3fc;
+  box-shadow: 0 0 8px rgba(125, 211, 252, 0.9);
+  display: inline-block;
+  animation: pulse-led 2.4s infinite;
+}
+.foot-code {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.8px;
+  color: #557a93;
+}
+@keyframes pulse-led {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
 </style>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 /* =========================================================
-   全局字体 + Element Plus 主题（浅蓝冰玻璃）
+   全局字体 + Element Plus 主题（空间曜石）
    ========================================================= */
 :root {
   --el-color-primary: #38bdf8;
-  --el-color-primary-light-3: #60c8fa;
-  --el-color-primary-light-5: #93d6fb;
-  --el-color-primary-light-7: #bfe6fd;
-  --el-color-primary-light-8: #d9f0fe;
-  --el-color-primary-light-9: #eef9ff;
+  --el-color-primary-light-3: #7dd3fc;
+  --el-color-primary-light-5: #93c5fd;
+  --el-color-primary-light-7: #bfdbfe;
+  --el-color-primary-light-8: #dbeafe;
+  --el-color-primary-light-9: #eff6ff;
   --el-color-primary-dark-2: #0ea5e9;
 }
 html, body, #app {
@@ -2604,7 +2832,7 @@ html, body, #app {
   font-family: "JetBrains Mono", ui-monospace, "SF Mono", "Consolas", "Courier New", monospace;
 }
 
-/* 极细滚动条 */
+/* 极细中性滚动条 */
 ::-webkit-scrollbar {
   width: 3px;
   height: 3px;
@@ -2613,28 +2841,28 @@ html, body, #app {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(70, 140, 210, 0.32);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(70, 140, 210, 0.55);
+  background: rgba(255, 255, 255, 0.26);
 }
 
 /* =========================================================
-   下拉弹出面板：浅蓝冰玻璃
+   下拉弹出面板：深色玻璃
    ========================================================= */
 .bridge-picker-popper.el-select-dropdown,
 .el-select__popper.el-popper {
-  background: rgba(244, 250, 255, 0.97) !important;
+  background: rgba(11, 16, 26, 0.92) !important;
   backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(120, 178, 232, 0.55) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 20px 50px rgba(6, 36, 76, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.13) !important;
   overflow: hidden;
 }
 .bridge-picker-popper .el-select-dropdown__item,
 .el-select-dropdown__item {
-  color: #0c2b52 !important;
+  color: #f8fafc !important;
   font-size: 12px;
   height: 38px;
   line-height: 38px;
@@ -2643,83 +2871,83 @@ html, body, #app {
 .bridge-picker-popper .el-select-dropdown__item.is-hovering,
 .el-select-dropdown__item.is-hovering,
 .el-select-dropdown__item:hover {
-  background: rgba(56, 189, 248, 0.16) !important;
-  color: #0369a1 !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+  color: #7dd3fc !important;
 }
 .bridge-picker-popper .el-select-dropdown__item.is-selected,
 .el-select-dropdown__item.is-selected {
-  color: #0369a1 !important;
-  background: rgba(56, 189, 248, 0.14) !important;
+  color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.1) !important;
   font-weight: 700;
 }
 .bridge-picker-popper .el-popper__arrow::before,
 .el-popper__arrow::before {
-  background: rgba(244, 250, 255, 0.97) !important;
-  border-color: rgba(120, 178, 232, 0.55) !important;
+  background: rgba(11, 16, 26, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 .bridge-picker-popper .el-scrollbar__bar.is-vertical .el-scrollbar__thumb {
-  background: rgba(70, 140, 210, 0.35);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 3px;
 }
-.bridge-picker-popper .bridge-option .b-code { color: #0369a1; font-family: "JetBrains Mono", ui-monospace, monospace; }
-.bridge-picker-popper .bridge-option .b-name { color: #0c2b52; }
-.bridge-picker-popper .bridge-option .b-dist { color: #3c6694; }
+.bridge-picker-popper .bridge-option .b-code { color: #38bdf8; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.bridge-picker-popper .bridge-option .b-name { color: #f8fafc; }
+.bridge-picker-popper .bridge-option .b-dist { color: #94a3b8; }
 
 /* =========================================================
-   全局轻提示 / 通知：浅蓝冰玻璃
+   全局轻提示 / 通知：与左右面板一致的暗色玻璃 HUD
    ========================================================= */
 .el-message {
   min-width: 240px;
   padding: 10px 16px;
-  background: rgba(242, 250, 255, 0.96) !important;
+  background: rgba(10, 18, 34, 0.86) !important;
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(120, 178, 232, 0.55) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 16px 36px rgba(6, 36, 76, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(56, 189, 248, 0.18) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 .el-message .el-message__content {
-  color: #0c2b52 !important;
-  font-size: 12.5px;
-  font-weight: 600;
+  color: #e2e8f0 !important;
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0.2px;
 }
 .el-message .el-message__icon {
   font-size: 14px;
 }
-.el-message--success { border-color: rgba(5, 150, 105, 0.38) !important; }
+.el-message--success { border-color: rgba(52, 211, 153, 0.28) !important; }
 .el-message--success .el-message__icon,
-.el-message--success .el-message__content { color: #047857 !important; }
-.el-message--warning { border-color: rgba(217, 119, 6, 0.42) !important; }
+.el-message--success .el-message__content { color: #6ee7b7 !important; }
+.el-message--warning { border-color: rgba(251, 191, 36, 0.28) !important; }
 .el-message--warning .el-message__icon,
-.el-message--warning .el-message__content { color: #b45309 !important; }
-.el-message--error { border-color: rgba(225, 29, 72, 0.38) !important; }
+.el-message--warning .el-message__content { color: #fcd34d !important; }
+.el-message--error { border-color: rgba(251, 113, 133, 0.28) !important; }
 .el-message--error .el-message__icon,
-.el-message--error .el-message__content { color: #be123c !important; }
-.el-message--info { border-color: rgba(14, 165, 233, 0.42) !important; }
+.el-message--error .el-message__content { color: #fda4af !important; }
+.el-message--info { border-color: rgba(56, 189, 248, 0.28) !important; }
 .el-message--info .el-message__icon,
-.el-message--info .el-message__content { color: #0369a1 !important; }
-.el-message .el-message__closeBtn { color: rgba(12, 43, 82, 0.5); }
-.el-message .el-message__closeBtn:hover { color: #0c2b52; }
+.el-message--info .el-message__content { color: #7dd3fc !important; }
+.el-message .el-message__closeBtn { color: rgba(226, 232, 240, 0.55); }
+.el-message .el-message__closeBtn:hover { color: #f8fafc; }
 
 .el-notification {
   width: 360px;
   padding: 14px 16px;
-  background: rgba(244, 250, 255, 0.97) !important;
+  background: rgba(10, 18, 34, 0.86) !important;
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(120, 178, 232, 0.55) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 22px 54px rgba(6, 36, 76, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(56, 189, 248, 0.18) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 .el-notification .el-notification__title {
-  color: #0c2b52 !important;
+  color: #f8fafc !important;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.3px;
 }
 .el-notification .el-notification__content {
-  color: #3c6694 !important;
+  color: #94a3b8 !important;
   font-size: 12px;
   line-height: 1.7;
   margin-top: 6px;
@@ -2728,16 +2956,16 @@ html, body, #app {
 .el-notification .el-notification__icon {
   font-size: 17px;
 }
-.el-notification--success { border-color: rgba(5, 150, 105, 0.38) !important; }
-.el-notification--success .el-notification__icon { color: #059669; }
-.el-notification--warning { border-color: rgba(217, 119, 6, 0.42) !important; }
-.el-notification--warning .el-notification__icon { color: #d97706; }
-.el-notification--error { border-color: rgba(225, 29, 72, 0.38) !important; }
-.el-notification--error .el-notification__icon { color: #e11d48; }
-.el-notification--info .el-notification__icon { color: #0284c7; }
+.el-notification--success { border-color: rgba(52, 211, 153, 0.28) !important; }
+.el-notification--success .el-notification__icon { color: #34d399; }
+.el-notification--warning { border-color: rgba(251, 191, 36, 0.28) !important; }
+.el-notification--warning .el-notification__icon { color: #fbbf24; }
+.el-notification--error { border-color: rgba(251, 113, 133, 0.28) !important; }
+.el-notification--error .el-notification__icon { color: #fb7185; }
+.el-notification--info .el-notification__icon { color: #38bdf8; }
 .el-notification .el-notification__closeBtn {
-  color: rgba(12, 43, 82, 0.45);
+  color: rgba(226, 232, 240, 0.5);
   font-size: 13px;
 }
-.el-notification .el-notification__closeBtn:hover { color: #0c2b52; }
+.el-notification .el-notification__closeBtn:hover { color: #f8fafc; }
 </style>

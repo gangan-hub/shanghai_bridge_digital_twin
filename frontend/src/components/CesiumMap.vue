@@ -863,9 +863,9 @@ let vectorBase = null;       // { root }
 let vectorBaseLoading = false;
 let vectorBaseLoaded = false;
 const VECTOR_SOLID_STYLE = {
-  sea: "#0a2547",                        // 海面 / 球体底色（陆域以外统一为一种深蓝）
-  landFill: "rgba(30, 88, 154, 0.98)",   // 上海市陆域边界：纯色平涂
-  landLine: "rgba(158, 219, 255, 0.55)", // 边界细描边（略亮一档，仅用于勾边）
+  sea: "#0b2547",                        // 海面 / 球体底色：深夜藏蓝（参考图的 #0b2547）
+  landFill: "rgba(24, 68, 118, 0.97)",   // 上海市陆域边界：比海面略亮的深蓝，界限清晰但不抢戏
+  landLine: "rgba(125, 211, 252, 0.5)",  // 边界细描边：浅蓝微光，勾出上海市轮廓
 };
 
 function toCartoFlat(ring, height) {

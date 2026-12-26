@@ -2,252 +2,181 @@
   <div class="page" :style="{ '--dock-w': dockW + 'px', '--hud-w': hudW + 'px' }">
     <!-- 登录遮罩层 -->
     <div v-if="!auth.token" class="login-overlay">
-      <!-- 深夜 ins 风 · 星空月色下的桥与江 -->
+      <!-- 极简深夜星空 + 流星雨 -->
       <svg class="login-sky" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id="lgSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#040b1a" />
-            <stop offset=".42" stop-color="#082045" />
-            <stop offset=".72" stop-color="#0d3259" />
-            <stop offset="1" stop-color="#071a33" />
+            <stop offset="0" stop-color="#040b18" />
+            <stop offset=".52" stop-color="#071a35" />
+            <stop offset="1" stop-color="#030811" />
           </linearGradient>
-          <radialGradient id="lgMoonGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stop-color="#fff7dd" stop-opacity=".95" />
-            <stop offset=".28" stop-color="#ffeec4" stop-opacity=".42" />
-            <stop offset=".62" stop-color="#bfe0ff" stop-opacity=".14" />
-            <stop offset="1" stop-color="#bfe0ff" stop-opacity="0" />
+          <radialGradient id="lgNebula" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#38bdf8" stop-opacity=".2" />
+            <stop offset=".55" stop-color="#1d6fd0" stop-opacity=".08" />
+            <stop offset="1" stop-color="#38bdf8" stop-opacity="0" />
           </radialGradient>
-          <radialGradient id="lgMoon" cx="38%" cy="34%" r="72%">
-            <stop offset="0" stop-color="#fffdf3" />
-            <stop offset=".62" stop-color="#f6ecd0" />
-            <stop offset="1" stop-color="#d9c9a4" />
+          <radialGradient id="lgHorizon" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#38bdf8" stop-opacity=".16" />
+            <stop offset=".6" stop-color="#2563eb" stop-opacity=".06" />
+            <stop offset="1" stop-color="#38bdf8" stop-opacity="0" />
           </radialGradient>
-          <linearGradient id="lgCloud" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#eaf4ff" />
-            <stop offset="1" stop-color="#9fc3ea" />
+          <linearGradient id="lgMeteor" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0" stop-color="#ffffff" stop-opacity=".98" />
+            <stop offset=".18" stop-color="#d7f0ff" stop-opacity=".9" />
+            <stop offset=".55" stop-color="#7dd3fc" stop-opacity=".42" />
+            <stop offset="1" stop-color="#38bdf8" stop-opacity="0" />
           </linearGradient>
-          <linearGradient id="lgCloudDim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#c6def8" />
-            <stop offset="1" stop-color="#6d94c0" />
-          </linearGradient>
-          <linearGradient id="lgHillA" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#0c2749" />
-            <stop offset="1" stop-color="#0a1e3a" />
-          </linearGradient>
-          <linearGradient id="lgHillB" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#0a2040" />
-            <stop offset="1" stop-color="#07182f" />
-          </linearGradient>
-          <linearGradient id="lgWater" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#103560" />
-            <stop offset=".4" stop-color="#0a2547" />
-            <stop offset="1" stop-color="#030b17" />
-          </linearGradient>
-          <linearGradient id="lgDeck" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#7dd3fc" stop-opacity=".25" />
-            <stop offset=".22" stop-color="#b9e9ff" stop-opacity=".92" />
-            <stop offset=".5" stop-color="#eaf8ff" stop-opacity="1" />
-            <stop offset=".78" stop-color="#b9e9ff" stop-opacity=".92" />
-            <stop offset="1" stop-color="#7dd3fc" stop-opacity=".25" />
-          </linearGradient>
-          <linearGradient id="lgTrail" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stop-color="#b9e9ff" stop-opacity="0" />
-            <stop offset="1" stop-color="#eaf8ff" stop-opacity=".9" />
-          </linearGradient>
-          <linearGradient id="lgMoonPath" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#ffeec4" stop-opacity=".34" />
-            <stop offset=".5" stop-color="#bfe0ff" stop-opacity=".1" />
-            <stop offset="1" stop-color="#bfe0ff" stop-opacity="0" />
-          </linearGradient>
-          <filter id="lgGlow" x="-30%" y="-80%" width="160%" height="260%">
-            <feGaussianBlur stdDeviation="6" result="b" />
+          <filter id="lgGlow" x="-160%" y="-160%" width="420%" height="420%">
+            <feGaussianBlur stdDeviation="2.4" result="b" />
             <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
-          <filter id="lgBlur" x="-80%" y="-80%" width="260%" height="260%">
-            <feGaussianBlur stdDeviation="16" />
+          <filter id="lgBlur" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" />
           </filter>
         </defs>
 
-        <!-- 夜空 -->
+        <!-- 夜空底色 -->
         <rect width="1440" height="900" fill="url(#lgSky)" />
+        <!-- 极淡星云辉光 -->
+        <ellipse cx="1090" cy="150" rx="600" ry="330" fill="url(#lgNebula)" />
+        <ellipse cx="220" cy="720" rx="560" ry="280" fill="url(#lgNebula)" opacity=".55" />
 
-        <!-- 星星 -->
-        <g fill="#d7ecff">
-          <circle cx="150" cy="118" r="2.2" opacity=".85" />
-          <circle cx="332" cy="76" r="1.6" opacity=".7" />
-          <circle cx="470" cy="182" r="2" opacity=".8" />
-          <circle cx="618" cy="92" r="1.5" opacity=".65" />
-          <circle cx="760" cy="206" r="1.8" opacity=".7" />
-          <circle cx="905" cy="72" r="2.4" opacity=".9" />
-          <circle cx="1010" cy="330" r="1.6" opacity=".6" />
-          <circle cx="1318" cy="340" r="2" opacity=".75" />
-          <circle cx="1382" cy="128" r="1.6" opacity=".65" />
-          <circle cx="560" cy="318" r="1.5" opacity=".55" />
-          <circle cx="86" cy="286" r="1.8" opacity=".6" />
-          <circle cx="1206" cy="452" r="1.6" opacity=".5" />
-          <circle cx="690" cy="404" r="1.4" opacity=".45" />
+        <!-- 星点 -->
+        <g>
+          <circle cx="1406.0" cy="494.4" r="1.0" fill="#bae6fd" opacity="0.59" />
+          <circle cx="1399.5" cy="308.4" r="1.2" fill="#bae6fd" opacity="0.38" />
+          <circle cx="1311.6" cy="594.0" r="0.9" fill="#d7ecff" opacity="0.7" />
+          <circle cx="1300.7" cy="535.5" r="0.9" fill="#bae6fd" opacity="0.87" />
+          <circle cx="819.1" cy="597.2" r="1.0" fill="#ffffff" opacity="0.67" />
+          <circle cx="1279.0" cy="370.1" r="1.1" fill="#bae6fd" opacity="0.66" />
+          <circle cx="757.7" cy="400.9" r="1.1" fill="#ffffff" opacity="0.69" />
+          <circle cx="220.6" cy="607.1" r="1.4" fill="#ffffff" opacity="0.46" />
+          <circle cx="1334.8" cy="653.2" r="1.2" fill="#ffffff" opacity="0.41" />
+          <circle cx="1028.7" cy="32.4" r="1.8" fill="#bae6fd" opacity="0.74" />
+          <circle cx="853.4" cy="161.6" r="1.1" fill="#d7ecff" opacity="0.64" />
+          <circle cx="50.5" cy="543.6" r="2.0" fill="#bae6fd" opacity="0.65" />
+          <circle cx="412.5" cy="335.2" r="1.1" fill="#bae6fd" opacity="0.47" />
+          <circle cx="447.7" cy="658.4" r="1.4" fill="#d7ecff" opacity="0.39" />
+          <circle cx="510.1" cy="463.5" r="1.5" fill="#ffffff" opacity="0.33" />
+          <circle cx="557.7" cy="464.0" r="1.1" fill="#bae6fd" opacity="0.63" />
+          <circle cx="1408.0" cy="6.9" r="1.1" fill="#bae6fd" opacity="0.61" />
+          <circle cx="777.3" cy="678.5" r="1.2" fill="#ffffff" opacity="0.62" />
+          <circle cx="1398.8" cy="16.2" r="1.2" fill="#ffffff" opacity="0.49" />
+          <circle cx="1001.4" cy="290.5" r="1.1" fill="#ffffff" opacity="0.59" />
+          <circle cx="890.4" cy="231.2" r="2.0" fill="#bae6fd" opacity="0.75" />
+          <circle cx="1355.6" cy="405.0" r="1.5" fill="#bae6fd" opacity="0.84" />
+          <circle cx="632.4" cy="76.6" r="1.5" fill="#bae6fd" opacity="0.56" />
+          <circle cx="331.0" cy="275.2" r="1.0" fill="#bae6fd" opacity="0.89" />
+          <circle cx="489.3" cy="742.4" r="1.4" fill="#d7ecff" opacity="0.5" />
+          <circle cx="244.7" cy="377.3" r="0.9" fill="#ffffff" opacity="0.66" />
+          <circle cx="1178.0" cy="549.1" r="1.4" fill="#d7ecff" opacity="0.71" />
+          <circle cx="1113.8" cy="19.7" r="1.1" fill="#ffffff" opacity="0.4" />
+          <circle cx="397.5" cy="187.5" r="1.2" fill="#ffffff" opacity="0.53" />
+          <circle cx="914.5" cy="20.3" r="1.1" fill="#ffffff" opacity="0.48" />
+          <circle cx="1057.2" cy="232.0" r="1.1" fill="#bae6fd" opacity="0.7" />
+          <circle cx="341.9" cy="749.3" r="0.9" fill="#d7ecff" opacity="0.58" />
+          <circle cx="281.7" cy="258.2" r="2.0" fill="#d7ecff" opacity="0.59" />
+          <circle cx="52.3" cy="756.4" r="2.0" fill="#bae6fd" opacity="0.35" />
+          <circle cx="1027.9" cy="587.5" r="1.1" fill="#ffffff" opacity="0.71" />
+          <circle cx="87.0" cy="395.7" r="0.9" fill="#ffffff" opacity="0.36" />
+          <circle cx="428.6" cy="657.6" r="0.9" fill="#ffffff" opacity="0.89" />
+          <circle cx="703.2" cy="215.8" r="1.8" fill="#d7ecff" opacity="0.75" />
+          <circle cx="200.5" cy="261.7" r="1.0" fill="#bae6fd" opacity="0.87" />
+          <circle cx="997.8" cy="256.5" r="1.0" fill="#bae6fd" opacity="0.33" />
+          <circle cx="217.2" cy="59.0" r="1.8" fill="#ffffff" opacity="0.37" />
+          <circle cx="1080.7" cy="116.6" r="1.8" fill="#bae6fd" opacity="0.52" />
+          <circle cx="1124.1" cy="213.6" r="1.2" fill="#bae6fd" opacity="0.76" />
+          <circle cx="1323.9" cy="358.9" r="1.5" fill="#bae6fd" opacity="0.62" />
+          <circle cx="696.2" cy="555.9" r="2.0" fill="#bae6fd" opacity="0.67" />
+          <circle cx="942.5" cy="434.8" r="1.8" fill="#bae6fd" opacity="0.68" />
+          <circle cx="1402.8" cy="492.9" r="1.5" fill="#d7ecff" opacity="0.69" />
+          <circle cx="326.0" cy="133.8" r="1.8" fill="#bae6fd" opacity="0.8" />
+          <circle cx="1250.6" cy="399.8" r="1.2" fill="#d7ecff" opacity="0.55" />
+          <circle cx="399.9" cy="447.5" r="1.8" fill="#d7ecff" opacity="0.89" />
+          <circle cx="158.6" cy="427.1" r="1.1" fill="#ffffff" opacity="0.89" />
+          <circle cx="485.6" cy="588.3" r="1.5" fill="#bae6fd" opacity="0.91" />
+          <circle cx="1367.2" cy="339.1" r="1.0" fill="#bae6fd" opacity="0.6" />
+          <circle cx="1370.4" cy="24.5" r="1.1" fill="#d7ecff" opacity="0.38" />
+          <circle cx="1162.2" cy="715.0" r="1.0" fill="#d7ecff" opacity="0.84" />
+          <circle cx="661.5" cy="254.5" r="2.0" fill="#d7ecff" opacity="0.59" />
+          <circle cx="142.9" cy="421.8" r="1.2" fill="#d7ecff" opacity="0.42" />
+          <circle cx="1381.1" cy="67.9" r="2.0" fill="#ffffff" opacity="0.71" />
+          <circle cx="216.1" cy="244.5" r="1.8" fill="#ffffff" opacity="0.49" />
+          <circle cx="813.6" cy="730.2" r="1.8" fill="#bae6fd" opacity="0.76" />
+          <circle cx="679.5" cy="500.5" r="0.9" fill="#bae6fd" opacity="0.86" />
+          <circle cx="992.1" cy="760.0" r="1.0" fill="#d7ecff" opacity="0.47" />
+          <circle cx="1251.4" cy="678.6" r="1.4" fill="#bae6fd" opacity="0.87" />
+          <circle cx="172.9" cy="430.2" r="1.0" fill="#d7ecff" opacity="0.49" />
+          <circle cx="760.9" cy="260.4" r="1.5" fill="#d7ecff" opacity="0.77" />
+          <circle cx="570.7" cy="81.1" r="1.2" fill="#d7ecff" opacity="0.67" />
+          <circle cx="465.3" cy="386.5" r="1.0" fill="#d7ecff" opacity="0.86" />
+          <circle cx="454.0" cy="676.7" r="0.9" fill="#ffffff" opacity="0.54" />
+          <circle cx="664.8" cy="354.9" r="1.5" fill="#ffffff" opacity="0.87" />
+          <circle cx="53.9" cy="649.6" r="1.4" fill="#d7ecff" opacity="0.48" />
+          <circle cx="640.4" cy="674.8" r="0.9" fill="#d7ecff" opacity="0.58" />
+          <circle cx="17.3" cy="165.0" r="1.5" fill="#d7ecff" opacity="0.73" />
+          <circle cx="432.2" cy="459.4" r="1.0" fill="#ffffff" opacity="0.53" />
+          <circle cx="1010.3" cy="272.3" r="0.9" fill="#ffffff" opacity="0.83" />
+          <circle cx="1300.8" cy="8.9" r="1.0" fill="#ffffff" opacity="0.73" />
+          <circle cx="266.3" cy="722.9" r="0.9" fill="#ffffff" opacity="0.4" />
+          <circle cx="1432.6" cy="418.4" r="1.8" fill="#d7ecff" opacity="0.51" />
+          <circle cx="1164.0" cy="60.3" r="1.2" fill="#d7ecff" opacity="0.93" />
+          <circle cx="211.3" cy="350.8" r="1.2" fill="#bae6fd" opacity="0.38" />
+          <circle cx="1328.7" cy="604.6" r="2.0" fill="#d7ecff" opacity="0.91" />
+          <circle cx="1184.3" cy="192.7" r="1.8" fill="#ffffff" opacity="0.35" />
+          <circle cx="963.8" cy="47.2" r="1.0" fill="#ffffff" opacity="0.94" />
+          <circle cx="803.5" cy="64.2" r="0.9" fill="#bae6fd" opacity="0.94" />
+          <circle cx="422.0" cy="596.6" r="1.4" fill="#ffffff" opacity="0.74" />
+          <circle cx="1280.9" cy="591.8" r="2.0" fill="#d7ecff" opacity="0.91" />
+          <circle cx="470.5" cy="385.8" r="0.9" fill="#ffffff" opacity="0.38" />
         </g>
+        <!-- 十字星芒 -->
         <g fill="#eaf6ff">
-          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(408 128) scale(.9)" opacity=".9" />
-          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(690 122) scale(.72)" opacity=".8" />
-          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(960 198) scale(.62)" opacity=".85" />
-          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(1240 96) scale(.78)" opacity=".88" />
-          <path d="M0 -11C1.2 -2.4 2.4 -1.2 11 0 2.4 1.2 1.2 2.4 0 11-1.2 2.4-2.4 1.2-11 0-2.4-1.2-1.2-2.4 0-11Z" transform="translate(120 402) scale(.5)" opacity=".65" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(226 120) scale(0.95)" opacity="0.92" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(520 64) scale(0.7)" opacity="0.8" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(812 150) scale(0.82)" opacity="0.85" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(1048 88) scale(0.62)" opacity="0.75" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(1284 212) scale(0.9)" opacity="0.88" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(392 332) scale(0.55)" opacity="0.6" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(708 286) scale(0.5)" opacity="0.55" />
+          <path d="M0 -11C1.1 -2.3 2.3 -1.1 11 0 2.3 1.1 1.1 2.3 0 11-1.1 2.3-2.3 1.1-11 0-2.3-1.1-1.1-2.3 0-11Z" transform="translate(1320 420) scale(0.6)" opacity="0.62" />
         </g>
 
-        <!-- 流星 -->
-        <path d="M842 118 934 78" stroke="url(#lgTrail)" stroke-width="2.2" stroke-linecap="round" />
-        <circle cx="934" cy="78" r="2.8" fill="#fff6dd" opacity=".95" />
-
-        <!-- 月亮（带困困的小表情） -->
-        <circle cx="1162" cy="188" r="250" fill="url(#lgMoonGlow)" />
-        <circle cx="1162" cy="188" r="64" fill="url(#lgMoon)" />
-        <g fill="none" stroke="#b79f6f" stroke-width="2.6" stroke-linecap="round" opacity=".7">
-          <path d="M1136 186q7 8 14 0" />
-          <path d="M1174 186q7 8 14 0" />
-          <path d="M1152 206q10 7 20 0" />
-        </g>
-        <ellipse cx="1130" cy="202" rx="8" ry="4.2" fill="#f5b8a6" opacity=".55" />
-        <ellipse cx="1194" cy="202" rx="8" ry="4.2" fill="#f5b8a6" opacity=".55" />
-
-        <!-- 远处云层 -->
-        <g fill="url(#lgCloudDim)">
-          <g transform="translate(1240 318)" opacity=".34">
-            <ellipse cx="0" cy="22" rx="146" ry="40" />
-            <circle cx="-74" cy="-2" r="38" />
-            <circle cx="-12" cy="-32" r="56" />
-            <circle cx="58" cy="-6" r="42" />
-            <circle cx="108" cy="16" r="24" />
-          </g>
-          <g transform="translate(1014 414) scale(.62)" opacity=".24">
-            <ellipse cx="0" cy="20" rx="120" ry="36" />
-            <circle cx="-52" cy="-2" r="34" /><circle cx="2" cy="-26" r="46" /><circle cx="54" cy="-2" r="32" />
-          </g>
-          <g transform="translate(1338 486) scale(.66)" opacity=".22">
-            <ellipse cx="0" cy="20" rx="112" ry="34" />
-            <circle cx="-48" cy="0" r="32" /><circle cx="4" cy="-22" r="42" /><circle cx="52" cy="2" r="30" />
-          </g>
+        <!-- 流星（静态，尾迹由右上拖向左下） -->
+        <g fill="none">
+        <path d="M1096 86 L970.2 211.8" stroke="url(#lgMeteor)" stroke-width="2.6" stroke-linecap="round" opacity="0.35" filter="url(#lgBlur)" />
+        <path d="M1096 86 L970.2 211.8" stroke="url(#lgMeteor)" stroke-width="2.6" stroke-linecap="round" opacity="1.0" />
+        <circle cx="970.2" cy="211.8" r="2.99" fill="#ffffff" opacity="1" filter="url(#lgGlow)" />
+        <path d="M928 168 L843.2 252.8" stroke="url(#lgMeteor)" stroke-width="1.8" stroke-linecap="round" opacity="0.29" filter="url(#lgBlur)" />
+        <path d="M928 168 L843.2 252.8" stroke="url(#lgMeteor)" stroke-width="1.8" stroke-linecap="round" opacity="0.82" />
+        <circle cx="843.2" cy="252.8" r="2.07" fill="#ffffff" opacity="0.87" filter="url(#lgGlow)" />
+        <path d="M1268 142 L1167.6 242.4" stroke="url(#lgMeteor)" stroke-width="2.0" stroke-linecap="round" opacity="0.32" filter="url(#lgBlur)" />
+        <path d="M1268 142 L1167.6 242.4" stroke="url(#lgMeteor)" stroke-width="2.0" stroke-linecap="round" opacity="0.9" />
+        <circle cx="1167.6" cy="242.4" r="2.3" fill="#ffffff" opacity="0.95" filter="url(#lgGlow)" />
+        <path d="M760 96 L692.1 163.9" stroke="url(#lgMeteor)" stroke-width="1.5" stroke-linecap="round" opacity="0.24" filter="url(#lgBlur)" />
+        <path d="M760 96 L692.1 163.9" stroke="url(#lgMeteor)" stroke-width="1.5" stroke-linecap="round" opacity="0.68" />
+        <circle cx="692.1" cy="163.9" r="1.72" fill="#ffffff" opacity="0.73" filter="url(#lgGlow)" />
+        <path d="M1188 262 L1111.6 338.4" stroke="url(#lgMeteor)" stroke-width="1.6" stroke-linecap="round" opacity="0.25" filter="url(#lgBlur)" />
+        <path d="M1188 262 L1111.6 338.4" stroke="url(#lgMeteor)" stroke-width="1.6" stroke-linecap="round" opacity="0.72" />
+        <circle cx="1111.6" cy="338.4" r="1.84" fill="#ffffff" opacity="0.77" filter="url(#lgGlow)" />
+        <path d="M604 208 L544.6 267.4" stroke="url(#lgMeteor)" stroke-width="1.4" stroke-linecap="round" opacity="0.2" filter="url(#lgBlur)" />
+        <path d="M604 208 L544.6 267.4" stroke="url(#lgMeteor)" stroke-width="1.4" stroke-linecap="round" opacity="0.58" />
+        <circle cx="544.6" cy="267.4" r="1.61" fill="#ffffff" opacity="0.63" filter="url(#lgGlow)" />
+        <path d="M1392 244 L1327.0 309.0" stroke="url(#lgMeteor)" stroke-width="1.5" stroke-linecap="round" opacity="0.22" filter="url(#lgBlur)" />
+        <path d="M1392 244 L1327.0 309.0" stroke="url(#lgMeteor)" stroke-width="1.5" stroke-linecap="round" opacity="0.62" />
+        <circle cx="1327.0" cy="309.0" r="1.72" fill="#ffffff" opacity="0.67" filter="url(#lgGlow)" />
         </g>
 
-        <!-- 可爱小云朵（睡着啦） -->
-        <g transform="translate(236 214)">
-          <g fill="url(#lgCloud)" opacity=".92">
-            <ellipse cx="0" cy="18" rx="92" ry="44" />
-            <circle cx="-58" cy="-2" r="36" />
-            <circle cx="-6" cy="-28" r="52" />
-            <circle cx="52" cy="-6" r="40" />
-            <circle cx="86" cy="16" r="23" />
-          </g>
-          <ellipse cx="2" cy="38" rx="68" ry="14" fill="#7ea6d2" opacity=".35" />
-          <ellipse cx="-42" cy="14" rx="11" ry="5.6" fill="#f7a8bd" opacity=".6" />
-          <ellipse cx="42" cy="14" rx="11" ry="5.6" fill="#f7a8bd" opacity=".6" />
-          <g fill="none" stroke="#31557f" stroke-width="3.2" stroke-linecap="round">
-            <path d="M-28 2q6 7 12 0" />
-            <path d="M18 2q6 7 12 0" />
-          </g>
-          <path d="M-6 14q6 5 12 0" fill="none" stroke="#31557f" stroke-width="2.6" stroke-linecap="round" opacity=".8" />
-          <!-- 小睡泡 -->
-          <g fill="none" stroke="#cfe6ff" stroke-width="2.4" stroke-linecap="round" opacity=".75">
-            <circle cx="96" cy="-42" r="5" />
-            <circle cx="110" cy="-66" r="8" />
-            <circle cx="128" cy="-96" r="11" />
-          </g>
-        </g>
-
-        <!-- 远山 -->
-        <path d="M0 742C130 690 292 688 440 742V900H0Z" fill="url(#lgHillA)" opacity=".85" />
-        <path d="M1006 742C1150 684 1318 692 1440 734V900H1006Z" fill="url(#lgHillB)" opacity=".9" />
-
-        <!-- 城市剪影（零星灯火） -->
-        <g fill="#071730">
-          <rect x="-10" y="672" width="46" height="94" rx="8" />
-          <rect x="42" y="640" width="40" height="126" rx="8" />
-          <rect x="88" y="690" width="36" height="76" rx="7" />
-          <rect x="130" y="662" width="44" height="104" rx="8" />
-          <rect x="180" y="698" width="34" height="68" rx="7" />
-          <rect x="220" y="674" width="40" height="92" rx="8" />
-          <rect x="1148" y="690" width="36" height="76" rx="7" />
-          <rect x="1190" y="656" width="44" height="110" rx="8" />
-          <rect x="1240" y="676" width="38" height="90" rx="8" />
-          <rect x="1284" y="632" width="44" height="134" rx="8" />
-          <rect x="1334" y="684" width="38" height="82" rx="7" />
-          <rect x="1378" y="656" width="52" height="110" rx="8" />
-        </g>
-        <g fill="#ffe6b0" opacity=".55">
-          <rect x="52" y="654" width="5" height="6" rx="1" /><rect x="66" y="674" width="5" height="6" rx="1" />
-          <rect x="140" y="676" width="5" height="6" rx="1" /><rect x="152" y="700" width="5" height="6" rx="1" />
-          <rect x="230" y="688" width="5" height="6" rx="1" />
-          <rect x="1200" y="670" width="5" height="6" rx="1" /><rect x="1214" y="696" width="5" height="6" rx="1" />
-          <rect x="1294" y="650" width="5" height="6" rx="1" /><rect x="1308" y="682" width="5" height="6" rx="1" />
-          <rect x="1388" y="674" width="5" height="6" rx="1" />
-        </g>
-        <g fill="#9fe3ff" opacity=".55">
-          <rect x="98" y="704" width="5" height="6" rx="1" /><rect x="190" y="712" width="5" height="6" rx="1" />
-          <rect x="1158" y="704" width="5" height="6" rx="1" /><rect x="1250" y="694" width="5" height="6" rx="1" />
-          <rect x="1344" y="700" width="5" height="6" rx="1" />
-        </g>
-
-        <!-- 江面 -->
-        <path d="M0 748C240 738 430 756 720 750 1010 744 1220 758 1440 748V900H0Z" fill="url(#lgWater)" />
-
-        <!-- 月光倒影 -->
-        <ellipse cx="1162" cy="806" rx="58" ry="82" fill="#ffe9b8" opacity=".2" filter="url(#lgBlur)" />
-        <g fill="none" stroke="#ffe9b8" stroke-linecap="round" opacity=".4">
-          <path d="M1118 792h88" stroke-width="3" />
-          <path d="M1134 812h56" stroke-width="2.6" />
-          <path d="M1124 832h76" stroke-width="2.4" opacity=".7" />
-          <path d="M1146 852h32" stroke-width="2.2" opacity=".55" />
-        </g>
-
-        <!-- 江面波纹 -->
-        <g fill="none" stroke="#9fe3ff" stroke-linecap="round" opacity=".26">
-          <path d="M96 806c22-8 42-8 64 0s42 8 64 0" stroke-width="3.4" />
-          <path d="M470 842c26-9 50-9 76 0s50 9 76 0" stroke-width="3.2" opacity=".8" />
-          <path d="M860 826c20-7 38-7 58 0s38 7 58 0" stroke-width="3" />
-          <path d="M180 866c30-10 58-10 88 0s58 10 88 0" stroke-width="3" opacity=".6" />
-          <path d="M1236 848c24-8 46-8 70 0s46 8 70 0" stroke-width="3" opacity=".7" />
-        </g>
-
-        <!-- 江上发光悬索桥 -->
-        <g filter="url(#lgGlow)">
-          <g fill="none" stroke="url(#lgDeck)" stroke-linecap="round">
-            <path d="M28 724H1412" stroke-width="6" />
-            <path d="M30 724Q220 618 414 566" stroke-width="3" opacity=".75" />
-            <path d="M414 566C560 712 880 712 1026 566" stroke-width="3" opacity=".85" />
-            <path d="M1026 566Q1220 618 1410 724" stroke-width="3" opacity=".75" />
-            <path d="M414 566V838M1026 566V838" stroke-width="11" />
-          </g>
-          <g fill="none" stroke="#b9e9ff" stroke-width="1.7" opacity=".34">
-            <path d="M470 606V724M530 628V724M590 644V724M650 654V724M714 660V724M780 660V724M846 654V724M906 644V724M966 628V724" />
-            <path d="M250 668V724M330 634V724M1160 626V724M1240 658V724" />
-          </g>
-        </g>
-        <g fill="#eaf8ff">
-          <circle cx="414" cy="556" r="6" />
-          <circle cx="1026" cy="556" r="6" />
-        </g>
-        <g fill="#ffe9b8" opacity=".8">
-          <circle cx="360" cy="724" r="3" /><circle cx="520" cy="724" r="3" />
-          <circle cx="720" cy="724" r="3" /><circle cx="920" cy="724" r="3" />
-          <circle cx="1080" cy="724" r="3" />
-        </g>
-        <!-- 桥面江面倒影 -->
-        <path d="M120 754H1320" stroke="#7dd3fc" stroke-width="2" opacity=".14" />
-
-        <!-- 小帆船 -->
-        <g transform="translate(272 786)">
-          <path d="M0-6V-52L34-6Z" fill="#dceeff" opacity=".92" />
-          <path d="M-5-6V-38L-27-6Z" fill="#9fc8ef" opacity=".8" />
-          <path d="M-28-6H40L28 10H-18Z" fill="#0d2b4f" />
-          <path d="M-28-6H40" stroke="#9fe3ff" stroke-width="2" opacity=".8" stroke-linecap="round" />
-          <ellipse cx="4" cy="24" rx="34" ry="5" fill="#7dd3fc" opacity=".18" />
-        </g>
+        <!-- 地平线冷光 -->
+        <ellipse cx="720" cy="940" rx="820" ry="220" fill="url(#lgHorizon)" />
+        <path d="M0 846H1440" stroke="#38bdf8" stroke-opacity=".16" stroke-width="1" />
       </svg>
+      <div class="login-meteors" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
       <div class="login-card">
         <div class="login-header">
           <div class="brand-logo brand-logo-lg">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 4.4v12.4M16.6 4.4v12.4" stroke-width="1.9"/><path d="M7.4 5.8 3 16.8M7.4 8.6 4.5 16.8M7.4 11.4 6 16.8" stroke-width="1.3" opacity=".74"/><path d="M16.6 5.8 21 16.8M16.6 8.6 19.5 16.8M16.6 11.4 18 16.8" stroke-width="1.3" opacity=".74"/><path d="M2.2 16.8h19.6" stroke-width="1.8"/><path d="M3 20c1.3-.8 2.6-.8 3.9 0s2.6.8 3.9 0 2.6-.8 3.9 0 2.6.8 3.9 0 1.6-.5 2-.7" stroke-width="1.15" opacity=".5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 17h19" stroke-width="1.9"/><path d="M6.5 17V6M17.5 17V6" stroke-width="2"/><path d="M6.5 6.6C9 11.4 15 11.4 17.5 6.6"/><path d="M9.4 9.4V17M12 10.2V17M14.6 9.4V17" stroke-width="1.1" opacity=".7"/></svg>
           </div>
           <div class="brand-text">
             <div class="brand-title">上海市桥隧群数字孪生平台</div>
@@ -272,7 +201,7 @@
                 @keyup.enter="handleLogin"
               />
             </el-form-item>
-            <el-button type="primary" class="login-btn shimmer-btn" @click="handleLogin">
+            <el-button type="primary" class="login-btn" @click="handleLogin">
               <span>进入平台</span>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </el-button>
@@ -316,7 +245,7 @@
       <!-- 顶部岛状导航栏 -->
       <header class="top-hud glass-panel" :class="{ 'scene-mode': viewMode === 'linkmap' }">
         <div class="brand-group">
-          <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 4.4v12.4M16.6 4.4v12.4" stroke-width="1.9"/><path d="M7.4 5.8 3 16.8M7.4 8.6 4.5 16.8M7.4 11.4 6 16.8" stroke-width="1.3" opacity=".74"/><path d="M16.6 5.8 21 16.8M16.6 8.6 19.5 16.8M16.6 11.4 18 16.8" stroke-width="1.3" opacity=".74"/><path d="M2.2 16.8h19.6" stroke-width="1.8"/><path d="M3 20c1.3-.8 2.6-.8 3.9 0s2.6.8 3.9 0 2.6-.8 3.9 0 2.6.8 3.9 0 1.6-.5 2-.7" stroke-width="1.15" opacity=".5"/></svg></div>
+          <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 17h19" stroke-width="1.9"/><path d="M6.5 17V6M17.5 17V6" stroke-width="2"/><path d="M6.5 6.6C9 11.4 15 11.4 17.5 6.6"/><path d="M9.4 9.4V17M12 10.2V17M14.6 9.4V17" stroke-width="1.1" opacity=".7"/></svg></div>
           <div class="brand-text">
             <div class="brand-title">上海市桥隧群数字孪生平台</div>
             <div class="brand-sub">群桥展示 · 查询 · 管理</div>
@@ -698,10 +627,10 @@
         <div class="bottom-right-controls">
           <div class="brc-row">
             <div class="legend-pill">
-              <span class="legend-item" style="color:#047857"><span class="legend-dot" style="background:#10b981; box-shadow:0 0 6px #10b981;"></span>畅通 &lt;600</span>
-              <span class="legend-item" style="color:#b45309"><span class="legend-dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></span>缓行 ≥600</span>
-              <span class="legend-item" style="color:#be123c"><span class="legend-dot" style="background:#f43f5e; box-shadow:0 0 6px #f43f5e;"></span>拥堵 ≥1200</span>
-              <span class="legend-item" style="color:#0369a1"><span class="legend-dot legend-dot-ring"></span>选中焦点</span>
+              <span class="legend-item" style="color:#34d399"><span class="legend-dot" style="background:#10b981; box-shadow:0 0 6px #10b981;"></span>畅通 &lt;600</span>
+              <span class="legend-item" style="color:#fbbf24"><span class="legend-dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></span>缓行 ≥600</span>
+              <span class="legend-item" style="color:#fb7185"><span class="legend-dot" style="background:#f43f5e; box-shadow:0 0 6px #f43f5e;"></span>拥堵 ≥1200</span>
+              <span class="legend-item" style="color:#7dd3fc"><span class="legend-dot legend-dot-ring"></span>选中焦点</span>
             </div>
 
             <div class="tool-capsule">
@@ -2423,235 +2352,303 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 
 /* ======================================================================
-   v19 · 深夜蓝界面 + 原版深黑翡翠绿磨砂玻璃 + 统一浅蓝高亮
-   （覆盖在 v16 原始深色样式之上，保持原版的手感与结构）
+   v20 · 三维场景同款科技风（深海藏蓝玻璃卡片 + 青色细边 + 扁平无渐变控件）
+   对齐 DigitalTwinScene HUD 设计令牌：
+     card rgba(7,16,30,.78) / border rgba(56,189,248,.22) / blur(12px) / radius 12px
+     txt #e2ecf8 / dim #8aa4bf / accent #38bdf8 / 控件底 rgba(18,40,66,.55)
    ====================================================================== */
 .page {
-  --bg-void: #030a13;
-  --bg-glass: rgba(5, 19, 23, 0.78);
-  --bg-glass-strong: rgba(4, 15, 19, 0.94);
-  --bg-input: rgba(3, 12, 16, 0.72);
-  --border-hairline: rgba(94, 234, 212, 0.15);
-  --border-hover: rgba(125, 211, 252, 0.42);
-  --border-accent: rgba(125, 211, 252, 0.5);
-  --accent-cyan: #7dd3fc;
+  --bg-void: #040b16;
+  --bg-glass: rgba(7, 16, 30, 0.78);
+  --bg-glass-strong: rgba(7, 16, 30, 0.9);
+  --bg-input: rgba(8, 20, 36, 0.85);
+  --border-hairline: rgba(56, 189, 248, 0.22);
+  --border-hover: rgba(56, 189, 248, 0.5);
+  --border-accent: rgba(56, 189, 248, 0.55);
+  --accent-cyan: #38bdf8;
   --accent-blue: #38bdf8;
   --accent-indigo: #38bdf8;
-  --text-primary: #eef7ff;
-  --text-secondary: #9db8cf;
-  --text-muted: #5b7d94;
-  --top-spec: inset 0 1px 0 rgba(190, 255, 236, 0.09);
-  --shadow-spatial: 0 16px 44px rgba(0, 0, 0, 0.62), 0 0 30px rgba(56, 189, 248, 0.06);
-}
-.page {
+  --text-primary: #e2ecf8;
+  --text-secondary: #8aa4bf;
+  --text-muted: #5f7d99;
+  --top-spec: inset 0 1px 0 rgba(226, 236, 248, 0.05);
+  --shadow-spatial: 0 8px 28px rgba(2, 10, 22, 0.32);
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
   background-color: var(--bg-void);
   background-image:
-    radial-gradient(1100px 620px at 80% -6%, rgba(45, 212, 170, 0.05) 0%, rgba(45, 212, 170, 0) 60%),
-    radial-gradient(900px 560px at 10% 104%, rgba(56, 189, 248, 0.05) 0%, rgba(56, 189, 248, 0) 60%);
+    radial-gradient(1100px 680px at 50% -10%, rgba(56, 189, 248, 0.06) 0%, rgba(56, 189, 248, 0) 62%),
+    linear-gradient(180deg, #071426 0%, #050d1a 52%, #030911 100%);
 }
 
-/* ---------- 深黑翡翠绿磨砂玻璃面板 ---------- */
+/* ---------- 通用面板：与三维场景 HUD 卡片一致 ---------- */
 .glass-panel {
-  background:
-    linear-gradient(180deg, rgba(125, 211, 252, 0.05) 0%, rgba(125, 211, 252, 0) 34%),
-    var(--bg-glass);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-hairline);
-  box-shadow: var(--shadow-spatial), var(--top-spec);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(2, 10, 22, 0.28);
 }
 .glass-panel:hover {
-  border-color: var(--border-hover);
+  border-color: rgba(56, 189, 248, 0.32);
 }
 
-/* ---------- 地图舞台：三维场景铺满到最顶，不留边 ---------- */
-.map-stage.stage-inset {
-  top: 0;
+/* 顶栏用户胶囊 */
+.admin-pill,
+.logout-btn {
+  background: rgba(18, 40, 66, 0.45);
+  border: 1px solid rgba(56, 189, 248, 0.2);
 }
-.map-grid-overlay {
-  background: radial-gradient(ellipse at 50% 48%, rgba(56, 189, 248, 0) 58%, rgba(2, 10, 22, 0.3) 100%);
+.admin-pill { color: #c5d8ea; }
+.admin-pill:hover {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #fff;
+}
+.logout-btn { color: #f87171; }
+.logout-btn:hover {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.5);
+  color: #fecaca;
 }
 
-/* ---------- 品牌图标：深色翡翠玻璃瓦片 + 浅蓝斜拉桥 ---------- */
+/* 视图切换：沿用三维场景 theme-btn 激活态 */
+.view-switcher {
+  background: rgba(8, 20, 36, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+}
+.switcher-btn { color: #8aa4bf; }
+.switcher-btn:hover { color: #fff; }
+.switcher-btn.active { color: #fff; font-weight: 600; }
+.switcher-indicator {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.34), rgba(59, 130, 246, 0.38));
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: none;
+}
+
+/* 标题图标：深蓝玻璃瓦片 + 青色桥线稿 */
 .brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: radial-gradient(130% 140% at 18% 0%, rgba(125, 211, 252, 0.3) 0%, rgba(8, 34, 40, 0.94) 46%, rgba(2, 11, 17, 0.98) 100%);
-  border: 1px solid rgba(125, 211, 252, 0.36);
-  color: #9fe3ff;
-  font-size: 0;
-  letter-spacing: 0;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(196, 255, 240, 0.28);
-}
-.brand-logo svg {
-  width: 24px;
-  height: 24px;
-  display: block;
-}
-.brand-logo-lg {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  flex-shrink: 0;
-}
-.brand-logo-lg svg {
   width: 34px;
   height: 34px;
+  border-radius: 9px;
+  background: rgba(18, 40, 66, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(125, 211, 252, 0.12);
 }
+.brand-logo svg { width: 22px; height: 22px; }
+.brand-logo-lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.brand-logo-lg svg { width: 30px; height: 30px; }
 
-/* ---------- 卡片标题区 ---------- */
-.card-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: #9fe3ff;
-  background: linear-gradient(160deg, rgba(125, 211, 252, 0.16), rgba(4, 18, 24, 0.66));
-  border: 1px solid rgba(125, 211, 252, 0.26);
-  box-shadow: inset 0 1px 0 rgba(196, 255, 240, 0.14);
-}
-.card-icon svg {
-  width: 14px;
-  height: 14px;
-}
+/* 卡片标题 */
+.card-title-group { color: #e2ecf8; font-weight: 600; gap: 6px; }
+.card-icon,
 .card-icon.gold {
-  color: #9fe3ff;
-  background: linear-gradient(160deg, rgba(125, 211, 252, 0.16), rgba(4, 18, 24, 0.66));
-  border-color: rgba(125, 211, 252, 0.26);
-  box-shadow: inset 0 1px 0 rgba(196, 255, 240, 0.14);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: none;
 }
+.card-icon svg { width: 13px; height: 13px; }
 .micro-badge,
 .micro-badge.gold {
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #7dd3fc;
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.4px;
   padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(125, 211, 252, 0.1);
-  border: 1px solid rgba(125, 211, 252, 0.28);
-  color: #a5e4ff;
-  text-transform: none;
+  border-radius: 999px;
   white-space: nowrap;
 }
 
-/* ---------- 显示开关：统一浅蓝实心（激活） ---------- */
+/* 输入框 / 搜索框 */
+.glass-input {
+  background: rgba(8, 20, 36, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: var(--radius-sm);
+  color: #e6f2ff;
+}
+.glass-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+}
+.glass-input::placeholder { color: #5f7d99; }
+.search-input-icon { color: #6f8eab; }
+.field-label { color: #7c98b3; }
+.net-stat { color: #8aa4bf; }
+.net-stat b { color: #e2ecf8; }
+
+/* 显示开关：扁平深蓝底，激活为青色描边 + 半透明青底（无渐变） */
+.toggle-grid { gap: 5px; }
 .toggle-cell {
   justify-content: flex-start;
-  gap: 8px;
-  padding: 8px 10px;
-  background: rgba(3, 14, 18, 0.62);
-  border: 1px solid var(--border-hairline);
-  color: var(--text-secondary);
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(18, 40, 66, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  color: #c5d8ea;
+  font-weight: 500;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .toggle-cell:hover {
-  border-color: rgba(125, 211, 252, 0.36);
-  background: rgba(125, 211, 252, 0.07);
-  color: var(--text-primary);
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(28, 70, 108, 0.62);
+  color: #fff;
 }
-.toggle-cell .tog-ico {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: #6f9dbd;
-  transition: color 0.2s ease;
-}
-.toggle-cell:hover .tog-ico {
-  color: #9fe3ff;
-}
-.toggle-cell .toggle-label {
-  flex: 1;
-  text-align: left;
-  white-space: nowrap;
-}
+.toggle-cell .tog-ico { color: #8aa4bf; transition: color 0.15s ease; }
+.toggle-cell:hover .tog-ico { color: #7dd3fc; }
+.toggle-cell .toggle-label { flex: 1; text-align: left; white-space: nowrap; }
 .toggle-cell .chip-led {
   margin-left: auto;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(125, 211, 252, 0.22);
-  flex-shrink: 0;
-  transition: all 0.25s var(--ease-spring);
+  background: #2b4057;
+  box-shadow: none;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 .toggle-cell.active,
 .toggle-cell.bridge-cell.active {
-  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
-  border-color: rgba(214, 243, 255, 0.9);
-  color: #031a2c;
-  font-weight: 700;
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.66);
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25), 0 0 12px rgba(56, 189, 248, 0.16);
 }
-.toggle-cell.active .tog-ico,
-.toggle-cell.bridge-cell.active .tog-ico {
-  color: #031a2c;
-}
+.toggle-cell.active .tog-ico { color: #7dd3fc; }
 .toggle-cell.active .chip-led {
-  background: #031a2c;
-  box-shadow: 0 0 0 2px rgba(3, 26, 44, 0.18);
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
 }
 .toggle-cell.bridge-cell {
-  border-color: var(--border-hairline);
-  background: rgba(3, 14, 18, 0.62);
-  color: var(--text-secondary);
+  border-color: rgba(56, 189, 248, 0.2);
+  background: rgba(18, 40, 66, 0.55);
+  color: #c5d8ea;
 }
 .toggle-cell.bridge-cell:hover {
-  border-color: rgba(125, 211, 252, 0.36);
-  background: rgba(125, 211, 252, 0.07);
-  color: var(--text-primary);
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(28, 70, 108, 0.62);
+  color: #fff;
 }
-.toggle-cell.bridge-cell .tog-ico {
-  color: #6f9dbd;
-}
-
-/* ---------- 主按钮 / 次按钮：统一浅蓝 ---------- */
-.shimmer-btn {
-  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
-  color: #031a2c;
+.toggle-cell.bridge-cell .tog-ico { color: #8aa4bf; }
+.toggle-cell.bridge-cell.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #ffffff;
   font-weight: 600;
-  border: 1px solid rgba(214, 243, 255, 0.88);
-  box-shadow: 0 3px 12px rgba(56, 189, 248, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+.toggle-cell.bridge-cell.active .tog-ico { color: #7dd3fc; }
+
+/* 主按钮：实心青蓝（无渐变，扁平科技感） */
+.shimmer-btn {
+  background: #38bdf8;
+  color: #031524;
+  font-weight: 600;
+  border: 1px solid rgba(125, 211, 252, 0.9);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 .shimmer-btn:hover:not(:disabled) {
-  filter: brightness(1.05);
+  background: #7dd3fc;
+  filter: none;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.32);
 }
+.shimmer-btn:disabled {
+  opacity: 0.45;
+}
+
+/* 次按钮：场景 chip 风格 */
 .outline-mini-btn {
-  color: #a9e8ff;
-  background: rgba(4, 16, 22, 0.6);
-  border: 1px solid rgba(125, 211, 252, 0.26);
+  background: rgba(18, 40, 66, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  color: #c5d8ea;
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .outline-mini-btn:hover:not(:disabled) {
-  background: rgba(125, 211, 252, 0.14);
-  border-color: rgba(125, 211, 252, 0.5);
-  color: #e6f7ff;
+  background: rgba(28, 70, 108, 0.62);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #fff;
 }
 
-/* ---------- 顶部视图切换 ---------- */
-.switcher-indicator {
-  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
-  border: 1px solid rgba(214, 243, 255, 0.85);
-  box-shadow: 0 2px 12px rgba(56, 189, 248, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+/* 地图模式胶囊 */
+.basemap-capsule {
+  background: rgba(8, 20, 36, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: var(--radius-sm);
 }
-.switcher-btn.active {
-  color: #031a2c;
-  font-weight: 700;
+.basemap-btn {
+  color: #8aa4bf;
+  border-radius: 5px;
 }
+.basemap-btn:hover { color: #e2ecf8; background: rgba(56, 189, 248, 0.1); }
 .basemap-btn.active {
-  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
-  border: 1px solid rgba(214, 243, 255, 0.85);
-  color: #031a2c;
-  font-weight: 700;
-  box-shadow: 0 3px 10px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid #38bdf8;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none;
 }
+
+/* 侧栏内部底块 */
+.search-results-panel {
+  background: rgba(7, 16, 30, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 12px 32px rgba(2, 10, 22, 0.4);
+}
+.search-results-header { color: #7c98b3; border-bottom-color: rgba(56, 189, 248, 0.12); }
+.bridge-detail-box,
+.spread-metrics {
+  background: rgba(18, 40, 66, 0.4);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: var(--radius-sm);
+}
+.bridge-type-tag {
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #7dd3fc;
+  border-radius: 5px;
+}
+.bridge-detail-name { color: #f3f9ff; }
+.metric-val { color: #e2ecf8; }
+
+/* 地图舞台：贴顶 + 极淡暗角 */
+.map-stage.stage-inset { top: 0; }
+.map-grid-overlay {
+  background: radial-gradient(ellipse at 50% 48%, rgba(56, 189, 248, 0) 60%, rgba(2, 10, 22, 0.28) 100%);
+}
+
+/* 图例 / 工具栏胶囊：场景 legend-card 同款 */
+.legend-pill,
+.tool-capsule {
+  background: rgba(7, 16, 30, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.legend-pill { color: #8aa4bf; }
+.icon-btn { color: #8aa4bf; }
+.icon-btn:hover { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.watermark { color: #4d6a84; }
 
 /* ======================================================================
-   登录页：深夜蓝 + ins 风星空桥夜插画 + 翡翠黑玻璃卡片
+   登录页：极简星空 + 流星雨 + 三维场景同款玻璃卡片
    ====================================================================== */
 .login-overlay {
   position: fixed;
@@ -2662,9 +2659,9 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   justify-content: center;
   overflow: hidden;
   background:
-    radial-gradient(1000px 600px at 78% 6%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0) 60%),
-    radial-gradient(900px 640px at 12% 100%, rgba(45, 212, 170, 0.1) 0%, rgba(45, 212, 170, 0) 60%),
-    linear-gradient(180deg, #050d1c 0%, #07142a 46%, #040912 100%);
+    radial-gradient(900px 520px at 76% 8%, rgba(56, 189, 248, 0.12) 0%, rgba(56, 189, 248, 0) 62%),
+    radial-gradient(800px 520px at 16% 96%, rgba(37, 99, 235, 0.12) 0%, rgba(37, 99, 235, 0) 60%),
+    linear-gradient(180deg, #040b18 0%, #071731 52%, #030811 100%);
 }
 .login-sky {
   position: absolute;
@@ -2674,50 +2671,77 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   display: block;
   pointer-events: none;
 }
+.login-meteors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.login-meteors i {
+  position: absolute;
+  width: 170px;
+  height: 1.6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0) 0%, rgba(125, 211, 252, 0.55) 55%, rgba(255, 255, 255, 0.95) 100%);
+  opacity: 0;
+  animation: meteorFall 6.4s linear infinite;
+}
+.login-meteors i:nth-child(1) { left: 66%; top: 4%; width: 190px; animation-duration: 5.6s; animation-delay: 0.4s; }
+.login-meteors i:nth-child(2) { left: 88%; top: 14%; width: 140px; animation-duration: 7.2s; animation-delay: 2.6s; }
+.login-meteors i:nth-child(3) { left: 48%; top: 0%; width: 160px; animation-duration: 6.6s; animation-delay: 4.4s; }
+.login-meteors i:nth-child(4) { left: 96%; top: 32%; width: 120px; animation-duration: 8.2s; animation-delay: 5.8s; }
+@keyframes meteorFall {
+  0%   { transform: translate(0, 0) rotate(135deg); opacity: 0; }
+  6%   { opacity: 0.95; }
+  26%  { opacity: 0.85; }
+  42%  { transform: translate(-420px, 420px) rotate(135deg); opacity: 0; }
+  100% { transform: translate(-420px, 420px) rotate(135deg); opacity: 0; }
+}
 .login-card {
   position: relative;
   width: 404px;
   max-width: calc(100vw - 32px);
-  padding: 32px 30px 22px;
-  border-radius: 22px;
-  background:
-    linear-gradient(180deg, rgba(125, 211, 252, 0.07) 0%, rgba(125, 211, 252, 0) 26%),
-    linear-gradient(165deg, rgba(9, 32, 36, 0.86) 0%, rgba(4, 17, 23, 0.93) 100%);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
-  border: 1px solid rgba(125, 211, 252, 0.22);
-  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.6), 0 0 60px rgba(56, 189, 248, 0.08), inset 0 1px 0 rgba(196, 255, 240, 0.16);
+  padding: 30px 28px 20px;
+  border-radius: 14px;
+  background: rgba(7, 16, 30, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  box-shadow: 0 8px 28px rgba(2, 10, 22, 0.42), inset 0 1px 0 rgba(226, 236, 248, 0.06);
   overflow: hidden;
 }
 .login-card::before {
   content: "";
   position: absolute;
-  left: 12%;
-  right: 12%;
+  left: 0;
+  right: 0;
   top: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(165, 230, 255, 0.85) 35%, rgba(110, 231, 200, 0.85) 65%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.6) 30%, rgba(56, 189, 248, 0.6) 70%, transparent);
 }
 .login-header {
-  margin-bottom: 24px;
-  gap: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
 }
 .login-header .brand-title {
-  font-size: 16px;
-  letter-spacing: 0.4px;
-  color: #f2faff;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #f3f9ff;
 }
 .brand-sub-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 7px;
+  margin-top: 5px;
 }
 .brand-sub-row .brand-sub {
-  color: #86a9c2;
+  color: #8aa4bf;
   font-size: 11.5px;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
 }
 .title-tag {
   font-family: var(--font-mono);
@@ -2726,49 +2750,50 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   letter-spacing: 0.5px;
   padding: 2px 7px;
   border-radius: 999px;
-  color: #a5e4ff;
-  border: 1px solid rgba(125, 211, 252, 0.34);
-  background: rgba(125, 211, 252, 0.1);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
 }
 .login-body :deep(.el-form-item__label) {
-  color: #8fb0c8;
+  color: #8aa4bf;
   font-size: 12px;
   font-weight: 500;
 }
 .login-body :deep(.el-input__wrapper) {
-  background: rgba(3, 12, 17, 0.72);
-  border: 1px solid rgba(125, 211, 252, 0.18);
-  border-radius: 10px;
+  background: rgba(8, 20, 36, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: var(--radius-sm);
   box-shadow: none;
   padding: 2px 12px;
   min-height: 38px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .login-body :deep(.el-input__wrapper:hover) {
-  border-color: rgba(125, 211, 252, 0.4);
+  border-color: rgba(56, 189, 248, 0.55);
 }
 .login-body :deep(.el-input__wrapper.is-focus) {
-  border-color: rgba(125, 211, 252, 0.62);
+  border-color: #38bdf8;
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
 }
 .login-body :deep(.el-input__inner) {
-  color: #eef7ff;
+  color: #e6f2ff;
   font-size: 13px;
 }
 .login-body :deep(.el-input__inner::placeholder) {
-  color: #56788f;
+  color: #5f7d99;
 }
 .login-body :deep(.el-input__prefix) {
-  color: #6f9dbd;
+  color: #6f8eab;
 }
 .login-btn {
   width: 100%;
-  height: 44px;
-  margin-top: 8px;
-  border-radius: 11px;
+  height: 42px;
+  margin-top: 6px;
+  border-radius: var(--radius-sm);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.5px;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
 }
 .login-foot {
   display: flex;
@@ -2776,10 +2801,10 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   justify-content: space-between;
   gap: 10px;
   margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(125, 211, 252, 0.12);
+  padding-top: 13px;
+  border-top: 1px solid rgba(56, 189, 248, 0.14);
   font-size: 10.5px;
-  color: #6f90a8;
+  color: #7c98b3;
   letter-spacing: 0.3px;
 }
 .foot-item {
@@ -2791,8 +2816,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #7dd3fc;
-  box-shadow: 0 0 8px rgba(125, 211, 252, 0.9);
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
   display: inline-block;
   animation: pulse-led 2.4s infinite;
 }
@@ -2800,7 +2825,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   font-family: var(--font-mono);
   font-size: 9.5px;
   letter-spacing: 0.8px;
-  color: #557a93;
+  color: #55738f;
 }
 @keyframes pulse-led {
   0%, 100% { opacity: 1; }

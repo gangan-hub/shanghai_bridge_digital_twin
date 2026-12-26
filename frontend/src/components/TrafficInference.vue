@@ -252,14 +252,14 @@ function renderBridgeChart(arrayIdx) {
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      axisPointer: { type: "line", lineStyle: { color: "#334155", type: "dashed" } },
-      backgroundColor: "rgba(8, 15, 29, 0.96)",
-      borderColor: "rgba(56, 189, 248, 0.3)",
-      textStyle: { color: "#E2E8F0" },
+      axisPointer: { type: "line", lineStyle: { color: "rgba(56, 189, 248, 0.35)", type: "dashed" } },
+      backgroundColor: "rgba(7, 16, 30, 0.96)",
+      borderColor: "rgba(56, 189, 248, 0.38)",
+      textStyle: { color: "#e2ecf8" },
     },
     legend: {
       data: ["Past Data", "Forecast Data"],
-      textStyle: { color: "#94A3B8", fontSize: 12 },
+      textStyle: { color: "#8aa4bf", fontSize: 12 },
       right: "2%",
       top: "0%",
       icon: "roundRect",
@@ -271,16 +271,16 @@ function renderBridgeChart(arrayIdx) {
       type: "category",
       boundaryGap: false,
       data: xAxisData,
-      axisLine: { lineStyle: { color: "rgba(148,163,184,0.25)" } },
-      axisLabel: { color: "#94A3B8", fontSize: 11 },
-      splitLine: { show: true, lineStyle: { color: "rgba(148,163,184,0.07)" } },
+      axisLine: { lineStyle: { color: "rgba(56, 189, 248, 0.22)" } },
+      axisLabel: { color: "#8aa4bf", fontSize: 11 },
+      splitLine: { show: true, lineStyle: { color: "rgba(56, 189, 248, 0.08)" } },
     },
     yAxis: {
       type: "value",
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: "#94A3B8" },
-      splitLine: { lineStyle: { color: "rgba(148,163,184,0.07)" } },
+      axisLabel: { color: "#8aa4bf" },
+      splitLine: { lineStyle: { color: "rgba(56, 189, 248, 0.08)" } },
     },
     series: [
       {
@@ -288,8 +288,8 @@ function renderBridgeChart(arrayIdx) {
         type: "line",
         smooth: true,
         symbol: "none",
-        lineStyle: { color: "#38BDF8", width: 2.5, shadowColor: "rgba(56,189,248,0.45)", shadowBlur: 10 },
-        itemStyle: { color: "#38BDF8" },
+        lineStyle: { color: "#38bdf8", width: 2.5, shadowColor: "rgba(56,189,248,0.45)", shadowBlur: 10 },
+        itemStyle: { color: "#38bdf8" },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
             { offset: 0, color: "rgba(56,189,248,0.28)" },
@@ -300,7 +300,7 @@ function renderBridgeChart(arrayIdx) {
         markLine: {
           symbol: ["none", "none"],
           label: { show: false },
-          lineStyle: { color: "#64748B", type: "dashed", width: 1.5 },
+          lineStyle: { color: "rgba(56, 189, 248, 0.4)", type: "dashed", width: 1.5 },
           data: [{ xAxis: splitIndex }],
         },
       },
@@ -309,8 +309,8 @@ function renderBridgeChart(arrayIdx) {
         type: "line",
         smooth: true,
         symbol: "none",
-        lineStyle: { color: "#C084FC", width: 2.5, type: "dashed" },
-        itemStyle: { color: "#C084FC" },
+        lineStyle: { color: "#fbbf24", width: 2.5, type: "dashed" },
+        itemStyle: { color: "#fbbf24" },
         data: futureData,
       },
     ],
@@ -540,24 +540,24 @@ onBeforeUnmount(() => stopPlay());
    空间曜石 · 液态玻璃 (Spatial Obsidian / Liquid Glass)
    ========================================================= */
 .traffic-inference {
-  /* --- 设计 Tokens --- */
-  --bg-glass: rgba(10, 18, 34, 0.72);
-  --bg-glass-strong: rgba(8, 15, 29, 0.86);
-  --bg-input: rgba(6, 10, 18, 0.68);
-  --bg-inner: rgba(6, 10, 18, 0.5);
-  --border-hairline: rgba(56, 189, 248, 0.18);
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --accent-cyan: #38BDF8;
-  --accent-blue: #3B82F6;
-  --accent-indigo: #6366F1;
-  --status-jam: #F43F5E;
-  --status-slow: #F59E0B;
-  --status-smooth: #10B981;
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --text-muted: #475569;
+  /* --- 设计 Tokens：对齐三维场景 HUD（深海藏蓝玻璃 + 青色描边） --- */
+  --bg-glass: rgba(7, 16, 30, 0.78);
+  --bg-glass-strong: rgba(7, 16, 30, 0.9);
+  --bg-input: rgba(8, 20, 36, 0.85);
+  --bg-inner: rgba(18, 40, 66, 0.42);
+  --border-hairline: rgba(56, 189, 248, 0.2);
+  --border-hover: rgba(56, 189, 248, 0.55);
+  --accent-cyan: #38bdf8;
+  --accent-blue: #38bdf8;
+  --accent-indigo: #38bdf8;
+  --status-jam: #fb7185;
+  --status-slow: #fbbf24;
+  --status-smooth: #34d399;
+  --text-primary: #e2ecf8;
+  --text-secondary: #8aa4bf;
+  --text-muted: #5f7d99;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --shadow-spatial: 0 22px 54px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --shadow-spatial: 0 8px 28px rgba(2, 10, 22, 0.28);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
   padding: 4px 2px 12px 2px;
@@ -574,13 +574,13 @@ onBeforeUnmount(() => stopPlay());
 /* --- 外层玻璃面板：bg-glass + blur(24px) saturate(160%) + hairline + shadow-spatial --- */
 .glass-panel {
   background: var(--bg-glass);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-hairline);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: var(--shadow-spatial);
   overflow: hidden;
-  transition: border-color 0.3s var(--ease-spring);
+  transition: border-color 0.15s ease;
 }
 .glass-panel:hover { border-color: var(--border-hover); }
 
@@ -621,13 +621,13 @@ onBeforeUnmount(() => stopPlay());
 .accent-bar {
   width: 3px;
   height: 10px;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #a9e8ff, #45bdf9);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  border-radius: 2px;
+  background: #38bdf8;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.55);
   flex-shrink: 0;
 }
 .accent-bar.cyan {
-  background: linear-gradient(180deg, #a9e8ff, #45bdf9);
+  background: #38bdf8;
 }
 .micro-badge {
   font-family: var(--font-mono);
@@ -649,7 +649,7 @@ onBeforeUnmount(() => stopPlay());
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 500;
-  color: #475569;
+  color: #7c98b3;
   letter-spacing: 1px;
   margin: 4px 0 14px;
 }
@@ -667,21 +667,22 @@ onBeforeUnmount(() => stopPlay());
   justify-content: center;
   gap: 6px;
   padding: 6px 8px;
-  border-radius: 8px;
-  background: rgba(6, 10, 18, 0.5);
-  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  background: rgba(18, 40, 66, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.2);
   font-size: 11px;
   font-weight: 500;
-  color: #94a3b8;
+  color: #c5d8ea;
   cursor: pointer;
-  transition: all 0.3s var(--ease-spring);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
   white-space: nowrap;
   overflow: hidden;
   user-select: none;
 }
 .micro-chip:hover {
-  border-color: var(--border-hover);
-  color: #cbd5e1;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(28, 70, 108, 0.62);
+  color: #fff;
 }
 .micro-chip.span-2 { grid-column: span 2; }
 .micro-chip.disabled {
@@ -692,20 +693,20 @@ onBeforeUnmount(() => stopPlay());
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #334155;
+  background: #2b4057;
   flex-shrink: 0;
-  transition: all 0.22s ease;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 .micro-chip.active {
-  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
-  border-color: rgba(214, 243, 255, 0.9);
-  color: #031a2c;
-  font-weight: 700;
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.66);
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25), 0 0 12px rgba(56, 189, 248, 0.16);
 }
 .micro-chip.active .chip-led {
-  background: #031a2c;
-  box-shadow: 0 0 0 2px rgba(3, 26, 44, 0.18);
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
 }
 
 /* --- 字段标签 + 时间选择 --- */
@@ -714,7 +715,7 @@ onBeforeUnmount(() => stopPlay());
   font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #94a3b8;
+  color: #8aa4bf;
   margin-bottom: 6px;
 }
 .time-row {
@@ -748,15 +749,15 @@ onBeforeUnmount(() => stopPlay());
 .run-pred-btn {
   width: 100%;
   height: 28px;
-  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
-  color: #031a2c;
+  background: #38bdf8;
+  color: #031524;
   font-weight: 600;
-  border: 1px solid rgba(214, 243, 255, 0.88);
-  border-radius: 8px;
-  box-shadow: 0 3px 12px rgba(56, 189, 248, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(125, 211, 252, 0.9);
+  border-radius: 7px;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
   font-size: 12px;
   cursor: pointer;
-  transition: filter 0.3s var(--ease-spring), transform 0.3s var(--ease-spring);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   letter-spacing: 0.5px;
   display: flex;
   align-items: center;
@@ -764,7 +765,8 @@ onBeforeUnmount(() => stopPlay());
   gap: 8px;
 }
 .run-pred-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: #7dd3fc;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.32);
   transform: translateY(-1px);
 }
 .run-pred-btn:disabled {
@@ -789,7 +791,7 @@ onBeforeUnmount(() => stopPlay());
 }
 .pred-time-label {
   font-size: 11.5px;
-  color: #475569;
+  color: #7c98b3;
   letter-spacing: 0.3px;
 }
 
@@ -806,8 +808,8 @@ onBeforeUnmount(() => stopPlay());
   text-align: center;
   padding: 10px 6px 8px;
   border-radius: 10px;
-  border: 1px solid var(--border-hairline);
-  background: rgba(6, 10, 18, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  background: rgba(18, 40, 66, 0.4);
 }
 .kpi-card::before {
   content: "";
@@ -838,22 +840,22 @@ onBeforeUnmount(() => stopPlay());
 .kpi-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #94a3b8;
+  color: #8aa4bf;
 }
 .kpi-range {
   font-size: 11.5px;
-  color: #475569;
+  color: #7c98b3;
   margin-top: 1px;
 }
 
 .meta-line {
   font-size: 11.5px;
-  color: #475569;
+  color: #7c98b3;
   padding: 2px 0 0;
 }
 .meta-line b {
   font-weight: 500;
-  color: #94a3b8;
+  color: #8aa4bf;
   margin-left: 2px;
 }
 
@@ -872,11 +874,11 @@ onBeforeUnmount(() => stopPlay());
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-hairline);
-  color: #94a3b8;
+  background: rgba(18, 40, 66, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  color: #c5d8ea;
   cursor: pointer;
-  transition: all 0.3s var(--ease-spring);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .step-circle-btn svg { width: 16px; height: 16px; }
 .step-circle-btn:hover:not(:disabled) {
@@ -895,31 +897,32 @@ onBeforeUnmount(() => stopPlay());
   gap: 7px;
   height: 28px;
   padding: 0 16px;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #a9e8ff 0%, #74d2fd 46%, #45bdf9 100%);
-  border: 1px solid rgba(214, 243, 255, 0.88);
-  box-shadow: 0 3px 12px rgba(56, 189, 248, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.62);
-  color: #031a2c;
-  font-weight: 600;
+  border-radius: 7px;
+  background: #38bdf8;
+  border: 1px solid rgba(125, 211, 252, 0.9);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+  color: #031524;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.5px;
   cursor: pointer;
-  transition: all 0.3s var(--ease-spring);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 .play-pill-btn svg { width: 13px; height: 13px; }
 .play-pill-btn:hover {
+  background: #7dd3fc;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.32);
 }
 .play-pill-btn.playing {
-  background: linear-gradient(180deg, #e6f7ff 0%, #b6e9ff 50%, #7dd3fc 100%);
-  border-color: rgba(230, 247, 255, 0.95);
-  box-shadow: 0 0 18px rgba(125, 211, 252, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25);
 }
 .step-caption {
   font-size: 11.5px;
-  color: #475569;
+  color: #7c98b3;
   white-space: nowrap;
 }
 
@@ -933,7 +936,7 @@ onBeforeUnmount(() => stopPlay());
 }
 :deep(.el-slider__bar) {
   height: 4px;
-  background: linear-gradient(90deg, #a9e8ff, #45bdf9);
+  background: #38bdf8;
   border-radius: 2px;
 }
 :deep(.el-slider__button) {
@@ -956,7 +959,7 @@ onBeforeUnmount(() => stopPlay());
   display: flex;
   justify-content: space-between;
   font-size: 11.5px;
-  color: #475569;
+  color: #7c98b3;
   padding: 2px 4px 0;
   pointer-events: none;
 }
@@ -973,7 +976,7 @@ onBeforeUnmount(() => stopPlay());
   border-left: none;
   border-right: none;
   border-bottom: none;
-  color: #475569;
+  color: #7c98b3;
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 500;
@@ -1000,12 +1003,12 @@ onBeforeUnmount(() => stopPlay());
   bottom: 14px;
   height: 242px;
   z-index: 30;
-  background: rgba(8, 15, 29, 0.86);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(56, 189, 248, 0.18);
-  border-radius: 16px;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  background: rgba(7, 16, 30, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(2, 10, 22, 0.4);
   padding: 14px 20px;
   display: flex;
   flex-direction: column;
@@ -1041,7 +1044,7 @@ onBeforeUnmount(() => stopPlay());
 }
 .drawer-meta {
   font-size: 11.5px;
-  color: #475569;
+  color: #7c98b3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1058,7 +1061,7 @@ onBeforeUnmount(() => stopPlay());
   font-size: 11.5px;
   font-weight: 500;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #8aa4bf;
   padding: 3px 9px;
   border-radius: 9999px;
   background: rgba(6, 10, 18, 0.5);
@@ -1077,7 +1080,7 @@ onBeforeUnmount(() => stopPlay());
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(56, 189, 248, 0.18);
-  color: #94a3b8;
+  color: #8aa4bf;
   font-size: 16px;
   font-weight: 300;
   line-height: 1;

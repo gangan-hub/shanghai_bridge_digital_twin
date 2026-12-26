@@ -858,17 +858,14 @@ function resetSpreadVisualization() {
   });
 }
 
-/* 暗蓝矢量底图（本地上海陆块 + 黄浦江/苏州河水体轮廓 + 经纬网 + 地名注记，无需外部瓦片） */
-let vectorBase = null;       // { root, landOutline, waterOutline }
+/* 矢量底图：海面底色 + 上海市陆域边界纯色填充（不做河网 / 注记分层，干净利落） */
+let vectorBase = null;       // { root }
 let vectorBaseLoading = false;
 let vectorBaseLoaded = false;
-const VECTOR_BLUE_STYLE = {
-  globe: "#0a1f3d",          // 深海藏蓝（海面底色）
-  background: "#071a33",     // 深空海蓝背景
-  landFill: "rgba(26, 70, 126, 0.96)",     // 陆块：深宝石蓝
-  landLine: "rgba(96, 190, 255, 0.55)",    // 海岸线：冰蓝微光
-  waterFill: "rgba(9, 27, 56, 0.98)",      // 河湖水体：比陆地更深的蓝
-  waterLine: "rgba(64, 152, 245, 0.28)",   // 河岸线（柔和，不抢桥梁主体）
+const VECTOR_SOLID_STYLE = {
+  sea: "#0a2547",                        // 海面 / 球体底色（陆域以外统一为一种深蓝）
+  landFill: "rgba(30, 88, 154, 0.98)",   // 上海市陆域边界：纯色平涂
+  landLine: "rgba(158, 219, 255, 0.55)", // 边界细描边（略亮一档，仅用于勾边）
 };
 
 function toCartoFlat(ring, height) {
@@ -886,86 +883,38 @@ function buildVectorBaseLayers(data) {
   }
   const root = new Cesium.PrimitiveCollection();
   const C = (s) => Cesium.Color.fromCssColorString(s);
-
-  const withColor = (rings, height) => (rings || []).map((ring) => {
-    const flat = toCartoFlat(ring, height);
-    const poly = new Cesium.PolygonGeometry({
-      polygonHierarchy: new Cesium.PolygonHierarchy(flat),
-      height: height,
+  const rings = data.rings || [];
+  if (rings.length) {
+    const polygons = rings.map((ring) => new Cesium.PolygonGeometry({
+      polygonHierarchy: new Cesium.PolygonHierarchy(toCartoFlat(ring, 5)),
+      height: 5,
       vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
-    });
-    const out = new Cesium.PolygonOutlineGeometry({
-      polygonHierarchy: new Cesium.PolygonHierarchy(flat),
-      height: height + 0.5,
-    });
-    return { poly, out };
-  });
-
-  const landPrepared = withColor(data.land, 5);
-  const waterPrepared = withColor(data.water, 10);
-
-  const instWithCol = (list, key, cssColor) => list.map((it) => new Cesium.GeometryInstance({
-    geometry: it[key],
-    attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(C(cssColor)) },
-  }));
-
-  // 2. 陆块面（高度 5m）
-  root.add(new Cesium.Primitive({
-    geometryInstances: instWithCol(landPrepared, "poly", VECTOR_BLUE_STYLE.landFill),
-    appearance: new Cesium.PerInstanceColorAppearance({ flat: true, renderState: { depthTest: { enabled: true } } }),
-    asynchronous: false,
-  }));
-  // 3. 海岸线描边（高度 5.5m）
-  root.add(new Cesium.Primitive({
-    geometryInstances: instWithCol(landPrepared, "out", VECTOR_BLUE_STYLE.landLine),
-    appearance: new Cesium.PerInstanceColorAppearance({
-      flat: true, closed: true, renderState: { depthTest: { enabled: true } },
-    }),
-    asynchronous: false,
-  }));
-  // 4. 河湖水体面（高度 10m，叠在陆块之上）
-  root.add(new Cesium.Primitive({
-    geometryInstances: instWithCol(waterPrepared, "poly", VECTOR_BLUE_STYLE.waterFill),
-    appearance: new Cesium.PerInstanceColorAppearance({ flat: true, renderState: { depthTest: { enabled: true } } }),
-    asynchronous: false,
-  }));
-  // 5. 河岸线（高度 10.5m）
-  root.add(new Cesium.Primitive({
-    geometryInstances: instWithCol(waterPrepared, "out", VECTOR_BLUE_STYLE.waterLine),
-    appearance: new Cesium.PerInstanceColorAppearance({
-      flat: true, closed: true, renderState: { depthTest: { enabled: true } },
-    }),
-    asynchronous: false,
-  }));
-
-  // 6. 地名注记（低调的冰蓝色，scaleByDistance 随距离缩放）
-  const labelCollection = new Cesium.LabelCollection({ scene: viewer.scene });
-  const mapNotes = [
-    { text: "长 江 口", lon: 121.78, lat: 31.62, size: 13, color: "rgba(110, 196, 255, 0.52)" },
-    { text: "崇 明 岛", lon: 121.58, lat: 31.64, size: 11, color: "rgba(155, 210, 255, 0.46)" },
-    { text: "黄 浦 江", lon: 121.585, lat: 31.03, size: 10, color: "rgba(110, 196, 255, 0.45)" },
-    { text: "淀 山 湖", lon: 120.965, lat: 31.155, size: 10, color: "rgba(110, 196, 255, 0.45)" },
-    { text: "东 海", lon: 122.18, lat: 30.92, size: 14, color: "rgba(110, 196, 255, 0.42)" },
-    { text: "上 海 市", lon: 121.335, lat: 31.16, size: 11, color: "rgba(160, 214, 255, 0.40)" },
-  ];
-  for (const n of mapNotes) {
-    labelCollection.add({
-      position: Cesium.Cartesian3.fromDegrees(n.lon, n.lat, 14),
-      text: n.text,
-      font: `600 ${n.size}px "Microsoft YaHei", "PingFang SC", sans-serif`,
-      fillColor: C(n.color),
-      outlineColor: C("rgba(6, 20, 44, 0.85)"),
-      outlineWidth: 3,
-      style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-      horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-      verticalOrigin: Cesium.VerticalOrigin.CENTER,
-      scaleByDistance: new Cesium.NearFarScalar(8000, 1.1, 140000, 0.85),
-      disableDepthTestDistance: Number.POSITIVE_INFINITY,
-    });
+    }));
+    const outlines = rings.map((ring) => new Cesium.PolygonOutlineGeometry({
+      polygonHierarchy: new Cesium.PolygonHierarchy(toCartoFlat(ring, 5.3)),
+      height: 5.3,
+    }));
+    root.add(new Cesium.Primitive({
+      geometryInstances: polygons.map((g) => new Cesium.GeometryInstance({
+        geometry: g,
+        attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(C(VECTOR_SOLID_STYLE.landFill)) },
+      })),
+      appearance: new Cesium.PerInstanceColorAppearance({ flat: true, renderState: { depthTest: { enabled: true } } }),
+      asynchronous: false,
+    }));
+    root.add(new Cesium.Primitive({
+      geometryInstances: outlines.map((g) => new Cesium.GeometryInstance({
+        geometry: g,
+        attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(C(VECTOR_SOLID_STYLE.landLine)) },
+      })),
+      appearance: new Cesium.PerInstanceColorAppearance({
+        flat: true, closed: true, renderState: { depthTest: { enabled: true } },
+      }),
+      asynchronous: false,
+    }));
   }
-  root.add(labelCollection);
   viewer.scene.primitives.add(root);
-  vectorBase = { root, labelCollection };
+  vectorBase = { root };
   vectorBase.root.show = props.mapMode === "dark";
 }
 
@@ -973,13 +922,13 @@ async function loadVectorBase() {
   if (vectorBaseLoaded || vectorBaseLoading) return;
   vectorBaseLoading = true;
   try {
-    const resp = await fetch("/geo/shanghai_vector_blue.json");
+    const resp = await fetch("/geo/shanghai_solid.json");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     buildVectorBaseLayers(data);
     vectorBaseLoaded = true;
   } catch (e) {
-    console.warn("[矢量底图] 陆海轮廓加载失败，退回纯色暗蓝底:", e);
+    console.warn("[矢量底图] 上海市边界纯色块加载失败，退回纯色深蓝底:", e);
   } finally {
     vectorBaseLoading = false;
   }
@@ -990,9 +939,9 @@ function updateMapMode(mode) {
   const layers = viewer.imageryLayers;
   layers.removeAll();
   const isDark = mode === "dark";
-  /* 矢量模式：深海藏蓝球体 + 本地陆海矢量面（暗蓝分层配色） */
-  viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString(isDark ? VECTOR_BLUE_STYLE.globe : "#1a2637");
-  viewer.scene.backgroundColor = Cesium.Color.fromCssColorString(isDark ? "#071a33" : "#060b14");
+  /* 矢量模式：海面深蓝底 + 上海市陆域边界纯色块 */
+  viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString(isDark ? VECTOR_SOLID_STYLE.sea : "#1a2637");
+  viewer.scene.backgroundColor = Cesium.Color.fromCssColorString(isDark ? VECTOR_SOLID_STYLE.sea : "#060b14");
   viewer.scene.skyAtmosphere.show = !isDark;
   viewer.scene.globe.showGroundAtmosphere = !isDark;
   if (vectorBase) vectorBase.root.show = isDark;

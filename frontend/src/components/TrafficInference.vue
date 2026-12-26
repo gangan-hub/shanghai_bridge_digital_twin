@@ -252,14 +252,14 @@ function renderBridgeChart(arrayIdx) {
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      axisPointer: { type: "line", lineStyle: { color: "#334155", type: "dashed" } },
-      backgroundColor: "rgba(8, 15, 29, 0.96)",
-      borderColor: "rgba(56, 189, 248, 0.3)",
-      textStyle: { color: "#E2E8F0" },
+      axisPointer: { type: "line", lineStyle: { color: "rgba(60, 110, 165, 0.45)", type: "dashed" } },
+      backgroundColor: "rgba(255, 255, 255, 0.97)",
+      borderColor: "rgba(56, 140, 220, 0.5)",
+      textStyle: { color: "#0c2b52" },
     },
     legend: {
       data: ["Past Data", "Forecast Data"],
-      textStyle: { color: "#94A3B8", fontSize: 12 },
+      textStyle: { color: "#3c6694", fontSize: 12 },
       right: "2%",
       top: "0%",
       icon: "roundRect",
@@ -271,16 +271,16 @@ function renderBridgeChart(arrayIdx) {
       type: "category",
       boundaryGap: false,
       data: xAxisData,
-      axisLine: { lineStyle: { color: "rgba(148,163,184,0.25)" } },
-      axisLabel: { color: "#94A3B8", fontSize: 11 },
-      splitLine: { show: true, lineStyle: { color: "rgba(148,163,184,0.07)" } },
+      axisLine: { lineStyle: { color: "rgba(60,110,165,0.30)" } },
+      axisLabel: { color: "#3c6694", fontSize: 11 },
+      splitLine: { show: true, lineStyle: { color: "rgba(60,110,165,0.10)" } },
     },
     yAxis: {
       type: "value",
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: "#94A3B8" },
-      splitLine: { lineStyle: { color: "rgba(148,163,184,0.07)" } },
+      axisLabel: { color: "#3c6694" },
+      splitLine: { lineStyle: { color: "rgba(60,110,165,0.10)" } },
     },
     series: [
       {
@@ -288,19 +288,19 @@ function renderBridgeChart(arrayIdx) {
         type: "line",
         smooth: true,
         symbol: "none",
-        lineStyle: { color: "#38BDF8", width: 2.5, shadowColor: "rgba(56,189,248,0.45)", shadowBlur: 10 },
-        itemStyle: { color: "#38BDF8" },
+        lineStyle: { color: "#0284c7", width: 2.5, shadowColor: "rgba(2,132,199,0.35)", shadowBlur: 10 },
+        itemStyle: { color: "#0284c7" },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: "rgba(56,189,248,0.28)" },
-            { offset: 1, color: "rgba(56,189,248,0)" },
+            { offset: 0, color: "rgba(2,132,199,0.24)" },
+            { offset: 1, color: "rgba(2,132,199,0)" },
           ]),
         },
         data: pastData,
         markLine: {
           symbol: ["none", "none"],
           label: { show: false },
-          lineStyle: { color: "#64748B", type: "dashed", width: 1.5 },
+          lineStyle: { color: "rgba(60, 110, 165, 0.55)", type: "dashed", width: 1.5 },
           data: [{ xAxis: splitIndex }],
         },
       },
@@ -309,8 +309,8 @@ function renderBridgeChart(arrayIdx) {
         type: "line",
         smooth: true,
         symbol: "none",
-        lineStyle: { color: "#C084FC", width: 2.5, type: "dashed" },
-        itemStyle: { color: "#C084FC" },
+        lineStyle: { color: "#7c3aed", width: 2.5, type: "dashed" },
+        itemStyle: { color: "#7c3aed" },
         data: futureData,
       },
     ],
@@ -541,23 +541,23 @@ onBeforeUnmount(() => stopPlay());
    ========================================================= */
 .traffic-inference {
   /* --- 设计 Tokens --- */
-  --bg-glass: rgba(10, 18, 34, 0.72);
-  --bg-glass-strong: rgba(8, 15, 29, 0.86);
-  --bg-input: rgba(6, 10, 18, 0.68);
-  --bg-inner: rgba(6, 10, 18, 0.5);
-  --border-hairline: rgba(56, 189, 248, 0.18);
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --accent-cyan: #38BDF8;
+  --bg-glass: rgba(255, 255, 255, 0.58);
+  --bg-glass-strong: rgba(246, 251, 255, 0.96);
+  --bg-input: rgba(255, 255, 255, 0.82);
+  --bg-inner: rgba(255, 255, 255, 0.5);
+  --border-hairline: rgba(56, 132, 208, 0.24);
+  --border-hover: rgba(14, 165, 233, 0.55);
+  --accent-cyan: #0284c7;
   --accent-blue: #3B82F6;
   --accent-indigo: #6366F1;
-  --status-jam: #F43F5E;
-  --status-slow: #F59E0B;
-  --status-smooth: #10B981;
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --text-muted: #475569;
+  --status-jam: #e11d48;
+  --status-slow: #d97706;
+  --status-smooth: #059669;
+  --text-primary: #0c2b52;
+  --text-secondary: #3c6694;
+  --text-muted: #6b8fb5;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --shadow-spatial: 0 22px 54px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --shadow-spatial: 0 10px 24px rgba(4, 26, 58, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
   padding: 4px 2px 12px 2px;
@@ -596,7 +596,7 @@ onBeforeUnmount(() => stopPlay());
   border-radius: 12px;
   padding: 12px;
   margin-bottom: 10px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .subbox:last-child { margin-bottom: 0; }
 
@@ -615,19 +615,19 @@ onBeforeUnmount(() => stopPlay());
   gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #f8fafc;
+  color: #0c2b52;
   letter-spacing: 0.5px;
 }
 .accent-bar {
   width: 3px;
   height: 10px;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #38bdf8, #6366f1);
+  background: linear-gradient(180deg, #0ea5e9, #4f46e5);
   box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
   flex-shrink: 0;
 }
 .accent-bar.cyan {
-  background: linear-gradient(180deg, #38bdf8, #3b82f6);
+  background: linear-gradient(180deg, #0ea5e9, #3b82f6);
 }
 .micro-badge {
   font-family: var(--font-mono);
@@ -635,9 +635,9 @@ onBeforeUnmount(() => stopPlay());
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  color: #7dd3fc;
+  color: #0369a1;
   background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  border: 1px solid rgba(14, 165, 233, 0.38);
   border-radius: 9999px;
   padding: 2px 8px;
   white-space: nowrap;
@@ -649,7 +649,7 @@ onBeforeUnmount(() => stopPlay());
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 500;
-  color: #475569;
+  color: #6b8fb5;
   letter-spacing: 1px;
   margin: 4px 0 14px;
 }
@@ -668,11 +668,11 @@ onBeforeUnmount(() => stopPlay());
   gap: 6px;
   padding: 6px 8px;
   border-radius: 8px;
-  background: rgba(6, 10, 18, 0.5);
+  background: rgba(255, 255, 255, 0.6);
   border: 1px solid var(--border-hairline);
   font-size: 11px;
   font-weight: 500;
-  color: #94a3b8;
+  color: #3c6694;
   cursor: pointer;
   transition: all 0.3s var(--ease-spring);
   white-space: nowrap;
@@ -681,7 +681,7 @@ onBeforeUnmount(() => stopPlay());
 }
 .micro-chip:hover {
   border-color: var(--border-hover);
-  color: #cbd5e1;
+  color: #1b4573;
 }
 .micro-chip.span-2 { grid-column: span 2; }
 .micro-chip.disabled {
@@ -692,18 +692,18 @@ onBeforeUnmount(() => stopPlay());
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #334155;
+  background: rgba(110, 150, 195, 0.45);
   flex-shrink: 0;
   transition: all 0.22s ease;
 }
 .micro-chip.active {
   background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.14));
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #f8fafc;
+  border-color: rgba(14, 165, 233, 0.55);
+  color: #0c2b52;
 }
 .micro-chip.active .chip-led {
-  background: #38bdf8;
-  box-shadow: 0 0 6px #38bdf8;
+  background: #0ea5e9;
+  box-shadow: 0 0 6px #0ea5e9;
 }
 
 /* --- 字段标签 + 时间选择 --- */
@@ -712,7 +712,7 @@ onBeforeUnmount(() => stopPlay());
   font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #94a3b8;
+  color: #3c6694;
   margin-bottom: 6px;
 }
 .time-row {
@@ -731,7 +731,7 @@ onBeforeUnmount(() => stopPlay());
 }
 :deep(.glass-select .el-select__wrapper .el-select__placeholder) {
   font-size: 12.5px;
-  color: #f8fafc;
+  color: #0c2b52;
 }
 :deep(.glass-select .el-select__wrapper:hover) {
   border-color: var(--border-hover);
@@ -766,10 +766,10 @@ onBeforeUnmount(() => stopPlay());
   transform: translateY(-1px);
 }
 .run-pred-btn:disabled {
-  background: rgba(148, 163, 184, 0.06);
+  background: rgba(255, 255, 255, 0.45);
   border-color: var(--border-hairline);
   box-shadow: none;
-  color: rgba(148, 163, 184, 0.5);
+  color: #93b0cc;
   cursor: not-allowed;
 }
 .spin-dot {
@@ -787,7 +787,7 @@ onBeforeUnmount(() => stopPlay());
 }
 .pred-time-label {
   font-size: 11.5px;
-  color: #475569;
+  color: #6b8fb5;
   letter-spacing: 0.3px;
 }
 
@@ -805,7 +805,7 @@ onBeforeUnmount(() => stopPlay());
   padding: 10px 6px 8px;
   border-radius: 10px;
   border: 1px solid var(--border-hairline);
-  background: rgba(6, 10, 18, 0.55);
+  background: rgba(255, 255, 255, 0.62);
 }
 .kpi-card::before {
   content: "";
@@ -829,29 +829,29 @@ onBeforeUnmount(() => stopPlay());
   font-family: var(--font-mono);
   font-size: 20px;
   font-weight: 600;
-  color: #f8fafc;
+  color: #0c2b52;
   line-height: 1.15;
   margin-bottom: 3px;
 }
 .kpi-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #94a3b8;
+  color: #3c6694;
 }
 .kpi-range {
   font-size: 11.5px;
-  color: #475569;
+  color: #6b8fb5;
   margin-top: 1px;
 }
 
 .meta-line {
   font-size: 11.5px;
-  color: #475569;
+  color: #6b8fb5;
   padding: 2px 0 0;
 }
 .meta-line b {
   font-weight: 500;
-  color: #94a3b8;
+  color: #3c6694;
   margin-left: 2px;
 }
 
@@ -870,16 +870,16 @@ onBeforeUnmount(() => stopPlay());
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.62);
   border: 1px solid var(--border-hairline);
-  color: #94a3b8;
+  color: #3c6694;
   cursor: pointer;
   transition: all 0.3s var(--ease-spring);
 }
 .step-circle-btn svg { width: 16px; height: 16px; }
 .step-circle-btn:hover:not(:disabled) {
   border-color: rgba(56, 189, 248, 0.5);
-  color: #7dd3fc;
+  color: #0369a1;
   background: rgba(56, 189, 248, 0.12);
 }
 .step-circle-btn:disabled {
@@ -894,7 +894,7 @@ onBeforeUnmount(() => stopPlay());
   height: 28px;
   padding: 0 16px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #38bdf8, #4f46e5);
+  background: linear-gradient(90deg, #0ea5e9, #4f46e5);
   border: 1px solid rgba(56, 189, 248, 0.5);
   box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
   color: #ffffff;
@@ -916,7 +916,7 @@ onBeforeUnmount(() => stopPlay());
 }
 .step-caption {
   font-size: 11.5px;
-  color: #475569;
+  color: #6b8fb5;
   white-space: nowrap;
 }
 
@@ -925,19 +925,19 @@ onBeforeUnmount(() => stopPlay());
 :deep(.el-slider) { padding: 10px 6px 2px; }
 :deep(.el-slider__runway) {
   height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(80, 140, 200, 0.2);
   border-radius: 2px;
 }
 :deep(.el-slider__bar) {
   height: 4px;
-  background: linear-gradient(90deg, #38bdf8, #6366f1);
+  background: linear-gradient(90deg, #0ea5e9, #4f46e5);
   border-radius: 2px;
 }
 :deep(.el-slider__button) {
   width: 12px;
   height: 12px;
   background: #ffffff;
-  border: 2px solid #38bdf8;
+  border: 2px solid #0ea5e9;
   box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
 }
 :deep(.el-slider__button-wrapper) {
@@ -947,13 +947,13 @@ onBeforeUnmount(() => stopPlay());
 }
 :deep(.el-slider__button:hover),
 :deep(.el-slider__button.dragging) {
-  border-color: #7dd3fc;
+  border-color: #0369a1;
 }
 .scrubber-ticks {
   display: flex;
   justify-content: space-between;
   font-size: 11.5px;
-  color: #475569;
+  color: #6b8fb5;
   padding: 2px 4px 0;
   pointer-events: none;
 }
@@ -964,13 +964,13 @@ onBeforeUnmount(() => stopPlay());
   height: 26px;
   margin-top: 12px;
   padding-top: 8px;
-  border-top: 1px dashed rgba(56, 189, 248, 0.18);
+  border-top: 1px dashed rgba(56, 132, 208, 0.26);
   border-radius: 0;
   background: transparent;
   border-left: none;
   border-right: none;
   border-bottom: none;
-  color: #475569;
+  color: #6b8fb5;
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 500;
@@ -983,7 +983,7 @@ onBeforeUnmount(() => stopPlay());
   cursor: pointer;
   transition: color 0.3s var(--ease-spring);
 }
-.couture-slim-btn:hover { color: #7dd3fc; }
+.couture-slim-btn:hover { color: #0369a1; }
 
 /* =========================================================
    底部折线图抽屉（Teleport 到 body，变量在本规则内自带）
@@ -997,12 +997,12 @@ onBeforeUnmount(() => stopPlay());
   bottom: 14px;
   height: 242px;
   z-index: 30;
-  background: rgba(8, 15, 29, 0.86);
+  background: rgba(244, 250, 255, 0.96);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 132, 208, 0.26);
   border-radius: 16px;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  box-shadow: 0 18px 44px rgba(6, 36, 76, 0.22), 0 0 0 1px rgba(96, 170, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   padding: 14px 20px;
   display: flex;
   flex-direction: column;
@@ -1023,7 +1023,7 @@ onBeforeUnmount(() => stopPlay());
   flex: 1;
 }
 .drawer-icon {
-  color: #38bdf8;
+  color: #0ea5e9;
   display: flex;
   flex-shrink: 0;
   filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
@@ -1038,7 +1038,7 @@ onBeforeUnmount(() => stopPlay());
 }
 .drawer-meta {
   font-size: 11.5px;
-  color: #475569;
+  color: #6b8fb5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1055,15 +1055,15 @@ onBeforeUnmount(() => stopPlay());
   font-size: 11.5px;
   font-weight: 500;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #3c6694;
   padding: 3px 9px;
   border-radius: 9999px;
-  background: rgba(6, 10, 18, 0.5);
-  border: 1px solid rgba(56, 189, 248, 0.18);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(56, 132, 208, 0.26);
   white-space: nowrap;
 }
 .chart-badge b {
-  color: #7dd3fc;
+  color: #0369a1;
   font-weight: 500;
   margin-left: 3px;
   font-variant-numeric: tabular-nums;
@@ -1072,9 +1072,9 @@ onBeforeUnmount(() => stopPlay());
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(56, 189, 248, 0.18);
-  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(56, 132, 208, 0.26);
+  color: #3c6694;
   font-size: 16px;
   font-weight: 300;
   line-height: 1;
@@ -1088,7 +1088,7 @@ onBeforeUnmount(() => stopPlay());
 .drawer-close:hover {
   background: rgba(244, 63, 94, 0.14);
   border-color: rgba(244, 63, 94, 0.38);
-  color: #fda4af;
+  color: #be123c;
 }
 .echarts-container {
   flex: 1;

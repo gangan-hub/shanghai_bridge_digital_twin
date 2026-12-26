@@ -1417,15 +1417,18 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .dock-resize-handle::after,
 .hud-resize-handle::after {
   content: "";
-  width: 2px;
-  height: 34px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
-  transition: background 0.2s;
+  width: 4px;
+  height: 58px;
+  border-radius: 4px;
+  background: rgba(125, 211, 252, 0.42);
+  opacity: 0.85;
+  transition: background 0.2s, box-shadow 0.2s, height 0.2s;
 }
 .dock-resize-handle:hover::after,
 .hud-resize-handle:hover::after {
-  background: rgba(56, 189, 248, 0.65);
+  background: #38bdf8;
+  height: 82px;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
 }
 
 /* 卡片头部与内容 */

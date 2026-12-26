@@ -140,7 +140,7 @@ void main(){
   // 瑞利散射：向光面边缘泛蓝
   float ndv = max(dot(N, V), 0.0);
   float fres = pow(1.0 - ndv, 2.6);
-  col = mix(col, col * vec3(0.72, 0.87, 1.16) + vec3(0.035, 0.075, 0.14) * lit, fres * 0.62);
+  col = mix(col, col * vec3(0.80, 0.90, 1.08) + vec3(0.014, 0.028, 0.056) * lit, fres * 0.40);
 
   // 晨昏带暖色（日出 / 日落）
   float term = smoothstep(0.34, 0.0, abs(ndl - 0.02));
@@ -163,9 +163,9 @@ void main(){
   col += lights * nightAmt * (1.0 - cloud * 0.86);
   col += dayC * vec3(0.009, 0.016, 0.030) * nightAmt;
 
-  // 大气边缘辉光（按太阳方向衰减）
-  float halo = pow(1.0 - ndv, 3.4) * (0.22 + 1.05 * smoothstep(-0.18, 0.35, ndl));
-  col += vec3(0.22, 0.50, 1.0) * halo * 0.85;
+  // v21: 去掉发光边缘，只留极薄的真实大气轮廓
+  float halo = pow(1.0 - ndv, 4.2) * (0.10 + 0.45 * smoothstep(-0.12, 0.40, ndl));
+  col += vec3(0.30, 0.48, 0.86) * halo * 0.12;
 
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>

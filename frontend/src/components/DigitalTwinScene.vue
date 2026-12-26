@@ -1,7 +1,9 @@
 <template>
-  <div ref="rootEl" class="twin-scene" :class="[theme === 'day' ? 'is-day' : 'is-night', { 'is-space': spaceUi.inSpace, 'is-cosmos': cosmosUi.active }]">
+  <div ref="rootEl" class="twin-scene" :style="{ '--left-col-w': leftW + 'px', '--right-col-w': rightW + 'px' }" :class="[theme === 'day' ? 'is-day' : 'is-night', { 'is-space': spaceUi.inSpace, 'is-cosmos': cosmosUi.active }]">
     <!-- 天空 / 夜空背景（Cesium 画布透明，由 CSS 提供背景） -->
     <div class="scene-backdrop"></div>
+    <!-- v21: 程序化银河背景（WebGL 全屏着色器，太空视角显示） -->
+    <canvas ref="galaxyEl" class="galaxy-bg" :class="{ show: spaceUi.inSpace && !cosmosUi.active }" aria-hidden="true"></canvas>
     <div
       ref="cesiumEl"
       class="twin-canvas"
@@ -20,11 +22,28 @@
         <span class="title-dot"></span>
         <span class="title-main">上海数字孪生 · 桥梁 / 隧道 / 道路</span>
         <span class="title-tag">3D TILES 1.1</span>
-      </div>
-      <div class="title-sub">
-        OSM 真实地理坐标 + 自建纯色瓦片底图（纯色暗海蓝 / 暖白 / 卫星影像，无网格）· 城市四级 LOD + 植被 / 路灯 LOD · 8.3 万条道路 / 285 段真实断面隧道（盾构 + 地道）/ 7 座跨江大桥 · 5.2 万栋建筑 / 4 万株花草树木（含樱花 · 油菜花绿化带）· 闭合立体高程地面（OSM 上海边界裁剪）· 数据库 332 个桥隧节点（独立模型 / 标注序号名称 / 搜索定位高亮 / 隧道透视）· 动态车流与空中航班 · 昼夜日照 / 星空银河 · 14 类图层开关 / 天气奇观 / 地月-太阳系-银河系宇宙尺度
+        <button
+          class="title-help"
+        :class="{ active: descHeld }"
+        type="button"
+        aria-label="按住查看场景数据与图层说明"
+        :aria-expanded="descHeld"
+        title="按住显示数据与图层说明 · 松开隐藏"
+        @pointerdown="descDown"
+        @pointerup="descUp"
+        @pointercancel="descUp"
+        @lostpointercapture="descUp"
+        @keydown.enter.prevent="descDownKey"
+        @keydown.space.prevent="descDownKey"
+        @keyup.enter="descUp"
+        @keyup.space="descUp"
+        @blur="descUp"
+          @contextmenu.prevent
+        >?</button>
       </div>
     </div>
+
+    <div v-if="descHeld" class="title-desc-pop" role="tooltip">{{ DESC_TEXT }}</div>
 
     <!-- 主题切换（日间 / 夜间） -->
     <div class="hud theme-switch" role="tablist" aria-label="场景主题">
@@ -55,7 +74,7 @@
     </button>
 
     <!-- 左侧：视角 + 桥梁聚焦 + LOD 策略 + 图例 -->
-    <div class="left-col" :class="{ collapsed: leftCollapsed }">
+    <div class="left-col" :class="{ collapsed: leftCollapsed, compact: leftW < 196 }">
       <div class="hud left-panel">
         <div class="panel-title">搜索 · 桥梁 / 坐标 / 地标</div>
         <div class="search-box">
@@ -275,6 +294,15 @@
       </div>
     </div>
 
+    <!-- v21: 左栏宽度拖拽手柄 -->
+    <div
+      v-if="!leftCollapsed"
+      class="col-resizer col-resizer-left"
+      title="左右拖动调整左栏宽度 · 双击复位"
+      @mousedown="startColDrag($event, 'left')"
+      @dblclick="resetColWidth('left')"
+    ><i></i></div>
+
     <!-- 右侧收起 / 展开把手 -->
     <button
       class="edge-tab edge-right"
@@ -288,7 +316,7 @@
     </button>
 
     <!-- 右侧：实时统计 + 当前聚焦桥梁 -->
-    <div class="right-col" :class="{ collapsed: rightCollapsed }">
+    <div class="right-col" :class="{ collapsed: rightCollapsed, compact: rightW < 200 }">
       <div class="hud time-card">
         <div class="bc-head">
           <span class="time-dot" :class="{ sun: theme === 'day' }"></span>
@@ -523,6 +551,15 @@
       </div>
     </div>
 
+    <!-- v21: 右栏宽度拖拽手柄 -->
+    <div
+      v-if="!rightCollapsed"
+      class="col-resizer col-resizer-right"
+      title="左右拖动调整右栏宽度 · 双击复位"
+      @mousedown="startColDrag($event, 'right')"
+      @dblclick="resetColWidth('right')"
+    ><i></i></div>
+
     <!-- 宇宙尺度 HUD -->
     <div v-if="cosmosUi.active" class="cosmos-hud">
       <div class="cosmos-head">
@@ -578,6 +615,7 @@ import client from '../api/client.js';
 import { createAtmosphere } from './twinAtmosphere.js';
 import { createWeather, WEATHERS, EVENTS } from './twinWeather.js';
 import { createCosmos } from './twinSpace3d.js';
+import { createGalaxyBackdrop } from './twinGalaxyBg.js';
 
 const emit = defineEmits(['ready']);
 
@@ -775,6 +813,7 @@ const MOON_TINTS = [
 
 const rootEl = ref(null);
 const cesiumEl = ref(null);
+const galaxyEl = ref(null);
 const theme = ref('day');
 const loading = ref(true);
 const loadError = ref('');
@@ -784,6 +823,77 @@ const activePreset = ref('bird');
 const activeLod = ref('auto');
 const leftCollapsed = ref(false);
 const rightCollapsed = ref(false);
+/* v21: 左右面板可手动拖拽调宽（拖到更窄，双击复位；本地记忆） */
+const LEFT_COL_DEFAULT = 222;
+const RIGHT_COL_DEFAULT = 226;
+const COL_MIN_W = 148;
+const COL_MAX_W = 440;
+const leftW = ref(LEFT_COL_DEFAULT);
+const rightW = ref(RIGHT_COL_DEFAULT);
+const descHeld = ref(false);
+const DESC_TEXT = 'OSM 真实地理坐标 + 自建纯色瓦片底图（纯色暗海蓝 / 暖白 / 卫星影像，无网格）· 城市四级 LOD + 植被 / 路灯 LOD · 8.3 万条道路 / 285 段真实断面隧道（盾构 + 地道）/ 7 座跨江大桥 · 5.2 万栋建筑 / 4 万株花草树木（含樱花 · 油菜花绿化带）· 闭合立体高程地面（OSM 上海边界裁剪）· 数据库 332 个桥隧节点（独立模型 / 标注序号名称 / 搜索定位高亮 / 隧道透视）· 动态车流与空中航班 · 昼夜日照 / 星空银河 · 14 类图层开关 / 天气奇观 / 地月-太阳系-银河系宇宙尺度';
+
+function clampColW(v) {
+  const vw = (typeof window !== 'undefined' ? window.innerWidth : 1440);
+  return Math.max(COL_MIN_W, Math.min(COL_MAX_W, vw * 0.42, Math.round(v)));
+}
+function loadColWidths() {
+  try {
+    const lw = Number(localStorage.getItem('twin.colW.left'));
+    const rw = Number(localStorage.getItem('twin.colW.right'));
+    if (Number.isFinite(lw) && lw > 0) leftW.value = clampColW(lw);
+    if (Number.isFinite(rw) && rw > 0) rightW.value = clampColW(rw);
+  } catch (e) { /* ignore */ }
+}
+function saveColWidths() {
+  try {
+    localStorage.setItem('twin.colW.left', String(leftW.value));
+    localStorage.setItem('twin.colW.right', String(rightW.value));
+  } catch (e) { /* ignore */ }
+}
+function startColDrag(e, side) {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  const startX = e.clientX;
+  const startW = side === 'left' ? leftW.value : rightW.value;
+  const move = (ev) => {
+    const dx = ev.clientX - startX;
+    if (side === 'left') leftW.value = clampColW(startW + dx);
+    else rightW.value = clampColW(startW - dx);
+  };
+  const up = () => {
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', up);
+    document.body.style.userSelect = '';
+    document.body.style.cursor = '';
+    saveColWidths();
+  };
+  document.body.style.userSelect = 'none';
+  document.body.style.cursor = 'col-resize';
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+}
+function resetColWidth(side) {
+  if (side === 'left') leftW.value = LEFT_COL_DEFAULT;
+  else rightW.value = RIGHT_COL_DEFAULT;
+  saveColWidths();
+}
+/* v21: 标题说明 —— 按住显示，松开隐藏 */
+function descDown(e) {
+  descHeld.value = true;
+  try {
+    if (e && e.currentTarget && e.pointerId !== undefined) e.currentTarget.setPointerCapture(e.pointerId);
+  } catch (err) { /* ignore */ }
+}
+function descDownKey() {
+  descHeld.value = true;
+}
+function descUp() {
+  descHeld.value = false;
+}
+function onGlobalPointerUp() {
+  if (descHeld.value) descHeld.value = false;
+}
 const vehiclesOn = ref(true);
 const lampsOn = ref(true);
 const lampCount = ref(0);
@@ -893,7 +1003,9 @@ let nodeOverlay = null;       // 选中节点时加载的独立模型（高亮�
 let nodeOverlayUrl = '';
 let xraySaved = null;         // 进入隧道透视前的图层状态
 let nodeLabelT = 0;
-let earthLayer = null;
+let earthSpaceLayers = [];
+let earthSpaceToken = 0;
+let galaxyBg = null;
 let planeDS = null;
 let flights = [];
 
@@ -931,11 +1043,11 @@ function applyTheme() {
   // 光照强度/色温由 twinAtmosphere 按太阳高度与昼夜实时驱动
   if (atmosphere) atmosphere.setTheme(t);
   if (scene.postProcessStages && scene.postProcessStages.bloom) {
-    scene.postProcessStages.bloom.enabled = eff && cfg.bloom;
+    scene.postProcessStages.bloom.enabled = eff && cfg.bloom && !spaceUi.inSpace;
   }
   if (gradeStage) {
     const g = cfg.grade;
-    gradeStage.enabled = !!g && !cosmosUi.active;
+    gradeStage.enabled = !!g && !cosmosUi.active && !spaceUi.inSpace;
     if (g) {
       gradeStage.uniforms.u_contrast = g.contrast;
       gradeStage.uniforms.u_sat = g.saturation;
@@ -1091,34 +1203,69 @@ const skyFxStyle = computed(() => {
   };
 });
 
+/* v21: 太空视角真实地球 —— 本地 NASA 昼面 / 夜面灯光 / 云层三套贴图，真实昼夜晨昏线，无大气辉光 */
+function clearSpaceEarth() {
+  earthSpaceToken += 1;
+  if (viewer) {
+    for (const l of earthSpaceLayers) {
+      try { viewer.imageryLayers.remove(l, true); } catch (e) { /* ignore */ }
+    }
+  }
+  earthSpaceLayers = [];
+}
+async function addSpaceEarth() {
+  if (!viewer) return;
+  clearSpaceEarth();
+  const token = earthSpaceToken;
+  const C = Cesium;
+  const texBase = `${BASE}textures/earth/`;
+  try {
+    const [dayP, nightP, cloudP] = await Promise.all([
+      C.SingleTileImageryProvider.fromUrl(`${texBase}day.jpg`, { credit: new C.Credit('NASA Blue Marble · Visible Earth') }),
+      C.SingleTileImageryProvider.fromUrl(`${texBase}night.jpg`, { credit: new C.Credit('NASA Earth at Night · Visible Earth') }),
+      C.SingleTileImageryProvider.fromUrl(`${texBase}clouds.png`, { credit: new C.Credit('NASA Cloud Composite · Visible Earth') }),
+    ]);
+    if (token !== earthSpaceToken || !spaceUi.inSpace || !viewer || destroyed) return;
+    // 底层：昼面真实卫星色
+    const dayL = viewer.imageryLayers.addImageryProvider(dayP);
+    dayL.brightness = 1.06;
+    dayL.contrast = 1.06;
+    dayL.saturation = 1.08;
+    dayL.gamma = 1.0;
+    // 夜面：城市灯光（白天透明，夜晚显示并提亮）
+    const nightL = viewer.imageryLayers.addImageryProvider(nightP);
+    nightL.dayAlpha = 0.0;
+    nightL.nightAlpha = 1.0;
+    nightL.brightness = 2.5;
+    nightL.contrast = 1.18;
+    nightL.saturation = 1.28;
+    nightL.gamma = 0.92;
+    nightL.color = C.Color.fromCssColorString('#fff0d2');
+    // 云层：白天可见，夜间极淡
+    const cloudL = viewer.imageryLayers.addImageryProvider(cloudP);
+    cloudL.dayAlpha = 0.78;
+    cloudL.nightAlpha = 0.035;
+    cloudL.brightness = 1.04;
+    cloudL.saturation = 0.0;
+    earthSpaceLayers = [dayL, nightL, cloudL];
+  } catch (err) {
+    console.warn('[digital-twin] local earth texture failed', err && err.message ? err.message : err);
+  }
+}
+
 function handleSpace(sp) {
   spaceUi.inSpace = !!sp;
   if (!viewer) return;
-  // 太空视角下地球始终以自然卫星色呈现：在底图之上临时叠加 Esri 卫星影像层（返回地面后移除）；
-  // 地面视角用自建纯色瓦片底图（暗蓝科技 / 白色），不受太空态影响
+  // 太空视角：本地真实地球贴图 + 银河背景；返回地面视角后移除，地面仍用自建纯色瓦片底图
   if (spaceUi.inSpace) {
-    if (!earthLayer) {
-      const p = new Cesium.UrlTemplateImageryProvider({
-        url: IMAGERY_URL,
-        maximumLevel: 19,
-        credit: new Cesium.Credit('Esri, Maxar, Earthstar Geographics'),
-      });
-      p.errorEvent.addEventListener((err) => console.warn('[digital-twin] space imagery tile failed', err && err.message ? err.message : err));
-      earthLayer = viewer.imageryLayers.addImageryProvider(p);
-    }
-    earthLayer.show = true;
-    earthLayer.brightness = 1.03;
-    earthLayer.contrast = 1.05;
-    earthLayer.saturation = 1.06;
-    earthLayer.gamma = 1.0;
-    earthLayer.hue = 0.0;
+    addSpaceEarth();
+    if (!galaxyBg && galaxyEl.value) galaxyBg = createGalaxyBackdrop(galaxyEl.value);
+    if (galaxyBg) galaxyBg.setActive(!cosmosUi.active);
   } else {
-    if (earthLayer) {
-      viewer.imageryLayers.remove(earthLayer, true);
-      earthLayer = null;
-    }
-    applyTheme();
+    clearSpaceEarth();
+    if (galaxyBg) galaxyBg.setActive(false);
   }
+  applyTheme();
 }
 
 function toggleCycle() {
@@ -1216,7 +1363,7 @@ function setBasemapStyle(id) {
   imageryLayer = buildBasemapLayer(id);
   imageryLayer.show = basemapOn.value;
   if (old) viewer.imageryLayers.remove(old, true);
-  if (earthLayer) viewer.imageryLayers.raiseToTop(earthLayer);
+  for (const l of earthSpaceLayers) { try { viewer.imageryLayers.raiseToTop(l); } catch (e) { /* ignore */ } }
   applyTheme();
   window.__twinBasemap = { style: basemapStyle.value, layer: imageryLayer };
 }
@@ -1473,6 +1620,7 @@ function initWeather() {
 /* ---------------- 宇宙尺度 ---------------- */
 function handleCosmos(active, info) {
   cosmosUi.active = active;
+  if (galaxyBg) galaxyBg.setActive(!!active ? false : spaceUi.inSpace);
   if (active && info) {
     cosmosUi.level = info.level;
     cosmosUi.dist = info.dist;
@@ -3561,6 +3709,9 @@ function chooseSearch(r) {
 }
 
 onMounted(() => {
+  loadColWidths();
+  window.addEventListener('pointerup', onGlobalPointerUp, true);
+  window.addEventListener('blur', onGlobalPointerUp);
   initViewer();
   startStatsLoop();
   loadBridgeIndex();
@@ -3589,6 +3740,12 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true;
+  window.removeEventListener('pointerup', onGlobalPointerUp, true);
+  window.removeEventListener('blur', onGlobalPointerUp);
+  if (galaxyBg) {
+    try { galaxyBg.dispose(); } catch (e) { /* ignore */ }
+    galaxyBg = null;
+  }
   traffic = [];
   trafficShown = false;
   window.removeEventListener('keydown', onKeyDown);
@@ -3721,6 +3878,23 @@ onBeforeUnmount(() => {
     radial-gradient(1px 1px at 92% 8%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
     radial-gradient(1px 1px at 7% 34%, rgba(255, 255, 255, 0.3) 50%, transparent 51%);
   background-size: 520px 320px;
+}
+
+/* v21: 程序化银河背景（太空视角淡入） */
+.galaxy-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  background: #000;
+  transition: opacity 0.9s ease;
+}
+.galaxy-bg.show {
+  opacity: 1;
 }
 
 .twin-canvas {
@@ -3922,11 +4096,60 @@ onBeforeUnmount(() => {
   color: var(--acc);
   background: rgba(56, 189, 248, 0.12);
 }
-.title-sub {
-  margin-top: 5px;
-  font-size: 11px;
-  color: var(--dim);
-  letter-spacing: 0.3px;
+/* v21: 标题栏「?」—— 按住显示长说明，松开隐藏 */
+.title-help {
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--acc);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.title-help:hover,
+.title-help.active {
+  background: rgba(56, 189, 248, 0.3);
+  border-color: #38bdf8;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+}
+.title-desc-pop {
+  position: absolute;
+  z-index: 16;
+  left: 22px;
+  top: 148px;
+  width: min(880px, calc(100% - 44px));
+  padding: 11px 15px 12px;
+  border-radius: 12px;
+  background: rgba(7, 16, 30, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #cfe1f3;
+  font-size: 11.5px;
+  line-height: 1.75;
+  letter-spacing: 0.25px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 34px rgba(2, 10, 22, 0.55);
+  pointer-events: none;
+  animation: descIn 0.16s ease-out;
+}
+@keyframes descIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* 日间 / 夜间切换 */
@@ -4028,7 +4251,7 @@ onBeforeUnmount(() => {
 .left-col {
   left: 28px;
   top: 172px;
-  width: 222px;
+  width: var(--left-col-w, 222px);
   gap: 8px;
 }
 .left-col.collapsed {
@@ -4039,13 +4262,79 @@ onBeforeUnmount(() => {
 .right-col {
   right: 28px;
   top: 156px;
-  width: 226px;
+  width: var(--right-col-w, 226px);
+}
+
+/* v21: 左右栏宽度拖拽手柄（贴在面板内侧边缘，拖拽实时改变列宽） */
+.col-resizer {
+  position: absolute;
+  z-index: 8;
+  width: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+}
+.col-resizer-left {
+  left: calc(28px + var(--left-col-w, 222px) - 7px);
+  top: 172px;
+  bottom: 96px;
+}
+.col-resizer-right {
+  right: calc(28px + var(--right-col-w, 226px) - 7px);
+  top: 156px;
+  bottom: 96px;
+}
+.col-resizer i {
+  display: block;
+  width: 4px;
+  height: 58px;
+  border-radius: 4px;
+  background: rgba(125, 211, 252, 0.42);
+  opacity: 0.85;
+  transition: opacity 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, height 0.18s ease;
+}
+.col-resizer:hover i,
+.col-resizer:active i {
+  opacity: 1;
+  height: 84px;
+  background: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
 }
 .right-col.collapsed {
   transform: translateX(128%);
   opacity: 0;
   pointer-events: none;
 }
+
+/* v21: 侧栏拖窄后的紧凑排版（保持可读、不裁切） */
+.left-col.compact .left-panel { padding: 9px 8px; }
+.left-col.compact .panel-title { font-size: 9.5px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.left-col.compact .preset-grid { gap: 4px; }
+.left-col.compact .chip-btn { padding: 5px 3px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
+.left-col.compact .lod-btn { padding: 5px 7px; }
+.left-col.compact .lod-name { font-size: 11px; }
+.left-col.compact .lod-sub { font-size: 9px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.left-col.compact .search-box { padding-left: 6px; padding-right: 6px; }
+.left-col.compact .search-input { font-size: 10px; }
+.left-col.compact .legend-card { padding: 7px 6px 7px 7px; gap: 1px 2px; }
+.left-col.compact .legend-card .legend-item { font-size: 9.5px; }
+.left-col.compact .toggle-sub { display: none; }
+.left-col.compact .toggle-name { font-size: 11px; }
+.right-col.compact .hud { padding-left: 8px; padding-right: 8px; }
+.right-col.compact .bc-head { gap: 4px; }
+.right-col.compact .bc-name { font-size: 10.5px; letter-spacing: 0.2px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.right-col.compact .tc-clock { font-size: 10px; margin-left: auto; flex: none; }
+.right-col.compact .rc-tag { font-size: 9px; padding: 1px 4px; flex: none; }
+.right-col.compact .tc-row,
+.right-col.compact .stat-row,
+.right-col.compact .bc-row { font-size: 10px; }
+.right-col.compact .wx-grid { gap: 3px; }
+.right-col.compact .wx-grid .mini-chip { font-size: 9.5px; padding: 3px 1px; }
+.right-col.compact .chip-row { gap: 3px; }
+.right-col.compact .mini-chip { font-size: 9.5px; padding-left: 2px; padding-right: 2px; }
+.right-col.compact .wx-sub { letter-spacing: .8px; margin-top: 5px; }
 
 /* 左侧面板 */
 .left-panel {
@@ -5427,6 +5716,7 @@ onBeforeUnmount(() => {
   color: var(--dim);
 }
 .is-cosmos .twin-canvas,
+.is-cosmos .galaxy-bg,
 .is-cosmos .scene-tint,
 .is-cosmos .sky-fx {
   opacity: 0;

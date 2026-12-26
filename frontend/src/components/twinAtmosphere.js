@@ -532,7 +532,13 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     // 平行光：白天太阳色温/强度随高度变化，夜间按「月亮亮度/色调」补光
     const light = scene.light;
     if (light && light.color) {
-      if (theme === 'night') {
+      if (inSpace) {
+        // v21: 太空视角地球由真实太阳光照明（不受地面夜间月光亮度影响）
+        light.intensity = 1.18;
+        light.color.red = 1.0;
+        light.color.green = 0.99;
+        light.color.blue = 0.97;
+      } else if (theme === 'night') {
         const ms = clamp(moonStrength, 0, 2);
         light.intensity = 0.10 + 0.22 * ms;
         light.color.red = clamp(moonTint[0], 0, 1);
@@ -562,10 +568,8 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
         atm.brightnessShift = -0.02;
         atm.atmosphereLightIntensity = 12.0;
       } else if (inSpace) {
-        atm.hueShift = 0.0;
-        atm.saturationShift = 0.12;
-        atm.brightnessShift = 0.0;
-        atm.atmosphereLightIntensity = 42.0;
+        // v21: 太空视角关闭大气辉光壳，地球不再「发光」
+        atm.show = false;
       } else {
         const golden = 1 - smooth(3, 24, sunEl);
         // v9: 正午天空更深邃通透（压亮度、提饱和、偏蓝），日出日落时更暖更橙
@@ -582,9 +586,16 @@ export function createAtmosphere({ viewer, enuToCart, skyBase, onAutoTheme, onSp
     const sp = h > 160000;
     if (sp !== inSpace) {
       inSpace = sp;
-      // 进入太空：打开地球边缘大气辉光、关闭近地雾；地球本体保持卫星影像自然色（避免本地夜间时变黑球）
-      scene.globe.enableLighting = false;
-      scene.globe.showGroundAtmosphere = inSpace;
+      // v21 太空视角：真实昼夜晨昏线（按太阳光照明）；关闭大气辉光；隐藏六面拼接星空，由程序化银河背景接管
+      scene.globe.enableLighting = inSpace;
+      scene.globe.showGroundAtmosphere = false;
+      if (inSpace) {
+        scene.globe.lightingFadeOutDistance = 8.0e7;
+        scene.globe.lightingFadeInDistance = 1.0e8;
+        scene.globe.nightFadeOutDistance = 8.0e7;
+        scene.globe.nightFadeInDistance = 1.0e8;
+      }
+      if (scene.skyBox) scene.skyBox.show = !inSpace;
       if (scene.fog) scene.fog.enabled = !inSpace;
       applySunAndAtmosphere();
       if (onSpace) onSpace(inSpace);

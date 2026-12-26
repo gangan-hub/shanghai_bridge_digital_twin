@@ -2355,91 +2355,56 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 
 /* ======================================================================
-   v20 · 三维场景同款科技风（深海藏蓝玻璃卡片 + 青色细边 + 扁平无渐变控件）
-   对齐 DigitalTwinScene HUD 设计令牌：
-     card rgba(7,16,30,.78) / border rgba(56,189,248,.22) / blur(12px) / radius 12px
-     txt #e2ecf8 / dim #8aa4bf / accent #38bdf8 / 控件底 rgba(18,40,66,.55)
+   v22 · 地图视图面板配色恢复（对齐 12-17 截图的经典深蓝玻璃配色）
+     · 面板/输入框/开关/胶囊/图例 回到 空间曜石 深蓝玻璃基底（#060B14 + rgba(10,18,34,.72)）
+     · 主按钮回到蓝渐变白字，并按需求整体压暗一档：#0b82d8 → #1d4ed8
+     · 版式、圆角、尺寸、布局沿用当前 v21，不动
    ====================================================================== */
 .page {
-  --bg-void: #040b16;
-  --bg-glass: rgba(7, 16, 30, 0.78);
-  --bg-glass-strong: rgba(7, 16, 30, 0.9);
-  --bg-input: rgba(8, 20, 36, 0.85);
-  --border-hairline: rgba(56, 189, 248, 0.22);
-  --border-hover: rgba(56, 189, 248, 0.5);
-  --border-accent: rgba(56, 189, 248, 0.55);
-  --accent-cyan: #38bdf8;
-  --accent-blue: #38bdf8;
-  --accent-indigo: #38bdf8;
-  --text-primary: #e2ecf8;
-  --text-secondary: #8aa4bf;
-  --text-muted: #5f7d99;
-  --top-spec: inset 0 1px 0 rgba(226, 236, 248, 0.05);
-  --shadow-spatial: 0 8px 28px rgba(2, 10, 22, 0.32);
+  --bg-void: #060B14;
+  --bg-glass: rgba(10, 18, 34, 0.72);
+  --bg-glass-strong: rgba(8, 15, 29, 0.86);
+  --bg-input: rgba(6, 12, 24, 0.65);
+  --border-hairline: rgba(56, 189, 248, 0.18);
+  --border-hover: rgba(56, 189, 248, 0.42);
+  --border-accent: rgba(56, 189, 248, 0.44);
+  --accent-cyan: #38BDF8;
+  --accent-blue: #3B82F6;
+  --accent-indigo: #6366F1;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #475569;
+  --top-spec: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-spatial: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 189, 248, 0.07);
   --radius-sm: 7px;
   --radius-md: 10px;
   --radius-lg: 12px;
   background-color: var(--bg-void);
-  background-image:
-    radial-gradient(1100px 680px at 50% -10%, rgba(56, 189, 248, 0.06) 0%, rgba(56, 189, 248, 0) 62%),
-    linear-gradient(180deg, #071426 0%, #050d1a 52%, #030911 100%);
+  background-image: none;
 }
 
-/* ---------- 通用面板：与三维场景 HUD 卡片一致 ---------- */
+/* ---------- 通用面板：经典深蓝磨砂玻璃 ---------- */
 .glass-panel {
   background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  box-shadow: 0 8px 28px rgba(2, 10, 22, 0.28);
+  box-shadow: var(--shadow-spatial), var(--top-spec);
 }
 .glass-panel:hover {
-  border-color: rgba(56, 189, 248, 0.32);
+  border-color: var(--border-hover);
 }
 
-/* 顶栏用户胶囊 */
-.admin-pill,
-.logout-btn {
-  background: rgba(18, 40, 66, 0.45);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-}
-.admin-pill { color: #c5d8ea; }
-.admin-pill:hover {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.55);
-  color: #fff;
-}
-.logout-btn { color: #f87171; }
-.logout-btn:hover {
-  background: rgba(244, 63, 94, 0.16);
-  border-color: rgba(244, 63, 94, 0.5);
-  color: #fecaca;
-}
-
-/* 视图切换：沿用三维场景 theme-btn 激活态 */
-.view-switcher {
-  background: rgba(8, 20, 36, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.22);
-}
-.switcher-btn { color: #8aa4bf; }
-.switcher-btn:hover { color: #fff; }
-.switcher-btn.active { color: #fff; font-weight: 600; }
-.switcher-indicator {
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.34), rgba(59, 130, 246, 0.38));
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  box-shadow: none;
-}
-
-/* 标题图标：深蓝玻璃瓦片 + 青色桥线稿 */
+/* 品牌图标：蓝色渐变瓦片 + 白色桥线稿 */
 .brand-logo {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: rgba(18, 40, 66, 0.72);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #38bdf8;
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(125, 211, 252, 0.12);
+  background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #6366f1 100%);
+  border: none;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .brand-logo svg { width: 22px; height: 22px; }
 .brand-logo-lg {
@@ -2449,69 +2414,38 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 }
 .brand-logo-lg svg { width: 30px; height: 30px; }
 
-/* 卡片标题 */
-.card-title-group { color: #e2ecf8; font-weight: 600; gap: 6px; }
+/* 卡片标题与图标 */
+.card-title-group { gap: 6px; }
 .card-icon,
 .card-icon.gold {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--accent-cyan);
+  background: transparent;
+  border: none;
   box-shadow: none;
 }
 .card-icon svg { width: 13px; height: 13px; }
-.micro-badge,
-.micro-badge.gold {
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  color: #7dd3fc;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
 
-/* 输入框 / 搜索框 */
-.glass-input {
-  background: rgba(8, 20, 36, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.24);
-  border-radius: var(--radius-sm);
-  color: #e6f2ff;
-}
-.glass-input:focus {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
-}
-.glass-input::placeholder { color: #5f7d99; }
-.search-input-icon { color: #6f8eab; }
-.field-label { color: #7c98b3; }
-.net-stat { color: #8aa4bf; }
-.net-stat b { color: #e2ecf8; }
-
-/* 显示开关：扁平深蓝底，激活为青色描边 + 半透明青底（无渐变） */
+/* 显示开关：深黑底未选 / 深蓝底选中（无渐变） */
 .toggle-grid { gap: 5px; }
 .toggle-cell {
   justify-content: flex-start;
   gap: 7px;
   padding: 7px 9px;
   border-radius: var(--radius-sm);
-  background: rgba(18, 40, 66, 0.55);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #c5d8ea;
+  background: rgba(6, 10, 18, 0.5);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
   font-weight: 500;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .toggle-cell:hover {
-  border-color: rgba(56, 189, 248, 0.65);
-  background: rgba(28, 70, 108, 0.62);
-  color: #fff;
+  border-color: rgba(56, 189, 248, 0.38);
+  background: rgba(12, 24, 42, 0.62);
+  color: var(--text-primary);
 }
-.toggle-cell .tog-ico { color: #8aa4bf; transition: color 0.15s ease; }
+.toggle-cell .tog-ico { color: #7f95ad; transition: color 0.15s ease; }
 .toggle-cell:hover .tog-ico { color: #7dd3fc; }
 .toggle-cell .toggle-label { flex: 1; text-align: left; white-space: nowrap; }
 .toggle-cell .chip-led {
@@ -2519,136 +2453,61 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2b4057;
+  background: #334155;
   box-shadow: none;
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 .toggle-cell.active,
 .toggle-cell.bridge-cell.active {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.45);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25), 0 0 12px rgba(56, 189, 248, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.12);
 }
-.toggle-cell.active .tog-ico { color: #7dd3fc; }
-.toggle-cell.active .chip-led {
+.toggle-cell.active .tog-ico,
+.toggle-cell.bridge-cell.active .tog-ico { color: #38bdf8; }
+.toggle-cell.active .chip-led,
+.toggle-cell.bridge-cell.active .chip-led {
   background: #38bdf8;
-  box-shadow: 0 0 8px #38bdf8;
+  box-shadow: 0 0 6px #38bdf8;
 }
 .toggle-cell.bridge-cell {
-  border-color: rgba(56, 189, 248, 0.2);
-  background: rgba(18, 40, 66, 0.55);
-  color: #c5d8ea;
+  border-color: var(--border-hairline);
+  background: rgba(6, 10, 18, 0.5);
+  color: var(--text-secondary);
 }
 .toggle-cell.bridge-cell:hover {
-  border-color: rgba(56, 189, 248, 0.65);
-  background: rgba(28, 70, 108, 0.62);
-  color: #fff;
+  border-color: rgba(56, 189, 248, 0.38);
+  background: rgba(12, 24, 42, 0.62);
+  color: var(--text-primary);
 }
-.toggle-cell.bridge-cell .tog-ico { color: #8aa4bf; }
-.toggle-cell.bridge-cell.active {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: #38bdf8;
-  color: #ffffff;
-  font-weight: 600;
-}
-.toggle-cell.bridge-cell.active .tog-ico { color: #7dd3fc; }
+.toggle-cell.bridge-cell .tog-ico { color: #7f95ad; }
 
-/* 主按钮：实心青蓝（无渐变，扁平科技感） */
+/* 主按钮：蓝渐变白字（比截图整体暗一档：#0b82d8 → #1d4ed8） */
 .shimmer-btn {
-  background: #38bdf8;
-  color: #031524;
+  background: linear-gradient(135deg, #0b82d8 0%, #1d4ed8 100%);
+  color: #fff;
   font-weight: 600;
-  border: 1px solid rgba(125, 211, 252, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: var(--radius-sm);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
-  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 3px 12px rgba(25, 74, 200, 0.32);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, filter 0.15s ease;
 }
 .shimmer-btn:hover:not(:disabled) {
-  background: #7dd3fc;
-  filter: none;
+  filter: brightness(1.1);
   transform: translateY(-1px);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.32);
+  box-shadow: 0 5px 16px rgba(25, 74, 200, 0.44);
 }
 .shimmer-btn:disabled {
   opacity: 0.45;
 }
 
-/* 次按钮：场景 chip 风格 */
-.outline-mini-btn {
-  background: rgba(18, 40, 66, 0.55);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #c5d8ea;
-  border-radius: var(--radius-sm);
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
-}
-.outline-mini-btn:hover:not(:disabled) {
-  background: rgba(28, 70, 108, 0.62);
-  border-color: rgba(56, 189, 248, 0.65);
-  color: #fff;
-}
-
-/* 地图模式胶囊 */
-.basemap-capsule {
-  background: rgba(8, 20, 36, 0.72);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  border-radius: var(--radius-sm);
-}
-.basemap-btn {
-  color: #8aa4bf;
-  border-radius: 5px;
-}
-.basemap-btn:hover { color: #e2ecf8; background: rgba(56, 189, 248, 0.1); }
-.basemap-btn.active {
-  background: rgba(56, 189, 248, 0.24);
-  border: 1px solid #38bdf8;
-  color: #fff;
-  font-weight: 600;
-  box-shadow: none;
-}
-
-/* 侧栏内部底块 */
-.search-results-panel {
-  background: rgba(7, 16, 30, 0.92);
-  border: 1px solid rgba(56, 189, 248, 0.22);
-  box-shadow: 0 12px 32px rgba(2, 10, 22, 0.4);
-}
-.search-results-header { color: #7c98b3; border-bottom-color: rgba(56, 189, 248, 0.12); }
-.bridge-detail-box,
-.spread-metrics {
-  background: rgba(18, 40, 66, 0.4);
-  border: 1px solid rgba(56, 189, 248, 0.18);
-  border-radius: var(--radius-sm);
-}
-.bridge-type-tag {
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  color: #7dd3fc;
-  border-radius: 5px;
-}
-.bridge-detail-name { color: #f3f9ff; }
-.metric-val { color: #e2ecf8; }
-
-/* 地图舞台：贴顶 + 极淡暗角 */
+/* 地图舞台：贴顶 + 极淡暗角（不叠加网格） */
 .map-stage.stage-inset { top: 0; }
 .map-grid-overlay {
   background: radial-gradient(ellipse at 50% 48%, rgba(56, 189, 248, 0) 60%, rgba(2, 10, 22, 0.28) 100%);
 }
-
-/* 图例 / 工具栏胶囊：场景 legend-card 同款 */
-.legend-pill,
-.tool-capsule {
-  background: rgba(7, 16, 30, 0.86);
-  border: 1px solid rgba(56, 189, 248, 0.22);
-  border-radius: var(--radius-sm);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-.legend-pill { color: #8aa4bf; }
-.icon-btn { color: #8aa4bf; }
-.icon-btn:hover { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
-.watermark { color: #4d6a84; }
 
 /* ======================================================================
    登录页：极简星空 + 流星雨 + 三维场景同款玻璃卡片

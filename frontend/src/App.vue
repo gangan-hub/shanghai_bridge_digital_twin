@@ -2,12 +2,42 @@
   <div class="page" :style="{ '--dock-w': dockW + 'px', '--hud-w': hudW + 'px' }">
     <!-- 登录遮罩层 -->
     <div v-if="!auth.token" class="login-overlay">
+      <div class="login-bg-art" aria-hidden="true">
+        <svg viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="lgDeck" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/>
+              <stop offset="0.2" stop-color="#38bdf8" stop-opacity=".45"/>
+              <stop offset="0.8" stop-color="#38bdf8" stop-opacity=".45"/>
+              <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <g fill="none" stroke="#38bdf8" stroke-opacity=".22" stroke-width="1.4">
+            <path d="M60 340 H1380"/>
+            <path d="M330 340 V165 M1110 340 V165" stroke-opacity=".38" stroke-width="2.4"/>
+            <path d="M70 340 C210 230 275 190 330 165 C450 300 530 300 720 300 C910 300 990 300 1110 165 C1165 190 1230 230 1370 340" stroke-opacity=".34"/>
+            <path d="M370 340V232M410 340V258M450 340V278M490 340V292M530 340V300M570 340V304M610 340V307M650 340V309M690 340V310M750 340V310M790 340V309M830 340V307M870 340V304M910 340V300M950 340V292M990 340V278M1030 340V258M1070 340V232" stroke-opacity=".14"/>
+          </g>
+          <path d="M60 344 H1380" stroke="url(#lgDeck)" stroke-width="1.6"/>
+          <g fill="#f4c96a" fill-opacity=".7">
+            <circle cx="380" cy="338" r="1.6"/><circle cx="450" cy="338" r="1.6"/><circle cx="520" cy="338" r="1.6"/><circle cx="590" cy="338" r="1.6"/><circle cx="660" cy="338" r="1.6"/><circle cx="720" cy="338" r="1.6"/><circle cx="780" cy="338" r="1.6"/><circle cx="850" cy="338" r="1.6"/><circle cx="920" cy="338" r="1.6"/><circle cx="990" cy="338" r="1.6"/><circle cx="1060" cy="338" r="1.6"/><circle cx="330" cy="162" r="2.2"/><circle cx="1110" cy="162" r="2.2"/>
+          </g>
+          <g stroke="#38bdf8" stroke-opacity=".10" stroke-width="1">
+            <path d="M330 352v42M335 360v30M1110 352v42M1105 360v30"/>
+            <path d="M120 374h180M1140 374h180M480 392h480"/>
+          </g>
+        </svg>
+      </div>
       <div class="login-card">
         <div class="login-header">
-          <div class="brand-logo">SH</div>
+          <div class="brand-logo brand-logo-lg"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 15.5h19"/><path d="M6.8 15.5V5.8M17.2 15.5V5.8" stroke="#f4c96a" stroke-width="1.9"/><path d="M6.8 6.6C10.2 10.8 13.8 10.8 17.2 6.6"/><path d="M3 15.5 6.8 6.6 10.5 15.5M20.8 15.5 17.2 6.6 13.5 15.5" stroke-opacity=".55" stroke-width="1.3"/><path d="M3.5 19.5c1.6-1.1 3.1-1.1 4.6 0s3 1.1 4.5 0 3-1.1 4.5 0 3 .9 3.4.6" stroke-opacity=".7" stroke-width="1.5"/></svg></div>
           <div class="brand-text">
             <div class="brand-title">上海市桥隧群数字孪生平台</div>
-            <div class="brand-sub">请登录后继续操作</div>
+            <div class="brand-sub-row">
+              <span class="title-dot"></span>
+              <span class="brand-sub">桥隧群展示 · 查询 · 管理</span>
+              <span class="title-tag">3D TILES</span>
+            </div>
           </div>
         </div>
         <div class="login-body">
@@ -25,8 +55,15 @@
                 @keyup.enter="handleLogin"
               />
             </el-form-item>
-            <el-button type="primary" class="login-btn shimmer-btn" @click="handleLogin">进入平台</el-button>
+            <el-button type="primary" class="login-btn shimmer-btn" @click="handleLogin">
+              <span>进入平台</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </el-button>
           </el-form>
+          <div class="login-foot">
+            <span class="foot-item"><i class="foot-led"></i>桥隧拓扑 · 三维瓦片 · 推演引擎</span>
+            <span class="foot-code">SHANGHAI · TWIN</span>
+          </div>
         </div>
       </div>
     </div>
@@ -62,7 +99,7 @@
       <!-- 顶部岛状导航栏 -->
       <header class="top-hud glass-panel">
         <div class="brand-group">
-          <div class="brand-logo">SH</div>
+          <div class="brand-logo"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 15.5h19"/><path d="M6.8 15.5V5.8M17.2 15.5V5.8" stroke="#f4c96a" stroke-width="1.9"/><path d="M6.8 6.6C10.2 10.8 13.8 10.8 17.2 6.6"/><path d="M3 15.5 6.8 6.6 10.5 15.5M20.8 15.5 17.2 6.6 13.5 15.5" stroke-opacity=".55" stroke-width="1.3"/><path d="M3.5 19.5c1.6-1.1 3.1-1.1 4.6 0s3 1.1 4.5 0 3-1.1 4.5 0 3 .9 3.4.6" stroke-opacity=".7" stroke-width="1.5"/></svg></div>
           <div class="brand-text">
             <div class="brand-title">上海市桥隧群数字孪生平台</div>
             <div class="brand-sub">群桥展示 · 查询 · 管理</div>
@@ -121,8 +158,8 @@
               <div class="card-header clickable" @click="togglePanel('bridgeList')">
                 <div class="card-title-group">
                   <span class="card-icon">
-                    <el-icon><MapLocation /></el-icon>
-                  </span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 15.5h19"/><path d="M6 15.5V6.5M18 15.5V6.5"/><path d="M6 7.2C9.5 11 14.5 11 18 7.2"/><path d="M2.5 19.5h19" stroke-opacity=".45"/></svg>
+              </span>
                   桥梁选择列表
                 </div>
                 <div class="card-header-right">
@@ -177,7 +214,7 @@
                 <!-- 关键字搜索 -->
                 <div class="search-row">
                   <div class="search-input-wrap">
-                    <svg class="search-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <svg class="search-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
                     <input
                       type="text"
                       class="glass-input with-icon"
@@ -216,37 +253,44 @@
                 <!-- 显示控制 micro-chip 开关网格 -->
                 <div class="toggle-grid">
                   <div class="toggle-cell" :class="{ active: showAllPoints }" @click="showAllPoints = !showAllPoints">
-                    <i class="chip-led"></i>
+                    <span class="tog-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="7.5" stroke-opacity=".5"/></svg></span>
                     <span class="toggle-label">节点显示</span>
+                    <i class="chip-led"></i>
                   </div>
                   <div class="toggle-cell" :class="{ active: showNodeIdx }" @click="showNodeIdx = !showNodeIdx">
-                    <i class="chip-led"></i>
+                    <span class="tog-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h15M4 15h15"/></svg></span>
                     <span class="toggle-label">序号显示</span>
+                    <i class="chip-led"></i>
                   </div>
                   <div class="toggle-cell" :class="{ active: showAllLabels }" @click="showAllLabels = !showAllLabels">
-                    <i class="chip-led"></i>
+                    <span class="tog-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16M4 12h10M4 18.5h7"/></svg></span>
                     <span class="toggle-label">名称显示</span>
+                    <i class="chip-led"></i>
                   </div>
                   <div class="toggle-cell" :class="{ active: showParticles }" @click="showParticles = !showParticles">
-                    <i class="chip-led"></i>
+                    <span class="tog-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h15M3 16h11" stroke-dasharray="2 3"/><circle cx="20" cy="16" r="1.5" fill="currentColor"/></svg></span>
                     <span class="toggle-label">粒子流动</span>
+                    <i class="chip-led"></i>
                   </div>
                   <div class="toggle-cell" :class="{ active: showRoadNetwork }" @click="toggleRoadNetwork">
-                    <i class="chip-led"></i>
+                    <span class="tog-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5v17M17 3.5v17M3.5 7h17M3.5 17h17"/></svg></span>
                     <span class="toggle-label">路网显示</span>
+                    <i class="chip-led"></i>
                   </div>
                   <div class="toggle-cell" :class="{ active: showLinkMatrix }" @click="toggleLinkMatrix">
-                    <i class="chip-led"></i>
+                    <span class="tog-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="2.5"/><circle cx="18.5" cy="12" r="2.5"/><path d="M8 12h8"/></svg></span>
                     <span class="toggle-label">拓扑连线</span>
-                  </div>
-                  <div class="toggle-cell span-2" :class="{ active: showBridgeLine }" @click="toggleBridgeLine">
                     <i class="chip-led"></i>
+                  </div>
+                  <div class="toggle-cell span-2 bridge-cell" :class="{ active: showBridgeLine }" @click="toggleBridgeLine">
+                    <span class="tog-ico" style="color:#f4c96a"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 16h19M4.5 16a7.5 7.5 0 0 1 15 0M4.5 16v3M19.5 16v3M9 16v-3.2M15 16v-3.2"/></svg></span>
                     <span class="toggle-label">桥隧实体</span>
+                    <i class="chip-led"></i>
                   </div>
                 </div>
 
                 <button class="shimmer-btn btn-full" :disabled="!currentBridge" @click="viewBridgeChart">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                   查看流量折线图
                 </button>
               </div>
@@ -256,13 +300,13 @@
             <section class="glass-panel card">
               <div class="card-header clickable" @click="togglePanel('gnnOld')">
                 <div class="card-title-group">
-                  <span class="card-icon">
-                    <el-icon><Share /></el-icon>
+                  <span class="card-icon gold">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.7"/><circle cx="12" cy="4.4" r="1.8"/><circle cx="4.8" cy="17.6" r="1.8"/><circle cx="19.2" cy="17.6" r="1.8"/><path d="M12 7.4v1.8M6.5 16.2l2.6-2M17.5 16.2l-2.6-2"/></svg>
                   </span>
                   上海桥隧蔓延预测
                 </div>
                 <div class="card-header-right">
-                  <span class="micro-badge">时空引擎 · Node.js</span>
+                  <span class="micro-badge gold">时空引擎 · Node.js</span>
                   <span class="chevron-wrap">
                     <svg class="chevron-icon" :class="{ open: collapse.gnnOld }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
                   </span>
@@ -295,7 +339,7 @@
 
                 <div class="btn-row-2">
                   <button class="shimmer-btn" @click="runShanghaiSpread" :disabled="isSpreadLoading">
-                    <svg v-if="!isSpreadLoading" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    <svg v-if="!isSpreadLoading" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                     {{ isSpreadLoading ? '推演中...' : '启动传播预测' }}
                   </button>
                   <button class="outline-mini-btn" @click="resetSpread">
@@ -329,8 +373,8 @@
               <div class="card-header clickable" @click="togglePanel('gnnNew')">
                 <div class="card-title-group">
                   <span class="card-icon">
-                    <el-icon><TrendCharts /></el-icon>
-                  </span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5h4l2.6-7 5.2 13 2.8-6h4.4"/></svg>
+              </span>
                   V-STGRN 流量预测
                 </div>
                 <div class="card-header-right">
@@ -363,7 +407,7 @@
           <div class="card-header">
             <div class="card-title-group">
               <span class="card-icon">
-                <el-icon><Connection /></el-icon>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
               </span>
               地图视图
             </div>
@@ -417,8 +461,8 @@
           </div>
 
           <div class="panel-actions">
-            <button class="shimmer-btn" :disabled="!currentBridge" @click="focusCurrentBridge">聚焦节点</button>
-            <button class="outline-mini-btn" :disabled="!currentBridge" @click="viewBridgeChart">24h 曲线</button>
+            <button class="shimmer-btn" :disabled="!currentBridge" @click="focusCurrentBridge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>聚焦节点</button>
+            <button class="outline-mini-btn" :disabled="!currentBridge" @click="viewBridgeChart"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.5 12 12 15 14"/></svg>24h 曲线</button>
           </div>
         </aside>
 
@@ -466,7 +510,6 @@
 <script setup>
 import { nextTick, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { MapLocation, Share, TrendCharts, Connection } from "@element-plus/icons-vue";
 import client from "./api/client";
 import { useAuthStore } from "./stores/auth";
 import CesiumMap from "./components/CesiumMap.vue";
@@ -882,8 +925,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
    ========================================================================== */
 .page {
   --bg-void: #060B14;
-  --bg-glass: rgba(10, 18, 34, 0.72);
-  --bg-glass-strong: rgba(8, 15, 29, 0.86);
+  --bg-glass: rgba(9, 24, 48, 0.78);
+  --bg-glass-strong: rgba(10, 28, 56, 0.86);
   --bg-input: rgba(6, 12, 24, 0.65);
   --border-hairline: rgba(56, 189, 248, 0.18);
   --border-hover: rgba(56, 189, 248, 0.42);
@@ -955,12 +998,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background-image:
-    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
-  background-size: 48px 48px;
-  -webkit-mask-image: radial-gradient(ellipse at center, black 50%, transparent 95%);
-  mask-image: radial-gradient(ellipse at center, black 50%, transparent 95%);
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(38, 118, 214, 0.10) 0%, rgba(14, 48, 104, 0.04) 45%, rgba(3, 14, 32, 0.32) 100%);
 }
 
 /* ================================================================
@@ -986,18 +1025,16 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   min-width: 0;
 }
 .brand-logo {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #6366f1 100%);
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.22) 0%, rgba(12, 34, 66, 0.92) 65%, rgba(8, 22, 44, 0.96) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.46);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.5px;
-  color: #fff;
-  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  color: #38bdf8;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(186, 230, 253, 0.22);
   flex-shrink: 0;
 }
 .brand-text {
@@ -1253,24 +1290,34 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .card-title-group {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #8FD0F4;
+  color: #eaf3ff;
+  letter-spacing: 0.4px;
   min-width: 0;
 }
 .card-icon {
-  color: var(--accent-cyan);
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  font-size: 13px;
+  color: #38bdf8;
+  background: rgba(18, 40, 66, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.08);
 }
-.card-icon .el-icon,
 .card-icon svg {
-  width: 11px;
-  height: 11px;
-  font-size: 13px;
+  width: 15px;
+  height: 15px;
+}
+.card-icon.gold {
+  color: #f4c96a;
+  background: rgba(244, 201, 106, 0.09);
+  border-color: rgba(244, 201, 106, 0.32);
 }
 .card-header-right {
   display: flex;
@@ -1279,7 +1326,7 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   flex-shrink: 0;
 }
 .micro-badge {
-  font-family: var(--font-mono);
+  font-family: "JetBrains Mono", Consolas, monospace;
   font-size: 9.5px;
   font-weight: 500;
   text-transform: uppercase;
@@ -1287,9 +1334,14 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #38bdf8;
   white-space: nowrap;
+}
+.micro-badge.gold {
+  background: rgba(244, 201, 106, 0.10);
+  border-color: rgba(244, 201, 106, 0.34);
+  color: #f4c96a;
 }
 .chevron-wrap {
   width: 22px;
@@ -1492,33 +1544,72 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .toggle-cell {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 7px;
   padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: rgba(6, 10, 18, 0.5);
-  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  background: rgba(18, 40, 66, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.20);
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: #d5e4f5;
   cursor: pointer;
-  transition: all 0.25s var(--ease-spring);
+  transition: all 0.2s ease;
+}
+.toggle-cell .tog-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #38bdf8;
+  opacity: 0.88;
+  flex-shrink: 0;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+.toggle-cell:not(.active) .tog-ico {
+  color: #8aa4bf;
+  opacity: 1;
 }
 .toggle-cell:hover {
-  border-color: rgba(56, 189, 248, 0.35);
-  color: var(--text-primary);
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(28, 70, 108, 0.7);
+  color: #fff;
 }
 .toggle-cell.active {
-  background: rgba(56, 189, 248, 0.06);
-  border-color: rgba(56, 189, 248, 0.28);
-  color: #fff;
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38bdf8;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+}
+.toggle-cell.active .tog-ico {
+  color: #38bdf8;
+  opacity: 1;
+}
+/* 桥隧实体芯片对齐三维场景跨江大桥 bridge-chip 的金色点缀 */
+.toggle-cell.bridge-cell {
+  border-color: rgba(244, 201, 106, 0.28);
+  background: rgba(32, 38, 52, 0.55);
+  color: #f7e2b4;
+}
+.toggle-cell.bridge-cell .tog-ico {
+  color: #f4c96a;
+}
+.toggle-cell.bridge-cell:hover {
+  border-color: rgba(244, 201, 106, 0.8);
+  background: rgba(84, 62, 18, 0.55);
+}
+.toggle-cell.bridge-cell.active {
+  border-color: #f4c96a;
+  background: rgba(244, 201, 106, 0.20);
+  box-shadow: inset 0 0 0 1px rgba(244, 201, 106, 0.16);
+  color: #fff6df;
 }
 .toggle-cell.span-2 {
   grid-column: span 2;
 }
 .chip-led {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
   border-radius: 50%;
   background: #334155;
   flex-shrink: 0;
@@ -1527,6 +1618,10 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
 .toggle-cell.active .chip-led {
   background: var(--accent-cyan);
   box-shadow: 0 0 6px var(--accent-cyan);
+}
+.toggle-cell.bridge-cell.active .chip-led {
+  background: #f4c96a;
+  box-shadow: 0 0 6px rgba(244, 201, 106, 0.85);
 }
 
 /* 表单 2 列网格 */
@@ -2098,49 +2193,210 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   background:
-    radial-gradient(900px 500px at 20% 10%, rgba(56, 189, 248, 0.1) 0%, rgba(56, 189, 248, 0) 60%),
-    radial-gradient(900px 500px at 80% 90%, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0) 60%),
-    var(--bg-void);
+    radial-gradient(1100px 700px at 50% 38%, rgba(20, 66, 128, 0.42) 0%, rgba(9, 28, 62, 0.25) 45%, rgba(4, 13, 28, 0) 75%),
+    radial-gradient(800px 500px at 12% 8%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0) 62%),
+    radial-gradient(760px 520px at 90% 92%, rgba(244, 201, 106, 0.08) 0%, rgba(244, 201, 106, 0) 60%),
+    linear-gradient(180deg, #081c38 0%, #06142b 52%, #040d1e 100%);
+}
+/* 背景经纬细网格（柔和科技感，非生硬方格） */
+.login-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, black 30%, transparent 85%);
+  mask-image: radial-gradient(ellipse at 50% 45%, black 30%, transparent 85%);
+}
+.login-bg-art {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44vh;
+  min-height: 240px;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.login-bg-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .login-card {
-  width: 400px;
-  background: var(--bg-glass-strong);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-spatial), var(--top-spec);
-  padding: 30px;
+  position: relative;
+  width: 420px;
+  background: linear-gradient(165deg, rgba(16, 40, 76, 0.88) 0%, rgba(8, 22, 46, 0.94) 100%);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  border-radius: 18px;
+  box-shadow:
+    0 28px 80px rgba(2, 8, 22, 0.68),
+    0 0 42px rgba(56, 189, 248, 0.10),
+    inset 0 1px 0 rgba(186, 230, 253, 0.16);
+  padding: 34px 34px 24px;
+  overflow: hidden;
+}
+/* 卡片顶部双色高光细线：冰蓝过渡到暖金 */
+.login-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85) 40%, rgba(244, 201, 106, 0.7) 65%, transparent);
+  pointer-events: none;
 }
 .login-header {
   display: flex;
   align-items: center;
-  gap: 15px;
-  margin-bottom: 30px;
+  gap: 16px;
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+}
+.brand-logo-lg {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.24), rgba(10, 28, 56, 0.95));
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(186, 230, 253, 0.25);
+}
+.brand-logo-lg svg {
+  width: 32px;
+  height: 32px;
+}
+.login-card .brand-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #f3f8ff;
+  letter-spacing: 1px;
+  line-height: 1.35;
+}
+.brand-sub-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 7px;
+}
+.brand-sub-row .brand-sub {
+  color: #8aa4bf;
+  font-size: 10.5px;
+  letter-spacing: 0.8px;
+  font-family: inherit;
+  text-transform: none;
+}
+.title-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+  flex-shrink: 0;
+}
+.title-tag {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+.login-body :deep(.el-form-item) {
+  margin-bottom: 20px;
 }
 .login-body :deep(.el-form-item__label) {
-  color: var(--text-muted);
+  color: #9ec3e8;
   font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: 1px;
+  padding-bottom: 6px !important;
 }
 .login-body :deep(.el-input__wrapper) {
-  background: var(--bg-input);
+  background: rgba(6, 18, 38, 0.82);
   box-shadow: none;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-  transition: border-color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 9px;
+  padding: 4px 12px;
+  height: 40px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+.login-body :deep(.el-input__wrapper:hover) {
+  border-color: rgba(56, 189, 248, 0.42);
 }
 .login-body :deep(.el-input__wrapper.is-focus) {
-  border-color: rgba(56, 189, 248, 0.55);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  background: rgba(8, 24, 48, 0.95);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16), 0 0 18px rgba(56, 189, 248, 0.12);
+}
+.login-body :deep(.el-input__prefix .el-icon),
+.login-body :deep(.el-input__suffix .el-icon) {
+  color: #38bdf8;
 }
 .login-body :deep(.el-input__inner) {
-  color: var(--text-primary);
+  color: #eaf3ff;
+  font-size: 13.5px;
 }
-.login-btn {
+.login-body :deep(.el-input__inner::placeholder) {
+  color: #557496;
+}
+.login-btn.shimmer-btn {
   width: 100%;
-  height: 42px;
-  margin-top: 10px;
+  height: 44px;
+  margin-top: 6px;
+  border-radius: 10px;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: #ffffff;
+  background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 45%, #38bdf8 100%);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  box-shadow: 0 6px 24px rgba(14, 165, 233, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.login-btn.shimmer-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 30px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.login-foot {
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(56, 189, 248, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #7d9cc2;
+}
+.foot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.foot-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.9);
+}
+.foot-code {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 1px;
+  color: #5c82ad;
 }
 
 /* 响应式 */

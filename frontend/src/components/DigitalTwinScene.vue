@@ -166,7 +166,7 @@
         <div class="toggle-row ground-row">
           <div class="toggle-text">
             <span class="toggle-name">高程地面（闭合立体层）</span>
-            <span class="toggle-sub">{{ groundOn ? 'OSM 市界裁剪 · 陆地 1.72–2.0 m · 河床 −1.6 m · 海床 −3 m · 顶面+侧壁+底板闭合' : '已隐藏' }}</span>
+            <span class="toggle-sub">{{ groundOn ? 'OSM 原边界 · ' + blockTotal + ' 块（实测海拔 1.72–2.05 m 分层）· 河床 −1.6 / 海床 −3 m' : '已隐藏' }}</span>
           </div>
           <button
             class="switch"
@@ -178,6 +178,54 @@
           >
             <i></i>
           </button>
+        </div>
+        <div class="block-panel" :class="{ off: !groundOn }">
+          <div class="bp-head">
+            <span class="bp-title">高程板块 · 编号 / 海拔</span>
+            <span class="bp-count">{{ shownBlockCount.toLocaleString('en-US') }}/{{ blockTotal.toLocaleString('en-US') }} 显示</span>
+          </div>
+          <div class="bp-tools">
+            <input
+              v-model="blockKw"
+              class="bp-search"
+              type="text"
+              :placeholder="'板块编号 1–' + (blockTotal || '…')"
+              @keyup.enter="jumpBlock()"
+            />
+            <button class="bp-mini" title="全部显示" @click="toggleAllBlocks(true)">全显</button>
+            <button class="bp-mini" title="全部隐藏" @click="toggleAllBlocks(false)">全隐</button>
+          </div>
+          <div v-if="activeBlock" class="bp-sel">
+            <span>已选 #{{ activeBlock.id }} · 实测海拔 {{ activeBlock.h.toFixed(2) }} m · 板顶 {{ activeBlock.z.toFixed(3) }} m</span>
+          </div>
+          <div class="bp-list">
+            <div
+              v-for="b in blockPage"
+              :key="b.id"
+              class="bp-row"
+              :class="{ sel: activeBlockId === b.id, off: hiddenBlocks.has(b.id) }"
+            >
+              <button class="bp-id" title="定位并高亮该板块" @click="focusBlock(b)">#{{ b.id }}</button>
+              <span class="bp-h">{{ b.h.toFixed(2) }} m</span>
+              <span class="bp-z">顶 {{ b.z.toFixed(3) }}</span>
+              <button
+                class="mini-switch"
+                :class="{ on: !hiddenBlocks.has(b.id) }"
+                role="switch"
+                :aria-checked="!hiddenBlocks.has(b.id)"
+                :aria-label="'显示或隐藏板块 ' + b.id"
+                @click="toggleBlock(b.id)"
+              >
+                <i></i>
+              </button>
+            </div>
+            <div v-if="!blockPage.length" class="bp-empty">{{ groundBlocks.length ? '本页无板块' : '正在读取 ground.json …' }}</div>
+          </div>
+          <div class="bp-pager">
+            <button class="bp-mini" :disabled="blockPageIdx <= 0" @click="blockPageIdx -= 1">‹ 上页</button>
+            <span class="bp-page">{{ blockPageIdx + 1 }} / {{ blockPageCount }}</span>
+            <button class="bp-mini" :disabled="blockPageIdx >= blockPageCount - 1" @click="blockPageIdx += 1">下页 ›</button>
+          </div>
         </div>
         <div class="toggle-row node-row">
           <div class="toggle-text">
@@ -753,6 +801,12 @@ const basemapOn = ref(true);
 const basemapStyle = ref('light');   // v12: 默认柔和暖白底图（已压暗不刺眼）
 const vegOn = ref(true);
 const groundOn = ref(true);
+// v14: 高程地面板块（OSM 河道/陆地/海岸线原边界 + 地面道路切割出的 7,162 个独立板块，数据来自 tiles/ground.json）
+const groundBlocks = ref([]);         // [[id, x, y, area, z, h], ...]：id 板块编号 · z 板顶标高(m) · h 实测平均海拔(m)
+const hiddenBlocks = ref(new Set());  // 已隐藏的板块编号（单块开关）
+const activeBlockId = ref(0);         // 当前选中高亮的板块编号
+const blockPageIdx = ref(0);          // 板块列表分页
+const blockKw = ref('');              // 板块编号跳转输入
 const nodesOn = ref(true);          // v11: 数据库桥隧节点标注（序号 + 名称 + 点位）总开关
 const sceneNodes = ref([]);         // v11: tiles/scene_nodes.json 全部 332 个桥隧节点
 const activeNode = ref(null);       // v11: 当前搜索/点击选中的数据库节点（信息卡 + 高亮）
@@ -785,6 +839,21 @@ const stats = reactive({ ready: 0, tris: '0', sse: 16, fps: '–', lv: [0, 0, 0,
 
 const currentBridge = computed(() => bridges.value.find((b) => b.key === activeBridge.value) || null);
 const tunnelCount = computed(() => (sceneNodes.value || []).filter((n) => n.is_tunnel).length);
+/* v14: 高程地面板块列表（分页 60 块/页，编号搜索可直达任意板块） */
+const BLOCK_PAGE_SIZE = 60;
+const blockTotal = computed(() => groundBlocks.value.length);
+const shownBlockCount = computed(() => Math.max(0, groundBlocks.value.length - hiddenBlocks.value.size));
+const blockPageCount = computed(() => Math.max(1, Math.ceil(groundBlocks.value.length / BLOCK_PAGE_SIZE)));
+const blockPage = computed(() => {
+  const lo = blockPageIdx.value * BLOCK_PAGE_SIZE;
+  return groundBlocks.value.slice(lo, lo + BLOCK_PAGE_SIZE).map((b) => ({ id: b[0], x: b[1], y: b[2], area: b[3], z: b[4], h: b[5] }));
+});
+const activeBlock = computed(() => {
+  const id = activeBlockId.value;
+  if (!id) return null;
+  const hit = groundBlocks.value.find((r) => r[0] === id);
+  return hit ? { id: hit[0], x: hit[1], y: hit[2], area: hit[3], z: hit[4], h: hit[5] } : null;
+});
 
 let viewer = null;
 let tileset = null;
@@ -1158,6 +1227,141 @@ function setVeg(on) {
 function setGround(on) {
   groundOn.value = !!on;
   if (groundModel) groundModel.show = groundOn.value;
+}
+
+/* ---------------- v14：高程地面板块块表纹理 / 单块开关 / 选中高亮 / 编号定位 ----------------
+ * ground.glb 的 g_land 顶点色 COLOR_0 = (0.97, 1.0, 板块编号/65536, 层码)：b 通道即板块编号（1..7162）。
+ * 块表纹理 u_blockMap = 2048×4 RGBA8（8192 像素 ≥ 7162 块，NEAREST + CLAMP）：
+ *   R = 1 可见 / 0 已隐藏（单块开关 → 片元 discard）  G = 1 选中高亮  B = 实测海拔归一化  A = 1
+ * 每次开关 / 选中重建 32 KB 块表并经 CustomShader.setUniform 替换（TextureManager 下一帧上传）。 */
+const BLOCK_TEX_W = 2048;
+const BLOCK_TEX_H = 4;
+const BLOCK_TEX_N = BLOCK_TEX_W * BLOCK_TEX_H; // 8192 ≥ 7162
+const BLOCK_H_LO = 2.4;   // 与 build_ground.py H_LO 一致（m）
+const BLOCK_H_HI = 5.2;   // 与 build_ground.py H_HI 一致（m）
+let blockTexSyncs = 0;
+
+function makeBlockTexture() {
+  const data = new Uint8Array(BLOCK_TEX_N * 4);
+  for (let p = 0; p < BLOCK_TEX_N; p += 1) {
+    data[p * 4] = 255;        // R 默认可见
+    data[p * 4 + 3] = 255;    // A
+  }
+  const hid = hiddenBlocks.value;
+  const act = activeBlockId.value;
+  for (const b of groundBlocks.value) {
+    const p = b[0];
+    if (!(p > 0) || p >= BLOCK_TEX_N) continue;
+    data[p * 4] = hid.has(p) ? 0 : 255;
+    data[p * 4 + 1] = p === act ? 255 : 0;
+    const hn = (b[5] - BLOCK_H_LO) / (BLOCK_H_HI - BLOCK_H_LO);
+    data[p * 4 + 2] = Math.round(Math.max(0, Math.min(1, hn)) * 255);
+  }
+  return new Cesium.TextureUniform({
+    typedArray: data,
+    width: BLOCK_TEX_W,
+    height: BLOCK_TEX_H,
+    pixelFormat: Cesium.PixelFormat.RGBA,
+    pixelDatatype: Cesium.PixelDatatype.UNSIGNED_BYTE,
+    minificationFilter: Cesium.TextureMinificationFilter.NEAREST,
+    magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST,
+    repeat: false,
+  });
+}
+
+function syncBlockTexture() {
+  if (nightShader) {
+    nightShader.setUniform('u_blockMap', makeBlockTexture());
+    blockTexSyncs += 1;
+  }
+  if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender();
+}
+
+function blockRow(id) {
+  const nid = Number(id);
+  if (!Number.isFinite(nid) || nid < 1) return null;
+  const hit = groundBlocks.value.find((r) => r[0] === nid);
+  return hit ? { id: hit[0], x: hit[1], y: hit[2], area: hit[3], z: hit[4], h: hit[5] } : null;
+}
+
+// 单块显示 / 隐藏（on=true 显示）
+function setBlockVisible(id, on) {
+  const nid = Number(id);
+  if (!Number.isFinite(nid) || nid < 1 || nid > groundBlocks.value.length) return;
+  const next = new Set(hiddenBlocks.value);
+  if (on) next.delete(nid);
+  else next.add(nid);
+  hiddenBlocks.value = next;
+  syncBlockTexture();
+}
+function toggleBlock(id) {
+  setBlockVisible(id, hiddenBlocks.value.has(Number(id)));
+}
+// 全部显示 / 全部隐藏
+function toggleAllBlocks(on) {
+  if (on) hiddenBlocks.value = new Set();
+  else hiddenBlocks.value = new Set(groundBlocks.value.map((b) => b[0]));
+  syncBlockTexture();
+}
+// 选中高亮（选中被隐藏的板块时自动恢复显示；传 0 / null 取消选中）
+function selectBlock(id) {
+  const nid = id && typeof id === 'object' ? Number(id.id) : Number(id);
+  if (!nid || !Number.isFinite(nid)) {
+    activeBlockId.value = 0;
+    syncBlockTexture();
+    return null;
+  }
+  const b = blockRow(nid);
+  if (!b) return null;
+  if (hiddenBlocks.value.has(nid)) {
+    const next = new Set(hiddenBlocks.value);
+    next.delete(nid);
+    hiddenBlocks.value = next;
+  }
+  activeBlockId.value = nid;
+  blockPageIdx.value = Math.floor((nid - 1) / BLOCK_PAGE_SIZE);
+  syncBlockTexture();
+  return b;
+}
+// 选中 + 相机飞至该板块上空
+function focusBlock(b) {
+  const row = !b ? null : typeof b === 'object' ? b : blockRow(b);
+  const hit = row ? selectBlock(row.id ?? row) : null;
+  if (!hit || !viewer) return;
+  const r = Math.max(95, Math.min(30000, Math.sqrt(Math.max(1, hit.area || 0)) * 2.2));
+  activePreset.value = '';
+  activeBridge.value = '';
+  flyTo([hit.x - r * 0.45, hit.y - r * 0.8, hit.z + r * 0.72], [hit.x, hit.y, hit.z], 1.5);
+}
+// 编号输入框直达（"5123" / "#5123" 均可）
+function jumpBlock() {
+  const digits = String(blockKw.value || '').replace(/[^0-9]/g, '');
+  const nid = Number(digits);
+  if (!nid || nid < 1 || nid > groundBlocks.value.length) return;
+  focusBlock(nid);
+}
+
+const GROUND_JSON_URL = `${BASE}tiles/ground.json`;
+function loadGroundBlocks() {
+  if (!viewer || destroyed) return;
+  fetch(GROUND_JSON_URL)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((d) => {
+      if (destroyed) return;
+      const list = Array.isArray(d && d.blocks) ? d.blocks : [];
+      groundBlocks.value = list;
+      blockPageIdx.value = 0;
+      window.__twinGroundMeta = {
+        version: d.version || '',
+        counts: d.counts || null,
+        h_stats_m: d.h_stats_m || null,
+        slab_z_top: d.slab_z_top,
+        slab_z_low: d.slab_z_low,
+        blocks: list.length,
+      };
+      syncBlockTexture();
+    })
+    .catch((err) => console.warn('[digital-twin] ground blocks load failed', err && err.message));
 }
 function setShadows(on) {
   shadowsOn.value = !!on;
@@ -2342,12 +2546,13 @@ void main() {
     speed: cycleSpeed.value, moon: { strength: moonUi.strength, tint: moonUi.tint, el: moonUi.el, az: moonUi.az },
     weather: { ...weatherUi }, planes: planesOn.value, planeCount: planeCount.value, pool: !!(poolWarm && poolWarm.show),
     veg: vegOn.value, ground: groundOn.value, lamps: lampsOn.value,
+    blocks: { total: groundBlocks.value.length, hidden: hiddenBlocks.value.size, selected: activeBlockId.value, texSyncs: blockTexSyncs },
   });
-  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray };
+  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray, groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, blockKw, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock };
   window.__twinLods = () => ({
     veg: vegTileset ? { show: vegTileset.show, tiles: vegTileset.statistics.numberOfTilesWithContentReady, total: vegTileset.statistics.numberOfTilesTotal, tris: vegTileset.statistics.numberOfTrianglesSelected } : null,
     lamps: lampTileset ? { show: lampTileset.show, tiles: lampTileset.statistics.numberOfTilesWithContentReady, total: lampTileset.statistics.numberOfTilesTotal, tris: lampTileset.statistics.numberOfTrianglesSelected } : null,
-    ground: groundModel ? { show: groundModel.show } : null,
+    ground: groundModel ? { show: groundModel.show, blocks: groundBlocks.value.length, hidden: hiddenBlocks.value.size, selected: activeBlockId.value } : null,
     nodes: { model: !!nodeModel, entities: nodeDS ? nodeDS.entities.values.length : 0, show: nodesOn.value, overlay: !!nodeOverlay, xray: tunnelXray.value },
     vegCount: vegCount.value,
   });
@@ -2470,13 +2675,26 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     }
   }
   // v12 自建底图风格：地表（闭合高程地面 g_land / g_water / g_bank / g_wall / g_bottom，cls 0.97）按 COLOR_0.g 的
-  // 「地表种类」统一重着色；陆地色由 COLOR_0.b 的连续 greenness 在 城市底色 ↔ 绿地色 之间平滑插值（整座城市连续过渡，
-  // 不再有 500 m 拼布色块）。
+  // 「地表种类」统一重着色；陆地统一城市底色（v13 的连续 greenness 插值由 v14 板块编号取代）。
   //   kind: 1.0 陆地 · 0.85 河流 · 0.70 海 · 0.60 岸坡 · 0.30 外边界侧壁 · 0.15 底板
   //   u_mapstyle: 0 暖白 · 1 暗海蓝 · 2 卫星(保持 GLB 原色) · 3 浅蓝 · 4 浅黄 · 5 浅紫 · 6 普通地图
+  // v14 高程板块：COLOR_0.b = 板块编号 / 65536（陆地 1..7162）。块表纹理 u_blockMap（2048×4 RGBA8）：
+  //   R=1 可见 / 0 已隐藏（单块开关 → discard  R≥0.5 判定）  G=1 选中高亮  B=实测海拔归一化  A=1
+  float blockHl = 0.0;
+  if (cls > 0.96 && cls < 0.98) {
+    float gkind = c0.g;
+    float bid = floor(c0.b * 65536.0 + 0.5);
+    vec2 buv = vec2((mod(bid, 2048.0) + 0.5) / 2048.0, (floor(bid / 2048.0) + 0.5) / 4.0);
+    vec4 binfo = texture(u_blockMap, buv);
+    if (gkind > 0.93) {
+      if (binfo.r < 0.5) {
+        discard;
+      }
+      blockHl = binfo.g;
+    }
+  }
   if (cls > 0.96 && cls < 0.98 && abs(u_mapstyle - 2.0) > 0.5) {
     float kind = c0.g;
-    float gv = clamp(c0.b, 0.0, 1.0);
     vec3 urban; vec3 green; vec3 waterc; vec3 sea; vec3 bank; vec3 wall; vec3 bottom;
     float nf = 0.16;
     if (u_mapstyle < 0.5) {
@@ -2487,7 +2705,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       sea = vec3(0.415, 0.605, 0.790);
       bank = vec3(0.745, 0.812, 0.842);
       wall = vec3(0.610, 0.660, 0.735);
-      bottom = vec3(0.470, 0.530, 0.615);
+      bottom = vec3(0.200, 0.230, 0.300);   // v14: 底板压暗，板块隐藏后露出的基底与陆地反差清晰
       nf = 0.22;
     } else if (u_mapstyle < 1.5) {
       // 暗海蓝科技风
@@ -2497,7 +2715,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       sea = vec3(0.022, 0.130, 0.260);
       bank = vec3(0.085, 0.290, 0.390);
       wall = vec3(0.030, 0.090, 0.165);
-      bottom = vec3(0.018, 0.050, 0.100);
+      bottom = vec3(0.008, 0.022, 0.050);
       nf = 0.62;
     } else if (u_mapstyle < 3.5) {
       // 浅蓝
@@ -2507,7 +2725,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       sea = vec3(0.255, 0.520, 0.825);
       bank = vec3(0.660, 0.805, 0.915);
       wall = vec3(0.520, 0.665, 0.845);
-      bottom = vec3(0.380, 0.520, 0.725);
+      bottom = vec3(0.190, 0.260, 0.400);
       nf = 0.24;
     } else if (u_mapstyle < 4.5) {
       // 浅黄
@@ -2517,7 +2735,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       sea = vec3(0.415, 0.640, 0.745);
       bank = vec3(0.865, 0.815, 0.685);
       wall = vec3(0.760, 0.690, 0.565);
-      bottom = vec3(0.605, 0.545, 0.435);
+      bottom = vec3(0.330, 0.295, 0.230);
       nf = 0.24;
     } else if (u_mapstyle < 5.5) {
       // 浅紫
@@ -2527,7 +2745,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       sea = vec3(0.420, 0.565, 0.835);
       bank = vec3(0.790, 0.770, 0.905);
       wall = vec3(0.650, 0.600, 0.795);
-      bottom = vec3(0.500, 0.450, 0.655);
+      bottom = vec3(0.270, 0.240, 0.390);
       nf = 0.24;
     } else {
       // 普通地图底图上的高程地面（与中文街道图协调的清爽浅色）
@@ -2537,11 +2755,11 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       sea = vec3(0.450, 0.665, 0.855);
       bank = vec3(0.760, 0.832, 0.862);
       wall = vec3(0.640, 0.700, 0.765);
-      bottom = vec3(0.500, 0.560, 0.645);
+      bottom = vec3(0.215, 0.245, 0.310);
       nf = 0.24;
     }
     vec3 c;
-    if (kind > 0.93) c = mix(urban, green, smoothstep(0.06, 0.94, gv));
+    if (kind > 0.93) c = urban;
     else if (kind > 0.78) c = waterc;
     else if (kind > 0.65) c = sea;
     else if (kind > 0.45) c = bank;
@@ -2553,6 +2771,10 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     // 范围，受光后恰好回到柔和的浅色；暗海蓝科技风本身已是低反照率，保持 1.0。
     if (u_mapstyle < 0.5 || u_mapstyle > 1.5) {
       c *= 0.42;
+    }
+    // v14: 选中板块高亮（暖橙），压过底图色与 0.42 系数，日夜均可见
+    if (blockHl > 0.5) {
+      c = mix(c, vec3(1.0, 0.56, 0.18), 0.78);
     }
     material.diffuse = c;
   }
@@ -2573,6 +2795,10 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     } else {
       // v7 真实贴图模型（三件套玻璃幕墙 / 路灯光锥）：白天无自发光，夜间点亮 GLB 静态 emissive
       em = material.emissive * u_night;
+    }
+    // v14: 选中的高程板块夜间带暖橙自发光（Bloom 下一眼可见）
+    if (blockHl > 0.5) {
+      em += vec3(1.0, 0.56, 0.20) * (0.22 * u_night);
     }
   } else if (cls < 0.22) {
     // 窗格：住宅/办公/老楼。按「楼层 + 窗格」双随机：整层点亮 + 单窗零散，整体偏暖、低饱和，避免整片 LED 墙
@@ -2709,6 +2935,8 @@ function buildNightShader() {
       u_layers: { type: Cesium.UniformType.FLOAT, value: 511.0 },
       u_mapstyle: { type: Cesium.UniformType.FLOAT, value: 1.0 },
       u_moon: { type: Cesium.UniformType.VEC3, value: new Cesium.Cartesian3(0.03, 0.033, 0.04) },
+      // v14: 高程地面板块块表纹理（2048×4 RGBA8，R 可见 / G 选中 / B 海拔归一化）
+      u_blockMap: { type: Cesium.UniformType.SAMPLER_2D, value: makeBlockTexture() },
     },
     fragmentShaderText: NIGHT_FS,
   });
@@ -3333,6 +3561,7 @@ onMounted(() => {
   loadBridgeIndex();
   loadDbBridges();
   loadSceneNodes();
+  loadGroundBlocks();
   initLamps();
   initDrone();
   initWeather();
@@ -3930,6 +4159,11 @@ onBeforeUnmount(() => {
   color: var(--dim);
   white-space: nowrap;
 }
+/* v14: 高程地面行副标题较长（板块数 / 海拔范围 / 河床海床），允许换行避免溢出左栏 */
+.ground-row .toggle-sub {
+  white-space: normal;
+  line-height: 1.35;
+}
 .switch {
   position: relative;
   flex-shrink: 0;
@@ -3964,6 +4198,205 @@ onBeforeUnmount(() => {
 .switch:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
+}
+
+/* ===================== v14：高程地面板块面板（编号 / 实测海拔 / 单块开关） ===================== */
+.block-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 6px 8px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  background: rgba(12, 26, 44, 0.62);
+}
+.block-panel.off {
+  opacity: 0.45;
+}
+.bp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bp-title {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--dim);
+  letter-spacing: 1.4px;
+}
+.bp-count {
+  font-size: 10px;
+  color: #9fd8ff;
+  white-space: nowrap;
+}
+.bp-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.bp-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(8, 20, 36, 0.85);
+  color: #e6f2ff;
+  font-size: 11px;
+  font-family: inherit;
+  outline: none;
+}
+.bp-search:focus {
+  border-color: var(--acc);
+}
+.bp-search::placeholder {
+  color: rgba(138, 164, 191, 0.75);
+}
+.bp-mini {
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: rgba(18, 40, 66, 0.7);
+  color: #cfe8ff;
+  font-size: 10.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.bp-mini:hover:not(:disabled) {
+  border-color: var(--acc);
+  background: rgba(30, 74, 112, 0.8);
+}
+.bp-mini:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.bp-sel {
+  font-size: 10px;
+  color: #ffd9a0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(244, 160, 60, 0.14);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bp-list {
+  height: 158px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+.bp-list::-webkit-scrollbar {
+  width: 4px;
+}
+.bp-list::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+  border-radius: 2px;
+}
+.bp-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 2px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+.bp-row.sel {
+  border-color: rgba(255, 176, 84, 0.8);
+  background: rgba(255, 158, 60, 0.16);
+}
+.bp-row.off .bp-id,
+.bp-row.off .bp-h,
+.bp-row.off .bp-z {
+  opacity: 0.38;
+  text-decoration: line-through;
+}
+.bp-id {
+  border: none;
+  background: transparent;
+  color: #bfe4ff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 2px;
+  min-width: 40px;
+  text-align: left;
+}
+.bp-id:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.bp-h {
+  font-size: 10.5px;
+  color: #ffe2ad;
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bp-z {
+  font-size: 10px;
+  color: var(--dim);
+  flex: 1 1 auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mini-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 26px;
+  height: 14px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 201, 106, 0.35);
+  background: rgba(20, 34, 52, 0.9);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.mini-switch i {
+  position: absolute;
+  left: 1.5px;
+  top: 1.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #93a3b5;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.mini-switch.on {
+  background: rgba(242, 174, 60, 0.42);
+  border-color: rgba(244, 201, 106, 0.85);
+}
+.mini-switch.on i {
+  transform: translateX(12px);
+  background: #ffe6ad;
+}
+.bp-empty {
+  font-size: 10.5px;
+  color: var(--dim);
+  padding: 8px 2px;
+}
+.bp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.bp-page {
+  font-size: 10px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 
 /* 图例（两列） */

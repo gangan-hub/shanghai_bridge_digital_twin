@@ -6,6 +6,26 @@
 
 面向上海市约 332 座桥隧的数字孪生管理平台：Cesium 三维地图 + 路网拓扑连线 + GNN 交通流量推演 + 桥隧拥堵蔓延模型，支持 Excel 台账数据一键入库与同步。
 
+## 三维场景效果（v14）
+
+| 全景鸟瞰 · 河道 / 湖泊 / 海域全部按 OSM 原边界重写（黄浦江自然弯道无楔形水面） | 俯视选中板块 #2783 · 按道路 / 河道边界切出的整块独立板块暖橙高亮 |
+|---|---|
+| ![全景](./docs/images/v14-overview.jpg) | ![选中板块](./docs/images/v14-selected.jpg) |
+| **板块面板 · 编号 / 实测海拔 / 板顶标高 / 单块开关（7,162 块分 120 页）** | **编号直达 #6892 · 相机按板块尺度拉远，整块高亮（板块面积 539 km²）** |
+| ![板块面板](./docs/images/v14-panel.jpg) | ![编号直达](./docs/images/v14-jump.jpg) |
+| **单块隐藏前 · 板块顶 2.05 m 与路面齐平、独立成板** | **单块隐藏后 · 该块整块消失，露出下方 −18.6 m 底板（约 20 m 深坑）** |
+| ![隐藏前](./docs/images/v14-hide-before.jpg) | ![隐藏后](./docs/images/v14-hide-after.jpg) |
+| **黄浦江岸俯视 · 岸线沿 OSM 水岸原边界，板块顶直抵水岸、垂直驳岸下到河床** | **夜景 · 选中板块带暖橙自发光（关掉道路层后高亮仍保留）** |
+| ![黄浦江岸](./docs/images/v14-bank.jpg) | ![夜景](./docs/images/v14-night.jpg) |
+| **崇明岛 / 长江口海岸线 · 按 Overpass 完整 coastline 右手投票判海** | **全隐 7,162 块 · 陆地整层剥离，只剩压暗后的 −18.6 m 底板与悬于其上的路网 / 楼宇** |
+| ![崇明](./docs/images/v14-chongming.jpg) | ![全隐](./docs/images/v14-hide-all.jpg) |
+
+- **河道 / 湖泊 / 海域边界按 OSM 原始几何重写**（`scripts/build_ground.py` v14）：v13 把 `model.json["water"][i]["pts"]`（earcut 的外环 + 洞环拼接数组）当成单个 `Polygon` → 带岛 / 内环的水体自相交，填出跨过陆地的直边楔形。v14 改从 `data/osm_extract.json` 重建：`water_ways` 5,414 条闭合环 + `water_rels` 287 个 relation（4 个失败）按 role 拼线 → `polygonize` → 外环减内环保留岛 → **水系 331.4 km² / 3,710 个面 / 215,608 顶点**。海域改用 Overpass 重新抓取的完整 `natural=coastline`（新增 `scripts/fetch_coastline.py`，bbox `30.50,120.80,32.05,122.45`，**380 ways / 27,691 节点**，写 `data/coastline.json`）与水体轮廓、市界 noded → `polygonize` 得 4,706 个候选面，按 OSM「陆左水右」约定取右法线，在 8 / 16 / 28 m 三带偏移处做落面投票（`votes ≥ 0.5 × 3 × nb` 且含海岸线段）→ **海域 8,781.7 km²**（3 片），与 v13 DEM 阈值海域 IoU = 0.941；**陆域 = 市界 − 水系 − 海域 = 7,093.4 km²**。
+- **7,162 个独立高程板块、逐块实测海拔映射成「楼层板」高度**：切割线 = 全部地面道路中心线（`z ≤ 2.68`，50,982 way，高架 / 隧道不切）+ 陆域边界 → `polygonize` → **7,162 块**（余块 0），每块像独立楼层板；按面积自适应网格（`step = max(90 m, √(area/260))`）采样 500 m DEM 求平均实测海拔 `h`（min 0 · p5 2.52 · p25 4.04 · p50 5.11 · p75 7.03 · p95 11.70 · max 34.16 m 陆家嘴；面积加权均 **4.29 m**），映射 `z = 1.72 + 0.33·clamp((h − 2.4)/(5.2 − 2.4), 0, 1)`（保留 3 位小数 → 1.72–2.05 m，始终低于道路基准 2.08 m；2.05 顶格 3,467 块、1.72 最低 336 块）。区域表格（面积加权 h）：中心城区 9.58 m（1,266 块 · 最高 34.16）· 闵行 6.65 · 金山 4.98 · 宝山 4.96 · 浦东 4.90 · 奉贤 4.79 · 松江 4.75 · 嘉定 4.61 · 青浦 4.57 · 临港 4.35 · 崇明 3.28 · 长兴 / 横沙 2.98 —— 完整表格写进 `tiles/ground.json.blocks`（7,162 行 `[id, x, y, area, z, h]`）与指南 §17.2。
+- **板块编号写进顶点色 `COLOR_0.b`**：`g_land` 顶点色 = `(0.97, 1.0, (k+1)/65536, 0)`，float32 无损编码编号 1..7162；河 / 海 / 驳岸 / 外壁 / 底板沿用 `COLOR_0.g = kind`（1.00 / 0.85 / 0.70 / 0.60 / 0.30 / 0.15）。不改 GLB 属性（Cesium 对缺失的自定义属性会禁用整个自定义着色器）。`ground.glb`：`g_land` 291,583 tri（7,162 块，earcut 失败 0）+ 驳岸 442,894 + 外壁 8,474 + 河床 205,280 + 海床 10,957 = **961,250 tri / 1,423,081 verts / 65.3 MB**。
+- **前端块表纹理 + 单块开关 / 选中高亮 / 编号定位**（`DigitalTwinScene.vue`）：`buildNightShader()` 新增 `u_blockMap`（`TextureUniform` 2048×4 RGBA8，32 KB，NEAREST + CLAMP：`R` 可见、`G` 选中、`B` 海拔归一化）；着色器在 `cls ∈ (0.96, 0.98)` 内地表解码 `bid = floor(c0.b·65536 + 0.5)`，陆地 `R < 0.5` → `discard`（单块隐藏），`G ≥ 0.5` → 暖橙高亮（`mix(c, vec3(1.0, 0.56, 0.18), 0.78)`，夜间加 0.22 自发光）；陆地统一 `urban` 色（删除 v13 的 `gv = c0.b` 绿度插值）；六套底图 `bottom` 底板色压暗（暖白 `0.200,0.230,0.300`），隐藏后洞口与陆地反差分明（正常陆地像素 (171,169,167) → 洞口底板 (88,89,98)）。左侧新增「高程板块 · 编号 / 海拔」面板：已显示 / 总数、编号搜索直达（回车聚焦并高亮，被隐藏的自动恢复）、全显 / 全隐、已选提示（实测海拔 + 板顶）、60 块 / 页共 120 页列表（`#编号` 点击定位、单块开关）；`window.__twinUi` 暴露 `groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock`，`window.__twinFx().blocks = {total, hidden, selected, texSyncs}`。
+- **产物**：`tiles/ground.glb` 65.3 MB、`tiles/ground.json` 292 KB（v14 meta：`blocks 7162`、`land_km2 7093.4`、`water_km2 331.4`、`sea_km2 8781.7`、`h_stats_m`、`slab_z_low 1.72`、`slab_z_top 2.05`），已同步 `frontend/public/tiles/`；数据脚本 `scripts/fetch_coastline.py`、`scripts/extract_coastline.py`、`scripts/build_ground.py`；平台侧只改 `frontend/src/components/DigitalTwinScene.vue`。验证脚本 `D:/APPdata/tools/pw/v14smoke.js`、`v14probe1.js`、`v14probe2.js`、`v14probe3.js`（截图 `_verify/v14/`），控制台 error 0。
+
 ## 三维场景效果（v13）
 
 | 全景鸟瞰 · 路网 / 江河边界分块高程地面 + 统一陆地色 | 俯视 430 m · 地面道路交叉处按标高叠合「合并重合」、高架落地、桥墩齐地 |

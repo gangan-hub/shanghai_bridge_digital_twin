@@ -2258,21 +2258,26 @@ function buildTraffic(list) {
     }
     const L = S[n - 1];
     if (!(L > 40)) return;
-    let lanes = Math.max(2, Math.round(b.lanes || (b.width || 14) / 3.6));
-    if (lanes % 2) lanes = lanes >= 4 ? lanes - 1 : 2; // 双向对称车道
-    const half = lanes / 2;
+    // v15: odd lane counts are kept (Waibaidu 11.2 m three-lane carriageway): the centre lane is shared and
+    // the marked lanes sit symmetrically inside the deck instead of the old "odd -> force 2" which drove cars
+    // on top of the dashed lane lines.  Even lane counts keep the exact previous behaviour.
+    const lanes = Math.max(2, Math.round(b.lanes || (b.width || 14) / 3.6));
+    const evenLanes = lanes % 2 === 0;
+    const half = Math.floor(lanes / 2);
     const laneW = Math.min(3.8, (b.width || lanes * 3.6) / lanes);
     const prof = { n, S, L, carts, easts, norths, quatsF, quatsR, txs, tys };
     // 车流密度：每 55 m 一辆，双向各半，限制在 2–64 辆/桥
     const count = Math.max(2, Math.min(64, Math.round(L / 55)));
     for (let k = 0; k < count; k += 1) {
       const kind = pickType();
-      const dir = k % 2 === 0 ? 1 : -1;
-      const laneIdx = Math.floor(rnd() * half);
+      const j = Math.floor(rnd() * lanes);
+      const dir = evenLanes ? (k % 2 === 0 ? 1 : -1)
+        : (j === (lanes - 1) / 2 ? (k % 2 === 0 ? 1 : -1) : (j > (lanes - 1) / 2 ? 1 : -1));
+      const lat = evenLanes ? (Math.floor(rnd() * half) + 0.5) * laneW : (j - (lanes - 1) / 2) * laneW;
       const v = {
         prof,
         dir,
-        lat: (laneIdx + 0.5) * laneW,
+        lat,
         s0: rnd() * L,
         speed: kind.vmin + rnd() * (kind.vmax - kind.vmin),
         curPos: new Cesium.Cartesian3(),

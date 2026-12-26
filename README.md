@@ -6,6 +6,28 @@
 
 面向上海市约 332 座桥隧的数字孪生管理平台：Cesium 三维地图 + 路网拓扑连线 + GNN 交通流量推演 + 桥隧拥堵蔓延模型，支持 Excel 台账数据一键入库与同步。
 
+## 三维场景效果（v15）
+
+| 外白渡桥斜视 · 不等高曲弦钢桁架 + 木铺装人行道 + 栏杆 / 灯柱 | 桥面车道 · 11.2 m 三车道标线、4% 纵坡、两侧人行道 |
+|---|---|
+| ![外白渡桥斜视](./docs/images/v15-waibaidu-oblique.jpg) | ![桥面车道](./docs/images/v15-waibaidu-deck.jpg) |
+| **南端引道 · 桥面 5.2 m 沿 4% 坡降至桥台 3.11 m，27 m 引道坡接到地面 2.08 m，车行道 11.2 → 6.5 m 渐变** | **轴测俯视 · 两跨 2 × 52.18 m、主桁中心距 12.192 m、11 节间 × 4.744 m、跨中桁高 9.144 m** |
+| ![南端引道](./docs/images/v15-waibaidu-ramp.jpg) | ![轴测俯视](./docs/images/v15-waibaidu-axis.jpg) |
+| **俯视平面 · 桁架 + 两侧 3.6 m 木铺装人行道 + 中央空心薄板墩** | **河中央混凝土空心薄板墩 · 圆头墩身 + 墩帽托住跨中节点** |
+| ![俯视平面](./docs/images/v15-waibaidu-plan.jpg) | ![中心桥墩](./docs/images/v15-waibaidu-pier.jpg) |
+| **苏州河 / 黄浦江交汇处俯视 · 水面连续，原先横切江面的直线驳岸已消失** | **建筑底标高 · 红砖楼底面落在所在高程板块顶（1.72–2.05 m 逐块取值）** |
+| ![水系俯视](./docs/images/v15-water-top.jpg) | ![建筑底贴板块](./docs/images/v15-building-base.jpg) |
+| **顶视 95 m · 三车道 + 两侧木铺装人行道 + 上平联 X 撑，车辆在标线车道内行驶** | **夜景 · 16 根桥灯柱（每跨节点 4 处 × 两侧）暖光 + 光锥** |
+| ![顶视](./docs/images/v15-waibaidu-top.jpg) | ![夜景](./docs/images/v15-night.jpg) |
+
+- **外白渡桥按真实资料重做**（`scripts/bridges.py` `_build_truss` / `deck_profile`、`scripts/build_model.py`）：全长 104.24 m → **两等跨 52.18 m × 2**，下承式简支铆接**不等高曲弦钢桁架**（端柱 4.4 m → 跨中 9.144 m 按 `sin(πt)` 起伏）；**主桁中心距 12.192 m**、**每跨 11 节间 × 4.744 m**；车行道 **11.2 m 三车道**（新贴图 `road_waibaidu.png`：两道白色虚线 + 两侧实线），两侧 **3.6 m 木铺装人行道**（`waibaidu_wood.png`，位于主桁外侧托架上，总宽 18.4 m），人行道外侧 1.06 m 栏杆（每 2.37 m 立柱 + 上下扶手）；两跨共 **16 根装饰灯柱**（节点 1/4/7/10 × 两侧 × 两跨，写入 `lamps.json` / `lamp_cones.glb`）。原 v14 的圆拱桁架、18 m 整宽车道、桥头两个大白方块桥台全部删除。
+- **连接处坡度过渡 + 宽度渐变**：桥面跨中 5.20 m，沿 **4% 纵坡**降至桥台 3.11 m，两端各 **27 m 引道坡**用 smoothstep 降到地面 2.08 m（与中山东一路 / 大名路同高）；引道为带 0.75 m 厚板 + 两侧混凝土防撞护栏（0.80 m 渐降到 0.22 m）+ 挡土墙（埋至 0.55 m）的实体坡道；**车行道宽度在引道后 35% 起由 11.2 m 渐变到衔接道路名义宽度 6.5 m**（南 中山东一路 tertiary、北 大名路 tertiary）。`build_model.py` 新增 `extend_chain_ground()`：从原 108.3 m 桥链沿相连地面道路两端各外延 46 m（共 4 条 way）→ 桥链 **200.3 m**、`s0 = 101.0 m`、`corridor_half = 103 m`、`end_z = [2.08, 2.08]`、`end_w = [6.5, 6.5]`；`scene_bridges.json` 的 `path` 按真实坡面输出 31 个采样点（2.08 → 5.20 → 2.08），桥上车辆沿坡行驶。
+- **桥墩 / 桥台合理**：河中央 **1 座混凝土空心薄板墩**（沿水流方向 2.5 m 厚的圆头墩身，顶 −2.9 m 至墩帽底，墩帽 3.1 m × 19.4 m 托住两跨跨中端节点）；两岸桥台为 `1.35 m × 引道宽` 的混凝土实体，顶随桥台标高（3.11 m），人行道端柱墩支托木铺装端头。
+- **横切江面的直线去除（根因 + 修复）**：该线来自 `root.glb` 的 `citylib.add_quays(root_geo, m)` —— 按 `model.json["water"][i]["ring"]`（v12 版逐 relation 外环）沿每条 relation 边画石墙，多 relation 河段在江面上留下直边。v15 在 `citylib` 新增 `load_water_v14()` / `add_water_union()` / `add_quays_union()`：`build_tiles.py` 的 root 改用 v14 合并水体（`W` 331.4 km² 河湖 + `sea` 8,781.7 km² 海域）画**整片水面**、**root 不再画任何驳岸**（岸墙由 `ground.glb` 的 `g_bank` 沿并集边界表现）；隧道过江下弯的 `water_prep` 同样改用 `W ∪ sea`；分层导出 `export_layers.py` 的 water 层改为 `add_water_union + add_quays_union`（仅并集边界）。重建后 `root.glb` 材质表只剩 `water / water_lake / road_* / viaduct_side / lamp_*`，**无 `quay`**。
+- **建筑 / 道路 / 隧道底标高与高程板块重合**：新增 `scripts/slabz.py`（读 `data/ground_blocks_v14.pkl`，`STRtree` 查板块，`z_at` / `z_ring` / `zs_points`）；`citylib.add_building()` 底面改用 `zb = slabz.z_ring(ring)`（建筑占位所触及板块的最高顶 1.72–2.05 m），墙身从 `zb − 0.45 m` 起砌（跨两块不同标高板块时下侧也不露缝）、屋顶 `zb + h`（51,593 栋全部按所在板块落底）；`add_road()` 地面车行道改用 `ribbon_tex(..., skirt=0.45)`，两侧各加 0.45 m 沥青裙边（底 1.63 m < 最低板块 1.72 m），道路底面埋入板块无悬空；隧道洞门端墙 / 引道挡墙顶 2.05–2.06 m、侧墙向下延伸穿过板块，隧道本体仍按纵断面埋于地下。
+- **前端三车道支持（`DigitalTwinScene.vue` `buildTraffic`）**：旧逻辑 `lanes % 2 → 强制 2` 会让 11.2 m 三车道桥的车辆压在虚线上；v15 对**奇数车道**改为对称布置（`lanes = 3`、`laneW = min(3.8, width/lanes) = 3.733 m`，车辆横向偏移 `(j − 1) × laneW` → **0 / ±3.73 m**，右侧车道向 `dir=+1`、左侧 `dir=−1`、中间车道交替方向），偶数车道逻辑保持原样。实测 `__twinTraffic`：外白渡桥 3 辆车的 `lat = 3.73 / 0 / 3.73`。
+- **产物**：`data/model.json` 31.6 MB（70,016 条道路 / 51,593 栋建筑 / 外白渡桥新参数）；`tiles/root.glb` 38.5 MB（528,950 tri）；`tiles/L1` 13 块 998,936 tri / 80.0 MB；`tiles/L2` 41 块 4,112,979 tri / 300.0 MB；合计 **5,640,865 tri / 416.7 MB**；`tiles/scene_bridges.json`、`tiles/lamps.json`（16,210 盏 = 街灯 15,342 + 桥灯 868，含外白渡 16）、`tiles/lamp_cones.glb` 10.1 MB、`tiles/nodes/bridges_db/br_waibaidu.glb` 594.8 KB（285 座节点桥 + 5 座经典桥重导）；`models/layers/*.glb` 9 层 7,047,728 tri / 518.4 MB（`models/catalog.json` 更新）。全部已同步 `frontend/public/tiles/`。验证脚本 `D:/APPdata/tools/pw/v15probe1~4.js`（截图 `_verify/v15/`，压缩图 `docs/images/v15-*.jpg`），控制台 error 0。
+
 ## 三维场景效果（v14）
 
 | 全景鸟瞰 · 河道 / 湖泊 / 海域全部按 OSM 原边界重写（黄浦江自然弯道无楔形水面） | 俯视选中板块 #2783 · 按道路 / 河道边界切出的整块独立板块暖橙高亮 |

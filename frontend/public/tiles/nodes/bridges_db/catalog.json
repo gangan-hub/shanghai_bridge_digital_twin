@@ -2476,9 +2476,9 @@
    "type": "桁架桥",
    "iconic": "waibaidu",
    "file": "br_waibaidu.glb",
-   "tris": 2160,
-   "verts": 3456,
-   "bytes": 183888
+   "tris": 6792,
+   "verts": 11528,
+   "bytes": 594792
   },
   {
    "idx": 231,
@@ -3486,5 +3486,5 @@
   "iconic": 5,
   "skipped": 0
  },
- "built_at": "2026-12-25 23:45:03"
+ "built_at": "2026-12-26 19:52:29"
 }

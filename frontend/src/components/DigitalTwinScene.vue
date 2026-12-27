@@ -790,14 +790,15 @@ const KIND_LABEL = {
    ground/veg/lamps/vehicle=实体或独立模型图层 */
 const LEGEND = [
   { id: 'imagery', name: '底图 · 纯色瓦片 / 卫星', color: '#4e9b6c' },
-  { id: 1, name: '道路路面 · 桥面铺装 / 标线', color: '#c9ced6' },   // v13 仅地面道路；高架/桥墩在层 5
-  { id: 2, name: '桥梁 · 跨江 / 节点桥', color: '#C63A2C' },
+  { id: 1, name: '地面道路 · 路面 / 标线', color: '#c9ced6' },   // v27 仅地面道路；高架/立交/桥墩在层 5
+  { id: 2, name: '跨江大桥 · 标志性大桥', color: '#C63A2C' },
   { id: 3, name: '隧道 · 盾构 / 地道', color: '#8A5BD9' },
   { id: 4, name: '水系 / 驳岸', color: '#2C6D8C' },
   { id: 5, name: '高架 / 立交 · 桥墩', color: '#D3CDC1' },
   { id: 6, name: '建筑', color: '#E5DCCB' },
   { id: 7, name: '玻璃高层', color: '#9DB9CD' },
   { id: 8, name: '斜拉索 / 钢构', color: '#F4C96A' },
+  { id: 9, name: '普通桥梁 · 节点桥 / 立交桥', color: '#E06B4F' },
   { id: 'ground', name: '高程地面 · 闭合立体层', color: '#8FA3AE' },
   { id: 'nodes', name: '桥隧节点 · 编号名称', color: '#FF8A3D' },
   { id: 'veg', name: '花草树木 · 樱花 / 油菜花', color: '#5FAE58' },
@@ -923,7 +924,7 @@ const activeNode = ref(null);       // v11: 当前搜索/点击选中的数据�
 const tunnelXray = ref(false);      // v11: 隧道透视模式（仅显示隧道层 + 高亮当前隧道）
 const vegCount = ref(0);
 const effectsOn = ref(true);
-const layerMask = ref(0x1ff);
+const layerMask = ref(0x3ff);
 const planesOn = ref(true);
 const planeCount = ref(0);
 const moonUi = reactive({ strength: 1.0, tint: 'cool', el: '–', az: '–' });
@@ -2807,12 +2808,12 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
     material.diffuse = material.diffuse / inv;
   }
   // 图层开关：COLOR_0.a 编码（v12）——
-  //   单层：a = 层号/100（0.01..0.08）；v13 全部材质均为单层（高架桥面 / 侧板 / 桥墩整体 = 层 5，高架独立开关）
+  //   单层：a = 层号/100（0.01..0.09）；v27 起普通桥梁独立为层 9，与跨江大桥（层 2）分开开关
   //   兼容 v12 双层「与」码：a = (10*A + B)/100（如 0.15 = 层 A 且 层 B，现模型不再写出该编码）
   //   0 或 1 表示始终显示（地面 slab 为 0；光锥 cls 0.90 的 a 是透明度渐变，不参与 discard）。
   float lid = floor(c0.a * 100.0 + 0.5);
   if (!(cls > 0.895 && cls < 0.925)) {
-    if (lid >= 1.0 && lid <= 8.5) {
+    if (lid >= 1.0 && lid <= 9.5) {
       if (mod(floor(u_layers / pow(2.0, lid - 1.0)), 2.0) < 0.5) {
         discard;
       }
@@ -3085,7 +3086,7 @@ function buildNightShader() {
       u_night: { type: Cesium.UniformType.FLOAT, value: 0.0 },
       u_time: { type: Cesium.UniformType.FLOAT, value: 0.0 },
       u_fx: { type: Cesium.UniformType.FLOAT, value: 1.0 },
-      u_layers: { type: Cesium.UniformType.FLOAT, value: 511.0 },
+      u_layers: { type: Cesium.UniformType.FLOAT, value: 1023.0 },
       u_mapstyle: { type: Cesium.UniformType.FLOAT, value: 1.0 },
       u_moon: { type: Cesium.UniformType.VEC3, value: new Cesium.Cartesian3(0.03, 0.033, 0.04) },
       // v14: 高程地面板块块表纹理（2048×4 RGBA8，R 可见 / G 选中 / B 海拔归一化）

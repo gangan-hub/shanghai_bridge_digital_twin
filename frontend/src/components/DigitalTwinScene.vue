@@ -285,7 +285,7 @@
           v-for="it in LEGEND"
           :key="it.id"
           class="legend-item"
-          :class="[{ off: !layerOn(it) }, it.id === 'imagery' ? 'sw-sat' : '', it.id === 1 ? 'sw-road' : '']"
+          :class="[{ off: !layerOn(it) }, it.id === 'all' ? 'sw-all' : '', it.id === 'imagery' ? 'sw-sat' : '', it.id === 1 ? 'sw-road' : '']"
           :title="it.id === 'imagery' ? '开关底图图层（纯色瓦片 / 卫星影像）' : '点击显示 / 隐藏该图层'"
           @click="toggleLayer(it)"
         >
@@ -786,20 +786,24 @@ const KIND_LABEL = {
   truss2: '钢桁架桥',
 };
 
-/* 图例 = 可点击图层开关：imagery=底图, 1..8=瓦片/模型材质类别（COLOR_0.a 编码，着色器 discard）, nodes=数据库节点标注,
-   ground/veg/lamps/vehicle=实体或独立模型图层 */
+/* 图例 = 可点击图层开关（v29 与模型分层一一对应）：
+   all=一键显隐全部模型；imagery=底图；1..10（不含冗余层 8）=瓦片/模型材质类别（COLOR_0.a 编码，着色器 discard）；
+   ground=高程分块地块板；nodes=数据库节点标注；veg/lamps/vehicle=独立模型图层 */
+const ALL_MODEL_LAYERS = [1, 2, 3, 4, 5, 6, 7, 9, 10];
+const ALL_MODEL_MASK = ALL_MODEL_LAYERS.reduce((a, id) => a | (1 << (id - 1)), 0); // 0x37f = 895
 const LEGEND = [
+  { id: 'all', name: '全部模型 · 一键显隐', color: '#7DD3FC' },
   { id: 'imagery', name: '底图 · 纯色瓦片 / 卫星', color: '#4e9b6c' },
-  { id: 1, name: '地面道路 · 路面 / 标线', color: '#c9ced6' },   // v27 仅地面道路；高架/立交/桥墩在层 5
-  { id: 2, name: '跨江大桥 · 标志性大桥', color: '#C63A2C' },
+  { id: 1, name: '地面道路 · 路面 / 标线', color: '#c9ced6' },   // 仅地面道路；高架/立交/桥墩在层 5
+  { id: 2, name: '跨江大桥 · 含斜拉索 / 钢构', color: '#C63A2C' },
   { id: 3, name: '隧道 · 盾构 / 地道', color: '#8A5BD9' },
   { id: 4, name: '水系 / 驳岸', color: '#2C6D8C' },
   { id: 5, name: '高架 / 立交 · 桥墩', color: '#D3CDC1' },
-  { id: 6, name: '建筑', color: '#E5DCCB' },
+  { id: 6, name: '普通建筑', color: '#E5DCCB' },
   { id: 7, name: '玻璃高层', color: '#9DB9CD' },
-  { id: 8, name: '斜拉索 / 钢构', color: '#F4C96A' },
   { id: 9, name: '普通桥梁 · 节点桥 / 立交桥', color: '#E06B4F' },
-  { id: 'ground', name: '高程地面 · 闭合立体层', color: '#8FA3AE' },
+  { id: 10, name: '地标 · 三件套 / 东方明珠', color: '#F4C96A' },
+  { id: 'ground', name: '高程地面 · 分块地块板', color: '#8FA3AE' },
   { id: 'nodes', name: '桥隧节点 · 编号名称', color: '#FF8A3D' },
   { id: 'veg', name: '花草树木 · 樱花 / 油菜花', color: '#5FAE58' },
   { id: 'lamps', name: '路灯 · 光锥 LOD', color: '#FFD27A' },
@@ -832,7 +836,7 @@ const COL_MAX_W = 440;
 const leftW = ref(LEFT_COL_DEFAULT);
 const rightW = ref(RIGHT_COL_DEFAULT);
 const descHeld = ref(false);
-const DESC_TEXT = 'OSM 真实地理坐标 + 自建纯色瓦片底图（纯色暗海蓝 / 暖白 / 卫星影像，无网格）· 城市四级 LOD + 植被 / 路灯 LOD · 8.3 万条道路 / 285 段真实断面隧道（盾构 + 地道）/ 7 座跨江大桥 · 5.2 万栋建筑 / 4 万株花草树木（含樱花 · 油菜花绿化带）· 闭合立体高程地面（OSM 上海边界裁剪）· 数据库 332 个桥隧节点（独立模型 / 标注序号名称 / 搜索定位高亮 / 隧道透视）· 动态车流与空中航班 · 昼夜日照 / 星空银河 · 14 类图层开关 / 天气奇观 / 地月-太阳系-银河系宇宙尺度';
+const DESC_TEXT = 'OSM 真实地理坐标 + 自建纯色瓦片底图（纯色暗海蓝 / 暖白 / 卫星影像，无网格）· 城市四级 LOD + 植被 / 路灯 LOD · 8.3 万条道路 / 285 段真实断面隧道（盾构 + 地道）/ 7 座跨江大桥 · 5.2 万栋建筑 / 4 万株花草树木（含樱花 · 油菜花绿化带）· 按 OSM 路网与水系边界切割的独立高程地块板（与路面平齐、覆盖隧道）· 建筑分地标 / 玻璃高层 / 普通建筑三组 · 数据库 332 个桥隧节点（独立模型 / 标注序号名称 / 搜索定位高亮 / 隧道透视）· 动态车流与空中航班 · 昼夜日照 / 星空银河 · 图层开关与模型分层一一对应 + 全部模型一键显隐 / 天气奇观 / 地月-太阳系-银河系宇宙尺度';
 
 function clampColW(v) {
   const vw = (typeof window !== 'undefined' ? window.innerWidth : 1440);
@@ -924,7 +928,7 @@ const activeNode = ref(null);       // v11: 当前搜索/点击选中的数据�
 const tunnelXray = ref(false);      // v11: 隧道透视模式（仅显示隧道层 + 高亮当前隧道）
 const vegCount = ref(0);
 const effectsOn = ref(true);
-const layerMask = ref(0x3ff);
+const layerMask = ref(ALL_MODEL_MASK);
 const planesOn = ref(true);
 const planeCount = ref(0);
 const moonUi = reactive({ strength: 1.0, tint: 'cool', el: '–', az: '–' });
@@ -1285,7 +1289,11 @@ function onHourInput(e) {
 }
 
 /* ---------------- v6：图例图层开关 / 渲染控制 / 月亮 / 速度 / 天气 / 飞机 / 宇宙 ---------------- */
+const allModelsOn = computed(() =>
+  (layerMask.value & ALL_MODEL_MASK) === ALL_MODEL_MASK &&
+  groundOn.value && vegOn.value && lampsOn.value && vehiclesOn.value);
 function layerOn(it) {
+  if (it.id === 'all') return allModelsOn.value;
   if (it.id === 'imagery') return basemapOn.value;
   if (it.id === 'vehicle') return vehiclesOn.value;
   if (it.id === 'veg') return vegOn.value;
@@ -1296,8 +1304,23 @@ function layerOn(it) {
 }
 function pushLayerMask() {
   if (nightShader) nightShader.setUniform('u_layers', layerMask.value);
+  // 三件套精细地标由独立 landmarks.glb 渲染（COLOR_0.a=1.0，不受着色器 discard），随层 10 同步显隐
+  if (landmarkModel) landmarkModel.show = !!(layerMask.value & (1 << 9));
+}
+function toggleAllModels(force) {
+  const on = force === undefined ? !allModelsOn.value : !!force;
+  layerMask.value = on ? ALL_MODEL_MASK : 0;
+  setGround(on);
+  setVeg(on);
+  setLamps(on);
+  setVehicles(on);
+  pushLayerMask();
 }
 function toggleLayer(it) {
+  if (it.id === 'all') {
+    toggleAllModels();
+    return;
+  }
   if (it.id === 'imagery') {
     setBasemap(!basemapOn.value);
     return;
@@ -1848,6 +1871,7 @@ function initExtraModels() {
     .then((m) => {
       if (destroyed) { m.destroy(); return; }
       landmarkModel = m;
+      m.show = !!(layerMask.value & (1 << 9));
       viewer.scene.primitives.add(m);
       applyRoot(m, -Cesium.Math.PI_OVER_TWO);
     })
@@ -2702,7 +2726,7 @@ void main() {
     veg: vegOn.value, ground: groundOn.value, lamps: lampsOn.value,
     blocks: { total: groundBlocks.value.length, hidden: hiddenBlocks.value.size, selected: activeBlockId.value, texSyncs: blockTexSyncs },
   });
-  window.__twinUi = { toggleLayer, layerOn, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray, groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, blockKw, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock };
+  window.__twinUi = { toggleLayer, layerOn, toggleAllModels, allModelsOn, ALL_MODEL_MASK, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray, groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, blockKw, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock };
   window.__twinLods = () => ({
     veg: vegTileset ? { show: vegTileset.show, tiles: vegTileset.statistics.numberOfTilesWithContentReady, total: vegTileset.statistics.numberOfTilesTotal, tris: vegTileset.statistics.numberOfTrianglesSelected } : null,
     lamps: lampTileset ? { show: lampTileset.show, tiles: lampTileset.statistics.numberOfTilesWithContentReady, total: lampTileset.statistics.numberOfTilesTotal, tris: lampTileset.statistics.numberOfTrianglesSelected } : null,
@@ -2807,13 +2831,13 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
   if (cls < 0.90) {
     material.diffuse = material.diffuse / inv;
   }
-  // 图层开关：COLOR_0.a 编码（v12）——
-  //   单层：a = 层号/100（0.01..0.09）；v27 起普通桥梁独立为层 9，与跨江大桥（层 2）分开开关
+  // 图层开关：COLOR_0.a 编码（v29）——
+  //   单层：a = 层号/100（0.01..0.10）；v29 地标独立为层 10，普通建筑 6 / 玻璃高层 7，删除冗余层 8
   //   兼容 v12 双层「与」码：a = (10*A + B)/100（如 0.15 = 层 A 且 层 B，现模型不再写出该编码）
   //   0 或 1 表示始终显示（地面 slab 为 0；光锥 cls 0.90 的 a 是透明度渐变，不参与 discard）。
   float lid = floor(c0.a * 100.0 + 0.5);
   if (!(cls > 0.895 && cls < 0.925)) {
-    if (lid >= 1.0 && lid <= 9.5) {
+    if (lid >= 1.0 && lid <= 10.5) {
       if (mod(floor(u_layers / pow(2.0, lid - 1.0)), 2.0) < 0.5) {
         discard;
       }
@@ -3086,7 +3110,7 @@ function buildNightShader() {
       u_night: { type: Cesium.UniformType.FLOAT, value: 0.0 },
       u_time: { type: Cesium.UniformType.FLOAT, value: 0.0 },
       u_fx: { type: Cesium.UniformType.FLOAT, value: 1.0 },
-      u_layers: { type: Cesium.UniformType.FLOAT, value: 1023.0 },
+      u_layers: { type: Cesium.UniformType.FLOAT, value: 895.0 },
       u_mapstyle: { type: Cesium.UniformType.FLOAT, value: 1.0 },
       u_moon: { type: Cesium.UniformType.VEC3, value: new Cesium.Cartesian3(0.03, 0.033, 0.04) },
       // v14: 高程地面板块块表纹理（2048×4 RGBA8，R 可见 / G 选中 / B 海拔归一化）
@@ -5581,6 +5605,17 @@ onBeforeUnmount(() => {
   border-radius: 3px;
   flex-shrink: 0;
   transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.legend-card .legend-item.sw-all {
+  font-weight: 600;
+  color: #8ce0ff;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+  margin-bottom: 2px;
+  padding-bottom: 3px;
+}
+.legend-card .legend-item.sw-all em {
+  height: 9px;
+  background: linear-gradient(90deg, #38bdf8, #8ce0ff, #38bdf8);
 }
 .legend-card .legend-item.sw-sat em {
   height: 9px;

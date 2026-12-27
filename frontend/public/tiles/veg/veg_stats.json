@@ -1,0 +1,21 @@
+{
+ "L1": 4,
+ "L2": 4,
+ "L3": 33,
+ "bytes": 5272180,
+ "tris": 546406,
+ "files": 41,
+ "counts": {
+  "fir_tree": 9986,
+  "island_tree": 11954,
+  "sakura": 1250,
+  "rapeseed": 5600,
+  "shrub_a": 2089,
+  "shrub_b": 1614,
+  "flower_b": 1650,
+  "flower_a": 1805,
+  "grass": 2195,
+  "fern": 886
+ },
+ "built_at": "2026-12-27 14:45:39"
+}

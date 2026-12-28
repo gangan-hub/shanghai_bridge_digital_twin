@@ -642,22 +642,37 @@ const DRONE_GLB = `${BASE}tiles/vehicles/drone.glb`;
 const PLANE_GLB = `${BASE}tiles/vehicles/plane.glb`;
 // 卫星影像底图（Esri World Imagery，OpenStreetMap 生态常用的高分影像瓦片源）
 const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-// v12: 普通地图瓦片（高德中文街道图 style=8；服务端已带 CORS 头，四个子域轮询更稳）
-const MAP_TILE_URL = 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}';
-const MAP_TILE_SUB = ['1', '2', '3', '4'];
+/* v32: 本地对照底图「标准地图」——由 pipeline/scripts/build_basemap.py 用与三维模型同一份 OSM 数据
+   （model_v28.json + ground_blocks_v14.pkl）按 WGS-84 / WebMercator XYZ 直接渲染，坐标逐点一致；
+   原「普通地图」高德在线瓦片是 GCJ-02 坐标系，与 WGS-84 模型有约 400~500 m 系统偏移，已弃用。 */
+const ATLAS_TILE_BASE = `${BASE}tiles/basemap/`;
+const ATLAS_MIN_LEVEL = 9;
+const ATLAS_MAX_LEVEL = 17;
+// 高精度区（模型原点 ±11 km，覆盖陆家嘴 / 外滩 / 杨浦·南浦·卢浦大桥）z16、z17 的瓦片编号范围
+// [xmin, xmax, ymin, ymax]，与 tiles/basemap/basemap.json 的 detail_tiles 一致
+const ATLAS_DETAIL_TILES = { 16: [54860, 54902, 26757, 26799], 17: [109721, 109805, 53514, 53598] };
+// 各层实际出图的瓦片编号范围（与 tiles/basemap/basemap.json 的 levels.range 一致），范围外直接返回空白、不发请求
+const ATLAS_RANGE = {
+  9: [427, 429, 208, 210], 10: [855, 859, 416, 420], 11: [1711, 1719, 832, 840],
+  12: [3422, 3438, 1664, 1681], 13: [6844, 6877, 3329, 3362], 14: [13689, 13755, 6658, 6725],
+  15: [27379, 27510, 13317, 13450], 16: [54860, 54902, 26757, 26799], 17: [109721, 109805, 53514, 53598],
+};
+// 底图覆盖范围（z9 起 3×3 块：x 427..429、y 208..210，对齐 WebMercator 瓦片边界）
+// 必须把 rectangle 交给 Cesium：否则地球任意位置都会去请求瓦片，全景/拉远时会瞬间涌出几千个请求把渲染线程拖死
+const ATLAS_RECT = { west: 120.234375, south: 30.145127183376115, east: 122.34375, north: 31.952162238024968 };
 
 /* ---------------- v12 自建纯色瓦片底图（默认底图）----------------
    在浏览器里按瓦片实时绘制 256×256 的纯色瓦片：只保留纯色底 + 极柔和的中心光晕，不再画网格 / 定位点 / 角标，
    整幅底图是一张干净纯粹的色面；不请求任何外网瓦片服务，离线可用。
    浅色系（暖白 / 浅蓝 / 浅黄 / 浅紫）均为纯浅色底图，暖白已从刺眼的 #f3f5f9 压柔到 #e6ebf2；
-   普通地图走高德中文街道瓦片（在线），卫星影像走 Esri World Imagery（在线）。 */
+   「标准对照地图」（id=map）走本地 tiles/basemap 矢量瓦片（WGS-84 精确对齐，见上），卫星影像走 Esri World Imagery（在线）。 */
 const BASEMAPS = [
   { id: 'light', name: '暖白', sub: '自建纯色瓦片 · 柔和暖白（不刺眼）' },
   { id: 'sky', name: '浅蓝', sub: '自建纯色瓦片 · 清透浅蓝' },
   { id: 'sand', name: '浅黄', sub: '自建纯色瓦片 · 柔和浅黄' },
   { id: 'lilac', name: '浅紫', sub: '自建纯色瓦片 · 淡雅浅紫' },
   { id: 'tech', name: '暗海蓝', sub: '自建纯色瓦片 · 纯色暗海蓝' },
-  { id: 'map', name: '普通地图', sub: '高德中文街道地图瓦片（在线）' },
+  { id: 'map', name: '标准对照地图', sub: '本地矢量渲染 · 道路 / 建筑 / 水系 / 路名 · WGS-84 与模型逐点对齐' },
   { id: 'sat', name: '卫星影像', sub: 'Esri World Imagery 卫星影像（在线）' },
 ];
 const SOLID_STYLE = {
@@ -724,6 +739,57 @@ class SolidTileProvider {
     return Promise.resolve(cv);
   }
 }
+/* v32 本地对照底图瓦片提供者：XYZ / WebMercator，与三维模型同一套 WGS-84 坐标（逐点对齐）
+   - z9~z15 覆盖模型数据全幅；z16/z17 只在高精度区出图，其余返回空白画布（由 z15 放大显示）
+   - 瓦片缺失（数据范围外）返回空白画布而不是报错，地球底色由 scene.globe.baseColor 兜底 */
+let _atlasBlankCanvas = null;
+function atlasBlankTile() {
+  if (!_atlasBlankCanvas) {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 256;
+    _atlasBlankCanvas = cv;
+  }
+  return _atlasBlankCanvas;
+}
+class AtlasTileProvider {
+  constructor() {
+    this.tileWidth = 256;
+    this.tileHeight = 256;
+    this.minimumLevel = ATLAS_MIN_LEVEL;
+    this.maximumLevel = ATLAS_MAX_LEVEL;
+    this.tilingScheme = new Cesium.WebMercatorTilingScheme();
+    // 只覆盖模型数据范围（否则 Cesium 会按全球范围在地球各处请求 z9 瓦片，实测一次加载 >10 万请求、渲染线程卡死）
+    this.rectangle = new Cesium.Rectangle(
+      Cesium.Math.toRadians(ATLAS_RECT.west), Cesium.Math.toRadians(ATLAS_RECT.south),
+      Cesium.Math.toRadians(ATLAS_RECT.east), Cesium.Math.toRadians(ATLAS_RECT.north),
+    );
+    this.tileDiscardPolicy = undefined;
+    this.errorEvent = new Cesium.Event();
+    this.credit = new Cesium.Credit('OSM 对照底图 · 本地矢量渲染 (ODbL)');
+    this.hasAlpha = true;
+    this.ready = true;
+    this.readyPromise = Promise.resolve(true);
+  }
+  getTileCredits() {
+    return undefined;
+  }
+  pickFeatures() {
+    return undefined;
+  }
+  requestImage(x, y, level) {
+    const r = ATLAS_RANGE[level];
+    if (!r || x < r[0] || x > r[1] || y < r[2] || y > r[3]) return Promise.resolve(atlasBlankTile());
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(atlasBlankTile());
+      img.src = `${ATLAS_TILE_BASE}${level}/${x}/${y}.png`;
+    });
+  }
+}
+
 // 桥上车辆模型（scripts/make_vehicles.py 生成，单位为米；导出时已把车头旋转到 glTF +Z，匹配 Cesium 的 Z 向前约定）
 const VEHICLE_TYPES = [
   { file: 'car.glb', weight: 28, vmin: 14, vmax: 21 },
@@ -814,7 +880,7 @@ const LAYER_ASSET_MAP = {
   1:  { key: '10_Roads_地面道路',          blendDir: 'layers/01_road_道路与高架/assets/10_Roads_地面道路',          glbDir: 'tiles/assets/10_Roads_地面道路' },
   2:  { key: '70_Bridges_跨江大桥',        blendDir: 'layers/04_bridge_桥梁/assets/70_Bridges_跨江大桥',            glbDir: 'tiles/assets/70_Bridges_跨江大桥' },
   3:  { key: '30_Tunnels_隧道',            blendDir: 'layers/03_tunnel_隧道/assets/30_Tunnels_隧道',                glbDir: 'tiles/assets/30_Tunnels_隧道' },
-  4:  { key: '50_Water_水系',              blendDir: 'layers/06_water_terrain_水系与地形/assets/50_Water_水系',    glbDir: 'tiles/assets/50_Water_水系' },
+  4:  { key: '50_Water_水系',              blendDir: 'layers/05_water_terrain_水系与地形',                        glbDir: 'tiles/ground.glb · tiles/L2（水系材质）' },
   5:  { key: '15_Viaducts_高架立交',       blendDir: 'layers/01_road_道路与高架/assets/15_Viaducts_高架立交',       glbDir: 'tiles/assets/15_Viaducts_高架立交' },
   6:  { key: '23_NormalBuildings_普通建筑', blendDir: 'layers/02_building_建筑/assets/23_NormalBuildings_普通建筑', glbDir: 'tiles/assets/23_NormalBuildings_普通建筑' },
   7:  { key: '22_GlassHighrise_玻璃高层',  blendDir: 'layers/02_building_建筑/assets/22_GlassHighrise_玻璃高层',    glbDir: 'tiles/assets/22_GlassHighrise_玻璃高层' },
@@ -925,7 +991,7 @@ const sunCycle = ref(true);
 const cycleSpeed = ref(0.07);
 const shadowsOn = ref(true);
 const basemapOn = ref(true);
-const basemapStyle = ref('light');   // v12: 默认柔和暖白底图（已压暗不刺眼）
+const basemapStyle = ref('map');     // v32: 默认「标准对照地图」（本地矢量瓦片，WGS-84 与模型逐点对齐）
 const vegOn = ref(true);
 const groundOn = ref(true);
 // v14: 高程地面板块（OSM 河道/陆地/海岸线原边界 + 地面道路切割出的 7,162 个独立板块，数据来自 tiles/ground.json）
@@ -1078,7 +1144,7 @@ function applyTheme() {
   if (scene.globe) {
     // 底图瓦片加载前 / 失败时的地球底色：与当前底图风格一致（浅色底图不再先闪一块深蓝，普通地图在瓦片未到时也是浅色）
     const st = SOLID_STYLE[basemapStyle.value];
-    const lightBase = basemapStyle.value === 'map' ? '#e8edf3' : (st ? st.base : '#0d2233');
+    const lightBase = basemapStyle.value === 'map' ? '#e6e2d9' : (st ? st.base : '#0d2233');
     scene.globe.baseColor = Cesium.Color.fromCssColorString(eff && t === 'night' ? '#030b18' : lightBase);
   }
   // 3D Tiles 的 PBR 模型同时受环境光（IBL）与场景平行光影响：夜间把 IBL 系数压低，城市才会真正入夜
@@ -1378,16 +1444,7 @@ function buildBasemapLayer(id) {
     return viewer.imageryLayers.addImageryProvider(p);
   }
   if (id === 'map') {
-    const p = new Cesium.UrlTemplateImageryProvider({
-      url: MAP_TILE_URL,
-      subdomains: MAP_TILE_SUB,
-      maximumLevel: 18,
-      credit: new Cesium.Credit('高德地图'),
-    });
-    p.errorEvent.addEventListener((err) => {
-      console.warn('[digital-twin] map tile failed', err && err.message ? err.message : err);
-    });
-    return viewer.imageryLayers.addImageryProvider(p);
+    return viewer.imageryLayers.addImageryProvider(new AtlasTileProvider());
   }
   return viewer.imageryLayers.addImageryProvider(new SolidTileProvider(id));
 }
@@ -2938,14 +2995,14 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
       bottom = vec3(0.270, 0.240, 0.390);
       nf = 0.24;
     } else {
-      // 普通地图底图上的高程地面（与中文街道图协调的清爽浅色）
-      urban = vec3(0.822, 0.845, 0.872);
-      green = vec3(0.690, 0.822, 0.645);
-      waterc = vec3(0.560, 0.765, 0.905);
-      sea = vec3(0.450, 0.665, 0.855);
-      bank = vec3(0.760, 0.832, 0.862);
-      wall = vec3(0.640, 0.700, 0.765);
-      bottom = vec3(0.215, 0.245, 0.310);
+      // v32 标准对照地图底图上的高程地面（与本地矢量瓦片同一套色：米白陆地 / 浅蓝水系 / 淡绿地块）
+      urban = vec3(0.945, 0.933, 0.906);
+      green = vec3(0.776, 0.886, 0.729);
+      waterc = vec3(0.651, 0.796, 0.941);
+      sea = vec3(0.690, 0.816, 0.933);
+      bank = vec3(0.820, 0.860, 0.880);
+      wall = vec3(0.720, 0.740, 0.770);
+      bottom = vec3(0.300, 0.325, 0.370);
       nf = 0.24;
     }
     vec3 c;

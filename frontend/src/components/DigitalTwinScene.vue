@@ -184,8 +184,8 @@
         </div>
         <div class="toggle-row ground-row">
           <div class="toggle-text">
-            <span class="toggle-name">高程地面（闭合立体层）</span>
-            <span class="toggle-sub">{{ groundOn ? 'OSM 原边界 · ' + blockTotal + ' 块（实测海拔 1.72–2.05 m 分层）· 河床 −1.6 / 海床 −3 m' : '已隐藏' }}</span>
+            <span class="toggle-name">高程地面（整块厚板 · 不分块）</span>
+            <span class="toggle-sub">{{ groundOn ? '顶 2.05 m / 底 0.40 m（板厚 1.65 m）· 水面 0.35 m · 岸壁高出水面 1.70 m' : '已隐藏' }}</span>
           </div>
           <button
             class="switch"
@@ -198,7 +198,7 @@
             <i></i>
           </button>
         </div>
-        <div class="block-panel" :class="{ off: !groundOn }">
+        <div v-if="blockTotal > 0" class="block-panel" :class="{ off: !groundOn }">
           <div class="bp-head">
             <span class="bp-title">高程板块 · 编号 / 海拔</span>
             <span class="bp-count">{{ shownBlockCount.toLocaleString('en-US') }}/{{ blockTotal.toLocaleString('en-US') }} 显示</span>
@@ -869,7 +869,7 @@ const LEGEND = [
   { id: 7, name: '玻璃高层', color: '#9DB9CD' },
   { id: 9, name: '普通桥梁 · 节点桥', color: '#E06B4F' },
   { id: 10, name: '地标 · 三件套 / 东方明珠', color: '#F4C96A' },
-  { id: 'ground', name: '高程地面 · 分块地块板', color: '#8FA3AE' },
+  { id: 'ground', name: '高程地面 · 整块厚板', color: '#8FA3AE' },
   { id: 'nodes', name: '桥隧节点 · 编号名称', color: '#FF8A3D' },
   { id: 'veg', name: '花草树木 · 樱花 / 油菜花', color: '#5FAE58' },
   { id: 'lamps', name: '路灯 · 光锥 LOD', color: '#FFD27A' },
@@ -880,7 +880,7 @@ const LAYER_ASSET_MAP = {
   1:  { key: '10_Roads_地面道路',          blendDir: 'layers/01_road_道路与高架/assets/10_Roads_地面道路',          glbDir: 'tiles/assets/10_Roads_地面道路' },
   2:  { key: '70_Bridges_跨江大桥',        blendDir: 'layers/04_bridge_桥梁/assets/70_Bridges_跨江大桥',            glbDir: 'tiles/assets/70_Bridges_跨江大桥' },
   3:  { key: '30_Tunnels_隧道',            blendDir: 'layers/03_tunnel_隧道/assets/30_Tunnels_隧道',                glbDir: 'tiles/assets/30_Tunnels_隧道' },
-  4:  { key: '50_Water_水系',              blendDir: 'layers/05_water_terrain_水系与地形',                        glbDir: 'tiles/ground.glb · tiles/L2（水系材质）' },
+  4:  { key: '50_Water_水系',              blendDir: 'layers/05_water_terrain_水系与地形/assets（ground.blend · water.blend）', glbDir: 'tiles/ground.glb（厚板）· tiles/root.glb（水面）' },
   5:  { key: '15_Viaducts_高架立交',       blendDir: 'layers/01_road_道路与高架/assets/15_Viaducts_高架立交',       glbDir: 'tiles/assets/15_Viaducts_高架立交' },
   6:  { key: '23_NormalBuildings_普通建筑', blendDir: 'layers/02_building_建筑/assets/23_NormalBuildings_普通建筑', glbDir: 'tiles/assets/23_NormalBuildings_普通建筑' },
   7:  { key: '22_GlassHighrise_玻璃高层',  blendDir: 'layers/02_building_建筑/assets/22_GlassHighrise_玻璃高层',    glbDir: 'tiles/assets/22_GlassHighrise_玻璃高层' },
@@ -914,7 +914,7 @@ const COL_MAX_W = 440;
 const leftW = ref(LEFT_COL_DEFAULT);
 const rightW = ref(RIGHT_COL_DEFAULT);
 const descHeld = ref(false);
-const DESC_TEXT = 'OSM 真实地理坐标 + 自建纯色瓦片底图（纯色暗海蓝 / 暖白 / 卫星影像，无网格）· 城市四级 LOD + 植被 / 路灯 LOD · 8.3 万条道路 / 285 段真实断面隧道（盾构 + 地道）/ 7 座跨江大桥 · 5.2 万栋建筑 / 4 万株花草树木（含樱花 · 油菜花绿化带）· 按 OSM 路网与水系边界切割的独立高程地块板（与路面平齐、覆盖隧道）· 建筑分地标 / 玻璃高层 / 普通建筑三组 · 数据库 332 个桥隧节点（独立模型 / 标注序号名称 / 搜索定位高亮 / 隧道透视）· 动态车流与空中航班 · 昼夜日照 / 星空银河 · 图层开关与模型分层一一对应 + 全部模型一键显隐 / 天气奇观 / 地月-太阳系-银河系宇宙尺度';
+const DESC_TEXT = 'OSM 真实地理坐标 + 自建纯色瓦片底图（纯色暗海蓝 / 暖白 / 卫星影像，无网格）· 城市四级 LOD + 植被 / 路灯 LOD · 8.3 万条道路 / 285 段真实断面隧道（盾构 + 地道）/ 7 座跨江大桥 · 5.2 万栋建筑 / 4 万株花草树木（含樱花 · 油菜花绿化带）· 整块连续高程地面厚板（顶 2.05 m / 底 0.40 m，岸壁高出水面 1.70 m，不分块）· 建筑分地标 / 玻璃高层 / 普通建筑三组 · 数据库 332 个桥隧节点（独立模型 / 标注序号名称 / 搜索定位高亮 / 隧道透视）· 动态车流与空中航班 · 昼夜日照 / 星空银河 · 图层开关与模型分层一一对应 + 全部模型一键显隐 / 天气奇观 / 地月-太阳系-银河系宇宙尺度';
 
 function clampColW(v) {
   const vw = (typeof window !== 'undefined' ? window.innerWidth : 1440);
@@ -1945,7 +1945,7 @@ function initExtraModels() {
       applyRoot(m, -Cesium.Math.PI_OVER_TWO);
     })
     .catch((err) => console.warn('[digital-twin] landmarks load failed', err && err.message));
-  // v10: GIS 高程地面层 ground.glb（河床 −1.6 < 水面 0.35 < 陆地 1.05–2.00 < 道路 2.08），只接收阴影不投射
+  // v35: 整块厚板地面 ground.glb（板底 0.40 > 水面 0.35 < 板顶 2.05 < 道路 2.08；岸壁高出水面 1.70 m），只接收阴影不投射
   const groundShadows = Cesium.ShadowMode.RECEIVE_ONLY ?? Cesium.ShadowMode.ENABLED;
   Cesium.Model.fromGltfAsync({ url: GROUND_GLB, customShader: nightShader, shadows: groundShadows })
     .then((m) => {

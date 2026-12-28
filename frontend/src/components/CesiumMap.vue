@@ -28,6 +28,7 @@ const mapRef = ref(null);
 const labelLayerRef = ref(null);
 let viewer;
 let tileset;
+let bridgeModel = null; // v34: 节点独立 GLB 模型（tiles/nodes/…）
 let markerEntity;
 let bridgeEntities = [];
 let topoEntities = [];   // 拓扑结构连线实体（NPY邻接矩阵的边）
@@ -1367,14 +1368,73 @@ watch(
     flyToBridge(bridge, 1500);
   }
 );
+/* v34: 节点模型加载 —— 兼容两种地址：
+   · .json → 3D Tiles（旧逻辑保留）
+   · .glb  → 节点独立模型（tiles/nodes/bridges_db|tunnels_db），顶点为场景 ENU 坐标（与 tiles/tileset.json 的
+             root.transform 同一原点 LON0/LAT0），需要 ENU→ECEF 矩阵再绕 Z 轴 −90°，与三维场景的加载方式一致 */
+function clearNodeModel() {
+  if (bridgeModel) {
+    try { viewer.scene.primitives.remove(bridgeModel); } catch (_e) {}
+    bridgeModel = null;
+  }
+  if (tileset) {
+    try { viewer.scene.primitives.remove(tileset); } catch (_e) {}
+    tileset = null;
+  }
+}
+function nodeModelMatrix() {
+  const origin = Cesium.Cartesian3.fromDegrees(121.4737, 31.2304, 0);
+  const enu = Cesium.Transforms.eastNorthUpToFixedFrame(origin);
+  const rot = Cesium.Matrix4.fromRotationTranslation(Cesium.Matrix3.fromRotationZ(-Cesium.Math.PI_OVER_TWO));
+  return Cesium.Matrix4.multiply(enu, rot, new Cesium.Matrix4());
+}
 watch(
   () => props.modelUrl,
   async (url) => {
-    if (!viewer || !url) return;
-    if (tileset) viewer.scene.primitives.remove(tileset);
-    tileset = await Cesium.Cesium3DTileset.fromUrl(url);
-    viewer.scene.primitives.add(tileset);
-    viewer.zoomTo(tileset);
+    if (!viewer) return;
+    clearNodeModel();
+    if (!url) return;
+    const u = String(url);
+    if (/\.json(\?|$)/i.test(u)) {
+      try {
+        const ts = await Cesium.Cesium3DTileset.fromUrl(u);
+        if (!viewer) { ts.destroy(); return; }
+        tileset = ts;
+        viewer.scene.primitives.add(ts);
+        viewer.zoomTo(ts);
+      } catch (e) {
+        console.warn("[CesiumMap] tileset 加载失败", u, e && e.message);
+      }
+      return;
+    }
+    try {
+      // 注意：fromGltfAsync 不支持与 modelMatrix 选项同传（会触发内部 boundingSphere 报错），
+      // 与三维场景 loadNodeOverlay 一致：先加载，再设置模型矩阵
+      const model = await Cesium.Model.fromGltfAsync({ url: u, shadows: Cesium.ShadowMode.ENABLED });
+      if (!viewer) { model.destroy(); return; }
+      bridgeModel = model;
+      viewer.scene.primitives.add(model);
+      model.modelMatrix = nodeModelMatrix();
+      // 相机飞到桥上方：优先用模型包围球半径估算高度（Cesium 1.140 在未渲染前读 boundingSphere 会抛错，包一层兜底）
+      let radius = 0;
+      try {
+        const bs = model.boundingSphere;
+        radius = bs && bs.radius ? bs.radius : 0;
+      } catch (_e) {
+        radius = 0;
+      }
+      const b = props.currentBridge;
+      if (b) {
+        const lon = Number(b.wgs_lon || b.lon);
+        const lat = Number(b.wgs_lat || b.lat);
+        if (Number.isFinite(lon) && Number.isFinite(lat)) {
+          const h = radius > 0 ? Math.min(1600, Math.max(160, radius * 5)) : 180;
+          viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, h), duration: 1.2 });
+        }
+      }
+    } catch (e) {
+      console.warn("[CesiumMap] 节点模型加载失败", u, e && e.message);
+    }
   }
 );
 </script>

@@ -286,7 +286,7 @@
           :key="it.id"
           class="legend-item"
           :class="[{ off: !layerOn(it) }, it.id === 'all' ? 'sw-all' : '', it.id === 'imagery' ? 'sw-sat' : '', it.id === 1 ? 'sw-road' : '']"
-          :title="it.id === 'imagery' ? '开关底图图层（纯色瓦片 / 卫星影像）' : '点击显示 / 隐藏该图层'"
+          :title="it.id === 'imagery' ? '开关底图图层（纯色瓦片 / 卫星影像）' : (LAYER_ASSET_MAP[it.id] ? ('开关 ID ' + it.id + ' ｜ 原始模型与平台 GLB 同名目录：' + LAYER_ASSET_MAP[it.id].key) : '点击显示 / 隐藏该图层')"
           @click="toggleLayer(it)"
         >
           <em :style="it.id === 'imagery' || it.id === 1 ? {} : { background: it.color }"></em>{{ it.name }}
@@ -801,7 +801,7 @@ const LEGEND = [
   { id: 5, name: '高架 / 立交 · 桥墩', color: '#D3CDC1' },
   { id: 6, name: '普通建筑', color: '#E5DCCB' },
   { id: 7, name: '玻璃高层', color: '#9DB9CD' },
-  { id: 9, name: '普通桥梁 · 节点桥 / 立交桥', color: '#E06B4F' },
+  { id: 9, name: '普通桥梁 · 节点桥', color: '#E06B4F' },
   { id: 10, name: '地标 · 三件套 / 东方明珠', color: '#F4C96A' },
   { id: 'ground', name: '高程地面 · 分块地块板', color: '#8FA3AE' },
   { id: 'nodes', name: '桥隧节点 · 编号名称', color: '#FF8A3D' },
@@ -809,6 +809,18 @@ const LEGEND = [
   { id: 'lamps', name: '路灯 · 光锥 LOD', color: '#FFD27A' },
   { id: 'vehicle', name: '桥上车辆', color: '#F2AE3C' },
 ];
+/* v31: 前端开关 ID ↔ 原始模型资产目录 ↔ 平台同名 GLB 目录（与 workspace/tools/layout.py V31_LAYER_SWITCHES 一致） */
+const LAYER_ASSET_MAP = {
+  1:  { key: '10_Roads_地面道路',          blendDir: 'layers/01_road_道路与高架/assets/10_Roads_地面道路',          glbDir: 'tiles/assets/10_Roads_地面道路' },
+  2:  { key: '70_Bridges_跨江大桥',        blendDir: 'layers/04_bridge_桥梁/assets/70_Bridges_跨江大桥',            glbDir: 'tiles/assets/70_Bridges_跨江大桥' },
+  3:  { key: '30_Tunnels_隧道',            blendDir: 'layers/03_tunnel_隧道/assets/30_Tunnels_隧道',                glbDir: 'tiles/assets/30_Tunnels_隧道' },
+  4:  { key: '50_Water_水系',              blendDir: 'layers/06_water_terrain_水系与地形/assets/50_Water_水系',    glbDir: 'tiles/assets/50_Water_水系' },
+  5:  { key: '15_Viaducts_高架立交',       blendDir: 'layers/01_road_道路与高架/assets/15_Viaducts_高架立交',       glbDir: 'tiles/assets/15_Viaducts_高架立交' },
+  6:  { key: '23_NormalBuildings_普通建筑', blendDir: 'layers/02_building_建筑/assets/23_NormalBuildings_普通建筑', glbDir: 'tiles/assets/23_NormalBuildings_普通建筑' },
+  7:  { key: '22_GlassHighrise_玻璃高层',  blendDir: 'layers/02_building_建筑/assets/22_GlassHighrise_玻璃高层',    glbDir: 'tiles/assets/22_GlassHighrise_玻璃高层' },
+  9:  { key: '74_Bridges_普通桥梁',        blendDir: 'layers/04_bridge_桥梁/assets/74_Bridges_普通桥梁',            glbDir: 'tiles/assets/74_Bridges_普通桥梁' },
+  10: { key: '21_Landmarks_地标',          blendDir: 'layers/02_building_建筑/assets/21_Landmarks_地标',            glbDir: 'tiles/assets/21_Landmarks_地标' },
+};
 const MOON_TINTS = [
   { id: 'cool', name: '冷白', css: '#dbe9ff', rgb: [0.92, 0.96, 1.0] },
   { id: 'warm', name: '暖金', css: '#ffd9a0', rgb: [1.0, 0.84, 0.62] },
@@ -2726,7 +2738,7 @@ void main() {
     veg: vegOn.value, ground: groundOn.value, lamps: lampsOn.value,
     blocks: { total: groundBlocks.value.length, hidden: hiddenBlocks.value.size, selected: activeBlockId.value, texSyncs: blockTexSyncs },
   });
-  window.__twinUi = { toggleLayer, layerOn, toggleAllModels, allModelsOn, ALL_MODEL_MASK, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray, groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, blockKw, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock };
+  window.__twinUi = { LAYER_ASSET_MAP, LEGEND, toggleLayer, layerOn, toggleAllModels, allModelsOn, ALL_MODEL_MASK, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray, groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, blockKw, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock };
   window.__twinLods = () => ({
     veg: vegTileset ? { show: vegTileset.show, tiles: vegTileset.statistics.numberOfTilesWithContentReady, total: vegTileset.statistics.numberOfTilesTotal, tris: vegTileset.statistics.numberOfTrianglesSelected } : null,
     lamps: lampTileset ? { show: lampTileset.show, tiles: lampTileset.statistics.numberOfTilesWithContentReady, total: lampTileset.statistics.numberOfTilesTotal, tris: lampTileset.statistics.numberOfTrianglesSelected } : null,

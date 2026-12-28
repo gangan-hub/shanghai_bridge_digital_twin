@@ -602,7 +602,7 @@
             <span class="info-key">3D 模型状态</span>
             <span class="info-val model-status" :class="{ on: !!modelUrl }">
               <span class="pulse-dot" :style="modelUrl ? {} : { background:'#475569', boxShadow:'none', animation:'none' }"></span>
-              {{ modelUrl ? '已绑定 · 3D Tiles 就绪' : '未绑定模型' }}
+              {{ modelUrl ? '已绑定 · 3D 模型就绪' : '未绑定模型' }}
             </span>
           </div>
 
@@ -1051,7 +1051,8 @@ async function handleBridgeClickWithIndex({ bridge, arrayIndex, node0Base }) {
   currentBridge.value = bridge;
   try {
     const { data } = await client.get(`/models/${bridge.code}/tileset`);
-    modelUrl.value = data.tilesetUrl;
+    // v34: 服务端返回真实可用的独立 GLB（modelUrl）；tilesetUrl 仅作旧字段兼容
+    modelUrl.value = data.modelUrl || data.tilesetUrl || "";
   } catch (_e) { modelUrl.value = ""; }
   try {
     trafficInfRef.value?.openBridgeChart?.({

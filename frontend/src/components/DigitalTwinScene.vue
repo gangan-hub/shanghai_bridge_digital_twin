@@ -1215,9 +1215,12 @@ function goPreset(p) {
   }
   if (cosmos && cosmos.active) cosmos.exit(false);
   if (p.space) {
+    // 太空视角：先挂载本地 NASA 地球贴图 + 银河背景，再飞相机到太空（否则只有一个深色球体，看不到 3D 地球）
+    handleSpace(true);
     flyToSpace();
     return;
   }
+  handleSpace(false);
   flyTo(p.eye, p.tgt);
 }
 
@@ -1769,7 +1772,12 @@ function onCesiumWheel(e) {
   if (!cosmos || cosmos.active) return;
   if (!viewer || e.deltaY <= 0) return;
   const h = viewer.camera.positionCartographic.height;
-  if (h > 2.9e7) enterCosmos();
+  // 一路缩小：先停在太空地球视角（2.15 万公里，可看完整 3D 地球），
+  // 已在太空地球时继续向外缩小才无缝进入宇宙视角（地月系 → 太阳系 → 银河系）。
+  if (h > 2.9e7) {
+    if (spaceUi.inSpace) enterCosmos();
+    return;
+  }
 }
 /* ---------------- 空中航班 ---------------- */
 const FLIGHT_ROUTES = [
@@ -2238,6 +2246,8 @@ function initEcoLods() {
     skipLevelOfDetail: false,
     dynamicScreenSpaceError: false,
     preloadWhenHidden: false,
+    cullRequestsWhileMoving: true,
+    cullRequestsWhileMovingMultiplier: 20,
   })
     .then((ts) => {
       if (destroyed) { ts.destroy(); return; }
@@ -2256,6 +2266,8 @@ function initEcoLods() {
     skipLevelOfDetail: false,
     dynamicScreenSpaceError: false,
     preloadWhenHidden: false,
+    cullRequestsWhileMoving: true,
+    cullRequestsWhileMovingMultiplier: 20,
   })
     .then((ts) => {
       if (destroyed) { ts.destroy(); return; }
@@ -2834,6 +2846,9 @@ function loadTileset() {
     skipLevelOfDetail: false,
     preloadWhenHidden: false,
     dynamicScreenSpaceError: false,
+    // 相机移动/缩放期间暂停新瓦片请求，移动停止后再加载：避免缩放时瓦片请求洪峰把渲染线程拖卡
+    cullRequestsWhileMoving: true,
+    cullRequestsWhileMovingMultiplier: 20,
   })
     .then((ts) => {
       if (destroyed) {

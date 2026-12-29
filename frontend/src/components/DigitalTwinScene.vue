@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="twin-scene" :style="{ '--left-col-w': leftW + 'px', '--right-col-w': rightW + 'px' }" :class="[theme === 'day' ? 'is-day' : 'is-night', { 'is-space': spaceUi.inSpace, 'is-cosmos': cosmosUi.active }]">
+  <div ref="rootEl" class="twin-scene" :style="{ '--left-col-w': leftW + 'px', '--right-col-w': rightW + 'px' }" :class="[theme === 'day' ? 'is-day' : 'is-night', { 'is-space': spaceUi.inSpace, 'is-cosmos': cosmosUi.active, 'is-clean': cleanScreen }]">
     <!-- 天空 / 夜空背景（Cesium 画布透明，由 CSS 提供背景） -->
     <div class="scene-backdrop"></div>
     <!-- v21: 程序化银河背景（WebGL 全屏着色器，太空视角显示） -->
@@ -80,10 +80,11 @@
         <div class="search-box">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.5" y2="16.5" /></svg>
           <input
+            ref="searchInputEl"
             v-model="searchKw"
             class="search-input"
             type="text"
-            placeholder="桥名 / 序号 / 经纬度 / 地标…"
+            placeholder="桥名 / 序号 / 经纬度 / 地标…（/ 聚焦）"
             @input="runSearch()"
             @keyup.enter="runSearch(true)"
             @focus="onSearchFocus"
@@ -591,6 +592,46 @@
 
     <div class="hud hint">左键旋转 · 右键平移 · 滚轮缩放（一路拉远：3D 地球 → 宇宙视角地月系 / 太阳系 / 银河系）· 点击桥梁/无人机聚焦 ｜ 昼夜循环自动开灯 · 天气与奇观 ｜ 数据 © OpenStreetMap contributors (ODbL)</div>
 
+    <!-- v41: 借鉴 utsz-3d 界面 —— 罗盘 / 缩放升降 / 截图 / 净屏 / 实时信息（/ 搜索 · H 净屏 · P 截图 · F8 信息） -->
+    <div class="v41-compass" v-show="!cleanScreen">
+      <button class="v41-compass-btn" type="button" title="朝向正北" aria-label="朝向正北" @click="resetNorth">
+        <svg viewBox="0 0 60 60" width="52" height="52">
+          <circle cx="30" cy="30" r="26" fill="none" stroke="currentColor" stroke-dasharray="1.2 5.6" stroke-width="2.6" stroke-opacity="0.65" />
+          <circle cx="30" cy="30" r="21" fill="rgba(10,22,32,0.55)" />
+          <g :style="{ transform: 'rotate(' + (-headingDeg) + 'deg)', transformOrigin: '30px 30px' }">
+            <text x="30" y="15" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">N</text>
+            <path d="M30 17L35 31L30 28L25 31Z" fill="#ff9767" />
+            <path d="M30 43L35 31L30 34L25 31Z" fill="#fff" />
+          </g>
+        </svg>
+      </button>
+      <div class="v41-zoom">
+        <button type="button" title="推近" aria-label="推近" @click="zoomStep(0.55)">＋</button>
+        <button type="button" title="拉远" aria-label="拉远" @click="zoomStep(1.8)">−</button>
+      </div>
+    </div>
+    <div class="v41-tools" v-show="!cleanScreen">
+      <button class="v41-tbtn" type="button" title="截图（P）" aria-label="截图" @click="takeShot">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v12H3z" /><circle cx="12" cy="13" r="3.4" /></svg>
+      </button>
+      <button class="v41-tbtn" :class="{ on: showInfo }" type="button" title="实时信息（F8）" aria-label="实时信息" @click="showInfo = !showInfo">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.2v.2" /></svg>
+      </button>
+      <button class="v41-tbtn" type="button" title="净屏（H）" aria-label="净屏" @click="cleanScreen = true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.2A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7a13.6 13.6 0 0 1-3.2 4.4M6.2 6.4A13.4 13.4 0 0 0 2 12c1 2.5 5 7 10 7 1.5 0 2.9-.4 4.1-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+      </button>
+    </div>
+    <button class="v41-restore" v-show="cleanScreen" type="button" title="恢复界面（H）" aria-label="恢复界面" @click="cleanScreen = false">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
+    </button>
+    <div class="hud v41-info" v-if="showInfo && !cleanScreen">
+      <div class="stat-row"><span>渲染分辨率</span><b>{{ infoW }}×{{ infoH }}</b></div>
+      <div class="stat-row"><span>帧率 FPS</span><b>{{ stats.fps }}</b></div>
+      <div class="stat-row"><span>相机高度</span><b>{{ camAlt }}</b></div>
+      <div class="stat-row"><span>朝向</span><b>{{ Math.round(headingDeg) }}°</b></div>
+      <div class="v41-keys">/ 搜索 · H 净屏 · P 截图 · F8 信息 · Esc 恢复</div>
+    </div>
+
     <!-- 加载 / 失败提示 -->
     <div v-if="loading" class="loading-mask">
       <div class="loading-box">
@@ -609,7 +650,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import * as Cesium from 'cesium';
 import client from '../api/client.js';
 import { createAtmosphere } from './twinAtmosphere.js';
@@ -983,6 +1024,59 @@ const lampCount = ref(0);
 const trafficCount = ref(0);
 const droneHover = ref(false);
 const searchKw = ref('');
+const searchInputEl = ref(null);
+
+/* ---------------- v41: 借鉴 utsz-3d 的界面交互（罗盘 / 缩放 / 净屏 / 截图 / 信息） ---------------- */
+const cleanScreen = ref(false);
+const showInfo = ref(false);
+const headingDeg = ref(0);
+const infoW = ref(0);
+const infoH = ref(0);
+const camAlt = ref('—');
+let shotPending = false;
+watch(cleanScreen, (v) => {
+  document.body.classList.toggle('v41-clean', v);
+});
+function zoomStep(f) {
+  if (!viewer || destroyed) return;
+  const h = viewer.camera.positionCartographic.height;
+  if (f < 1) viewer.camera.zoomIn(h * (1 - f));
+  else viewer.camera.zoomOut(h * (f - 1));
+}
+function resetNorth() {
+  if (!viewer || destroyed) return;
+  viewer.camera.setView({
+    destination: viewer.camera.positionWC,
+    orientation: { heading: 0, pitch: viewer.camera.pitch, roll: 0 },
+  });
+}
+function takeShot() {
+  if (!viewer || destroyed) return;
+  shotPending = true;
+  viewer.scene.requestRender();
+}
+function v41PostFrame(scene) {
+  headingDeg.value = Cesium.Math.toDegrees(viewer.camera.heading);
+  infoW.value = scene.canvas.width;
+  infoH.value = scene.canvas.height;
+  const h = viewer.camera.positionCartographic.height;
+  camAlt.value = h >= 1000 ? (h / 1000).toFixed(1) + ' km' : Math.round(h) + ' m';
+}
+function v41Shot(scene) {
+  if (!shotPending) return;
+  shotPending = false;
+  try {
+    const url = scene.canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'shanghai-twin-' + Date.now() + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (err) {
+    console.warn('[digital-twin] screenshot failed', err && err.message);
+  }
+}
 const searchResults = ref([]);
 const searchOpen = ref(false);
 const dbBridges = ref([]);
@@ -2826,7 +2920,7 @@ void main() {
     veg: vegOn.value, ground: groundOn.value, lamps: lampsOn.value,
     blocks: { total: groundBlocks.value.length, hidden: hiddenBlocks.value.size, selected: activeBlockId.value, texSyncs: blockTexSyncs },
   });
-  window.__twinUi = { LAYER_ASSET_MAP, LEGEND, toggleLayer, layerOn, toggleAllModels, allModelsOn, ALL_MODEL_MASK, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray, groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, blockKw, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock };
+  window.__twinUi = { LAYER_ASSET_MAP, LEGEND, toggleLayer, layerOn, toggleAllModels, allModelsOn, ALL_MODEL_MASK, setShadows, setBasemap, setBasemapStyle, setVeg, setGround, setNodeLabels, setLamps, setEffects, setWeather, setWeatherEvent, setPlanes, onSpeedInput, setMoonTint, onMoonStrength, enterCosmos, cosmosGo, cosmosExit, moonUi, effectsOn, shadowsOn, basemapOn, basemapStyle, vegOn, groundOn, nodesOn, layerMask, cycleSpeed, planesOn, weatherUi, cosmosUi, sceneNodes, activeNode, tunnelXray, selectNode, clearNode, toggleTunnelXray, groundBlocks, hiddenBlocks, activeBlockId, blockPageIdx, blockKw, toggleBlock, setBlockVisible, toggleAllBlocks, selectBlock, focusBlock, jumpBlock, dismissLoading: () => { loading.value = false; } };
   window.__twinLods = () => ({
     veg: vegTileset ? { show: vegTileset.show, tiles: vegTileset.statistics.numberOfTilesWithContentReady, total: vegTileset.statistics.numberOfTilesTotal, tris: vegTileset.statistics.numberOfTrianglesSelected } : null,
     lamps: lampTileset ? { show: lampTileset.show, tiles: lampTileset.statistics.numberOfTilesWithContentReady, total: lampTileset.statistics.numberOfTilesTotal, tris: lampTileset.statistics.numberOfTrianglesSelected } : null,
@@ -2899,7 +2993,9 @@ function startStatsLoop() {
       lastT = now;
     }
     tick += 1;
+    v41Shot(viewer.scene);
     if (tick % 8 !== 0) return;
+    v41PostFrame(viewer.scene);
     if (!tileset) return;
     const st = tileset.statistics || {};
     stats.ready = st.numberOfTilesWithContentReady ?? 0;
@@ -3651,7 +3747,17 @@ function isTyping(e) {
 
 function onKeyDown(e) {
   if (isTyping(e)) return;
+  if (e.key === '/') {
+    e.preventDefault();
+    if (searchInputEl.value) searchInputEl.value.focus();
+    return;
+  }
+  if (e.code === 'KeyH') { cleanScreen.value = !cleanScreen.value; return; }
+  if (e.code === 'KeyP') { takeShot(); return; }
+  if (e.code === 'F8') { e.preventDefault(); showInfo.value = !showInfo.value; return; }
   if (e.code === 'Escape') {
+    cleanScreen.value = false;
+    showInfo.value = false;
     if (droneS.pick) {
       droneS.pick = false;
       droneS.msg = '已取消选择降落点';
@@ -3868,6 +3974,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true;
+  document.body.classList.remove('v41-clean');
   window.removeEventListener('pointerup', onGlobalPointerUp, true);
   window.removeEventListener('blur', onGlobalPointerUp);
   if (galaxyBg) {
@@ -5941,4 +6048,131 @@ onBeforeUnmount(() => {
   }
 }
 
+/* ---------------- v41: 借鉴 utsz-3d 的罗盘 / 缩放 / 工具条 / 净屏 / 信息 ---------------- */
+.v41-compass {
+  position: absolute;
+  right: 18px;
+  bottom: 46px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #e8f0f6;
+}
+.v41-compass-btn {
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(10, 22, 32, 0.45);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e8f0f6;
+  transition: background 0.2s;
+}
+.v41-compass-btn:hover { background: rgba(16, 34, 48, 0.7); }
+.v41-zoom {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(10, 22, 32, 0.45);
+  backdrop-filter: blur(6px);
+}
+.v41-zoom button {
+  width: 40px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #e8f0f6;
+  font-size: 16px;
+  cursor: pointer;
+}
+.v41-zoom button:hover { background: rgba(255, 255, 255, 0.12); }
+.v41-zoom button + button { border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.v41-tools {
+  position: absolute;
+  right: 18px;
+  bottom: 190px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v41-tbtn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(10, 22, 32, 0.45);
+  backdrop-filter: blur(6px);
+  color: #e8f0f6;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+.v41-tbtn:hover { background: rgba(16, 34, 48, 0.7); }
+.v41-tbtn.on { background: rgba(64, 128, 192, 0.5); border-color: rgba(128, 192, 255, 0.6); }
+.v41-restore {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(10, 22, 32, 0.55);
+  color: #e8f0f6;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v41-restore:hover { background: rgba(16, 34, 48, 0.8); }
+.v41-info {
+  position: absolute;
+  right: 70px;
+  bottom: 46px;
+  z-index: 30;
+  min-width: 190px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 22, 32, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e8f0f6;
+  font-size: 12px;
+}
+.v41-info .stat-row { display: flex; justify-content: space-between; gap: 14px; padding: 2px 0; }
+.v41-info .stat-row span { opacity: 0.7; }
+.v41-keys { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.14); opacity: 0.6; font-size: 11px; }
+/* 净屏：隐藏本组件全部 HUD / 面板 / 把手（恢复按钮除外） */
+.is-clean .hud,
+.is-clean .left-col,
+.is-clean .right-col,
+.is-clean .edge-tab,
+.is-clean .v41-compass,
+.is-clean .v41-tools {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.25s;
+}
+</style>
+
+<style>
+/* v41 净屏：App 级侧栏 / 顶栏同步隐藏（非 scoped，作用于 body 类名） */
+body.v41-clean .left-sidebar-wrap,
+body.v41-clean .right-panel,
+body.v41-clean .right-panel-reopen {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.25s;
+}
 </style>

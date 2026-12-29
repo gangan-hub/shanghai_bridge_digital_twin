@@ -2631,10 +2631,29 @@ function initViewer() {
     selectionIndicator: false,
     shouldAnimate: false,
     requestRenderMode: false,
+    showRenderLoopErrors: false,
     contextOptions: { webgl: { alpha: true } },
   });
 
   const scene = viewer.scene;
+  // 渲染循环异常：不再用默认红框遮死画面；把完整堆栈写入控制台与 window.__twinRenderErrors
+  // 便于定点排查，并对偶发异常做有限次自动恢复，避免一次异常让三维场景永久停止渲染。
+  let renderErrRetries = 0;
+  let lastRenderErrMsg = '';
+  scene.renderError.addEventListener((_scene, error) => {
+    const msg = String((error && error.message) || error);
+    const stack = String((error && error.stack) || '');
+    const list = (window.__twinRenderErrors = window.__twinRenderErrors || []);
+    if (list.length < 20 && msg !== lastRenderErrMsg) list.push({ message: msg, stack, time: Date.now() });
+    lastRenderErrMsg = msg;
+    console.error('[digital-twin] renderError:', msg, stack);
+    if (renderErrRetries < 3) {
+      renderErrRetries += 1;
+      setTimeout(() => {
+        if (!destroyed && viewer && !viewer.useDefaultRenderLoop) viewer.useDefaultRenderLoop = true;
+      }, 120);
+    }
+  });
   const camera = viewer.camera;
   scene.backgroundColor = Cesium.Color.TRANSPARENT;
   // 打开椭球地面：v10 默认底图为自建纯色瓦片（暗蓝科技风 / 白色风格，离线实时绘制），

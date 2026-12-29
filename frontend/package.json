@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "postinstall": "node scripts/patch-cesium.js node_modules/cesium/Build/Cesium/Cesium.js node_modules/cesium/Build/CesiumUnminified/Cesium.js",
+    "build": "vite build && node scripts/patch-cesium.js dist/cesium/Cesium.js",
     "preview": "vite preview"
   },
   "dependencies": {
